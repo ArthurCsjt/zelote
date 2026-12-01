@@ -60,15 +60,15 @@ export const PrintPreviewPage: React.FC = () => {
         const ctx = canvas.getContext('2d');
         if (!ctx) continue;
 
-        // 1. Fundo Branco + Borda de Corte (referência para gráfica)
+        // 1. Fundo Branco + Borda de Corte visível (referência para gráfica/CorelDRAW)
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        ctx.strokeStyle = '#9CA3AF'; // gray-400
-        ctx.lineWidth = 4;
-        ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
+        ctx.strokeStyle = '#4B5563'; // gray-600
+        ctx.lineWidth = 8;
+        ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
 
-        // 2. Renderizar QR Code SVG (escalado)
+        // 2. Renderizar QR Code SVG (escalado sem suavização para máxima nitidez)
         const qrSize = 780;
         const qrX = 80;
         const qrY = (canvas.height - qrSize) / 2;
@@ -80,7 +80,9 @@ export const PrintPreviewPage: React.FC = () => {
             const url = URL.createObjectURL(svgBlob);
             const img = new Image();
             img.onload = () => {
+              ctx.imageSmoothingEnabled = false;
               ctx.drawImage(img, qrX, qrY, qrSize, qrSize);
+              ctx.imageSmoothingEnabled = true;
               URL.revokeObjectURL(url);
               resolve();
             };
