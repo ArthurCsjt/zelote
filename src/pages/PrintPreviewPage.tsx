@@ -60,11 +60,19 @@ export const PrintPreviewPage: React.FC = () => {
         const ctx = canvas.getContext('2d');
         if (!ctx) continue;
 
-        // 1. Fundo Branco
+        // 1. Fundo Branco + Borda de Corte (referência para gráfica)
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+        ctx.strokeStyle = '#9CA3AF'; // gray-400
+        ctx.lineWidth = 4;
+        ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
+
         // 2. Renderizar QR Code SVG (escalado)
+        const qrSize = 780;
+        const qrX = 80;
+        const qrY = (canvas.height - qrSize) / 2;
+
         await new Promise<void>((resolve, reject) => {
           try {
             const svgString = new XMLSerializer().serializeToString(svgElement);
@@ -72,8 +80,7 @@ export const PrintPreviewPage: React.FC = () => {
             const url = URL.createObjectURL(svgBlob);
             const img = new Image();
             img.onload = () => {
-              // Posiciona e escala o QR Code (850x850px, centralizado verticalmente na esquerda com margem de 80px)
-              ctx.drawImage(img, 80, 175, 850, 850);
+              ctx.drawImage(img, qrX, qrY, qrSize, qrSize);
               URL.revokeObjectURL(url);
               resolve();
             };
@@ -87,39 +94,25 @@ export const PrintPreviewPage: React.FC = () => {
           }
         });
 
-        // 3. Renderizar Textos no lado direito
-        // Centralizado no espaço restante: X = 1265
-        const centerX = 1265;
+        // 3. Renderizar ID no lado direito com margem de segurança
+        const rightMargin = 80;
+        const areaStartX = qrX + qrSize + 40;
+        const areaEndX = canvas.width - rightMargin;
+        const centerX = (areaStartX + areaEndX) / 2;
+        const maxTextWidth = areaEndX - areaStartX - 40;
 
-        // Título (ID do Chromebook)
         ctx.fillStyle = '#111827'; // gray-900
-        ctx.font = '900 140px Inter, system-ui, -apple-system, sans-serif';
+        let idFontSize = 120;
+        ctx.font = `900 ${idFontSize}px Inter, system-ui, -apple-system, sans-serif`;
+        const idWidth = ctx.measureText(item.chromebook_id).width;
+        if (idWidth > maxTextWidth) {
+          idFontSize = Math.floor(idFontSize * (maxTextWidth / idWidth));
+          ctx.font = `900 ${idFontSize}px Inter, system-ui, -apple-system, sans-serif`;
+        }
+
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-
-        const hasSerial = !!item.serial_number;
-        const titleY = hasSerial ? 545 : 600;
-        ctx.fillText(item.chromebook_id, centerX, titleY);
-
-        // Número de Série (menor e mais claro)
-        if (hasSerial && item.serial_number) {
-          ctx.fillStyle = '#6B7280'; // gray-500
-
-          let serialFontSize = 70;
-          ctx.font = `bold ${serialFontSize}px Inter, system-ui, -apple-system, sans-serif`;
-
-          // Ajusta a escala da fonte caso o texto seja muito longo
-          const maxTextWidth = 480; // Margem segura
-          const serialText = item.serial_number;
-          const textWidth = ctx.measureText(serialText).width;
-
-          if (textWidth > maxTextWidth) {
-            serialFontSize = Math.floor(serialFontSize * (maxTextWidth / textWidth));
-            ctx.font = `bold ${serialFontSize}px Inter, system-ui, -apple-system, sans-serif`;
-          }
-
-          ctx.fillText(serialText, centerX, 690);
-        }
+        ctx.fillText(item.chromebook_id, centerX, canvas.height / 2);
 
         // Converte o canvas para Blob PNG
         const blob = await new Promise<Blob | null>((resolve) => {

@@ -30,25 +30,20 @@ export const QRCodeSticker: React.FC<QRCodeStickerProps> = ({ item, className })
       <div className="flex-shrink-0 flex items-center justify-center">
         <QRCodeSVG
           value={qrData}
-          size={85}
+          size={78}
           level="M"
           includeMargin={false}
           bgColor="#FFFFFF"
           fgColor="#000000"
-          style={{ width: '85px', height: '85px' }}
+          style={{ width: '78px', height: '78px' }}
         />
       </div>
 
       {/* Lado Direito: Informações Texto */}
-      <div className="flex-1 flex flex-col items-center justify-center min-w-0 text-center">
-        <h3 className="text-[14px] font-black text-gray-900 leading-tight print:text-black">
+      <div className="flex-1 flex flex-col items-center justify-center min-w-0 text-center pr-1">
+        <h3 className="text-[13px] font-black text-gray-900 leading-tight print:text-black">
           {item.chromebook_id}
         </h3>
-        {item.serial_number && (
-          <p className="text-[7px] text-gray-500 font-bold mt-1 break-all print:text-black/70">
-            {item.serial_number}
-          </p>
-        )}
       </div>
     </div>
   );
