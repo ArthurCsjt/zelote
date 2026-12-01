@@ -53,9 +53,9 @@ export const PrintPreviewPage: React.FC = () => {
         const svgElement = container.querySelector('svg');
         if (!svgElement) continue;
 
-        // Cria um canvas em alta resolução (aspecto 4:3, ex: 1600x1200)
+        // Cria um canvas em alta resolução (aspecto 1:1 - 3x3cm, ex: 1200x1200)
         const canvas = document.createElement('canvas');
-        canvas.width = 1600;
+        canvas.width = 1200;
         canvas.height = 1200;
         const ctx = canvas.getContext('2d');
         if (!ctx) continue;
@@ -99,25 +99,30 @@ export const PrintPreviewPage: React.FC = () => {
           }
         });
 
-        // 3. Renderizar ID no lado direito com margem de segurança
+        // 3. Renderizar ID deitada (de cima para baixo, +90°) na lateral direita
         const rightMargin = 80;
-        const areaStartX = qrX + qrSize + 40;
+        const areaStartX = qrX + qrSize + 30;
         const areaEndX = canvas.width - rightMargin;
         const centerX = (areaStartX + areaEndX) / 2;
-        const maxTextWidth = areaEndX - areaStartX - 40;
+        const centerY = canvas.height / 2;
+        const maxTextLength = qrSize;
 
         ctx.fillStyle = '#111827'; // gray-900
-        let idFontSize = 120;
+        let idFontSize = 140;
         ctx.font = `900 ${idFontSize}px Inter, system-ui, -apple-system, sans-serif`;
         const idWidth = ctx.measureText(item.chromebook_id).width;
-        if (idWidth > maxTextWidth) {
-          idFontSize = Math.floor(idFontSize * (maxTextWidth / idWidth));
+        if (idWidth > maxTextLength) {
+          idFontSize = Math.floor(idFontSize * (maxTextLength / idWidth));
           ctx.font = `900 ${idFontSize}px Inter, system-ui, -apple-system, sans-serif`;
         }
 
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        ctx.rotate(Math.PI / 2);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(item.chromebook_id, centerX, canvas.height / 2);
+        ctx.fillText(item.chromebook_id, 0, 0);
+        ctx.restore();
 
         // Converte o canvas para Blob PNG
         const blob = await new Promise<Blob | null>((resolve) => {
