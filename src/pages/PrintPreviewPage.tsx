@@ -75,7 +75,10 @@ export const PrintPreviewPage: React.FC = () => {
 
         await new Promise<void>((resolve, reject) => {
           try {
-            const svgString = new XMLSerializer().serializeToString(svgElement);
+            const svgClone = svgElement.cloneNode(true) as SVGSVGElement;
+            svgClone.setAttribute('width', String(qrSize));
+            svgClone.setAttribute('height', String(qrSize));
+            const svgString = new XMLSerializer().serializeToString(svgClone);
             const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
             const url = URL.createObjectURL(svgBlob);
             const img = new Image();
