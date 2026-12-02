@@ -1,3 +1,4 @@
+import logger from '@/utils/logger';
 // src/components/shared/QRCodeScanner.tsx
 
 import { useEffect } from 'react';
@@ -32,7 +33,7 @@ export const QRCodeScanner = ({ open, onOpenChange, onScanSuccess }: QRCodeScann
 
     return () => {
       scanner.clear().catch((error) => {
-        console.error("Falha ao limpar o Html5QrcodeScanner.", error);
+        logger.error("Falha ao limpar o Html5QrcodeScanner.", error);
       });
     };
   }, [open, onScanSuccess]);

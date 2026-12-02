@@ -1,3 +1,4 @@
+import logger from '@/utils/logger';
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -135,7 +136,7 @@ export function UserInventory() {
       setAvailableClasses(classes);
 
     } catch (error) {
-      console.error('Error fetching users:', error);
+      logger.error('Error fetching users:', error);
       toast({
         title: "Erro",
         description: "Não foi possível carregar os usuários",
@@ -227,7 +228,7 @@ export function UserInventory() {
 
     } catch (error) {
       // O toast de erro já é tratado dentro do useDatabase
-      console.error('Erro ao excluir usuário:', error);
+      logger.error('Erro ao excluir usuário:', error);
     } finally {
       setUserToDelete(null);
       setIsDeleteDialogOpen(false);

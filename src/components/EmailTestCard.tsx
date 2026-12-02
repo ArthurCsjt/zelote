@@ -1,3 +1,4 @@
+import logger from '@/utils/logger';
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -62,7 +63,7 @@ export const EmailTestCard: React.FC = () => {
       });
 
     } catch (e: any) {
-      console.error("Erro ao enviar e-mail de teste:", e);
+      logger.error("Erro ao enviar e-mail de teste:", e);
       toast({
         title: "Falha no Envio de Teste",
         description: e.message || "Verifique a chave RESEND_API_KEY e o log da Edge Function.",

@@ -1,3 +1,4 @@
+import logger from '@/utils/logger';
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
@@ -44,7 +45,7 @@ export function ActiveLoans({ onNavigateToReturn }: ActiveLoansProps) {
       const loans = await getActiveLoans();
       setActiveLoans(loans);
     } catch (error) {
-      console.error('Erro ao buscar empréstimos ativos:', error);
+      logger.error('Erro ao buscar empréstimos ativos:', error);
     } finally {
       setLoading(false);
     }

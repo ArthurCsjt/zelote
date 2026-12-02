@@ -1,3 +1,4 @@
+import logger from '@/utils/logger';
 // @ts-nocheck
 import React, { useState, useCallback, useEffect } from 'react';
 import { Input } from "./ui/input";
@@ -117,7 +118,7 @@ export function ReturnForm({ onReturnSuccess, initialChromebookId, initialDevice
           });
         }
       } catch (e) {
-        console.error('Erro ao carregar devoluções pendentes:', e);
+        logger.error('Erro ao carregar devoluções pendentes:', e);
       } finally {
         localStorage.removeItem('zelote_pending_returns');
       }
@@ -197,7 +198,7 @@ export function ReturnForm({ onReturnSuccess, initialChromebookId, initialDevice
         });
         setUserActiveLoans(loans);
       } catch (error) {
-        console.error('Erro ao buscar empréstimos do usuário:', error);
+        logger.error('Erro ao buscar empréstimos do usuário:', error);
       } finally {
         setLoadingUserLoans(false);
       }
@@ -349,7 +350,7 @@ export function ReturnForm({ onReturnSuccess, initialChromebookId, initialDevice
         // Erros já são toastados dentro do useDatabase
       }
     } catch (error) {
-      console.error('Erro ao processar devolução:', error);
+      logger.error('Erro ao processar devolução:', error);
       toast({ title: "Erro", description: "Falha ao processar devolução", variant: "destructive" });
     }
   }, [deviceIds, returnData, bulkReturnChromebooks, onReturnSuccess]);

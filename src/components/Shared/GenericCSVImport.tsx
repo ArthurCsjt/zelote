@@ -1,3 +1,4 @@
+import logger from '@/utils/logger';
 import React, { useState, useRef } from 'react';
 import Papa from 'papaparse';
 import { Upload, Download, FileText, AlertCircle, CheckCircle, Trash2 } from 'lucide-react';
@@ -272,7 +273,7 @@ export function GenericCSVImport<T extends Record<string, any>>({
             .in(rule.tableColumn, batch);
 
           if (error) {
-            console.error(`Erro ao consultar duplicados em ${rule.tableName}:`, error);
+            logger.error(`Erro ao consultar duplicados em ${rule.tableName}:`, error);
           } else if (data) {
             data.forEach((rowItem: any) => {
               const val = rowItem[rule.tableColumn];
@@ -329,7 +330,7 @@ export function GenericCSVImport<T extends Record<string, any>>({
 
       return true;
     } catch (error: any) {
-      console.error('Erro na checagem de duplicidade:', error);
+      logger.error('Erro na checagem de duplicidade:', error);
       toast({
         title: "Erro na validação",
         description: `Não foi possível verificar duplicados: ${error.message || 'Erro desconhecido'}`,
@@ -384,7 +385,7 @@ export function GenericCSVImport<T extends Record<string, any>>({
         });
       }
     } catch (error: any) {
-      console.error(`Erro ao importar ${pluralItemName}:`, error);
+      logger.error(`Erro ao importar ${pluralItemName}:`, error);
       toast({
         title: "Erro",
         description: error?.message || "Erro interno do sistema.",

@@ -1,3 +1,4 @@
+import logger from '@/utils/logger';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfileRole } from '@/hooks/use-profile-role';
@@ -54,7 +55,7 @@ export function UserProfileCard() {
           setLastName(data.last_name || '');
         }
       } catch (err: any) {
-        console.error('Erro ao carregar perfil:', err);
+        logger.error('Erro ao carregar perfil:', err);
       } finally {
         setIsLoadingProfile(false);
       }

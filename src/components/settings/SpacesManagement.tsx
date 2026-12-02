@@ -1,3 +1,4 @@
+import logger from '@/utils/logger';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useDatabase, Space } from '@/hooks/useDatabase';
 import { useProfileRole } from '@/hooks/use-profile-role';
@@ -68,7 +69,7 @@ export const SpacesManagement: React.FC = () => {
       const data = await getSpaces();
       setSpaces(data);
     } catch (e) {
-      console.error(e);
+      logger.error(e);
     } finally {
       setLoading(false);
     }

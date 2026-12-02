@@ -1,3 +1,4 @@
+import logger from '@/utils/logger';
 import { useState, useCallback } from 'react';
 import { toast } from '@/hooks/use-toast';
 
@@ -19,7 +20,7 @@ export function useCancelReservation(defaultDeleteFn?: (id: string) => Promise<b
 
       const deleteFn = options?.deleteFn || defaultDeleteFn;
       if (!deleteFn) {
-        console.error('useCancelReservation: Nenhuma função deleteFn fornecida.');
+        logger.error('useCancelReservation: Nenhuma função deleteFn fornecida.');
         return false;
       }
 
@@ -45,7 +46,7 @@ export function useCancelReservation(defaultDeleteFn?: (id: string) => Promise<b
           return false;
         }
       } catch (error) {
-        console.error('Exceção ao cancelar reserva:', error);
+        logger.error('Exceção ao cancelar reserva:', error);
         toast({
           title: 'Erro ao cancelar reserva',
           description: 'Não foi possível cancelar no momento. Tente novamente.',

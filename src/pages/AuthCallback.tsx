@@ -1,3 +1,4 @@
+import logger from '@/utils/logger';
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,7 +14,7 @@ const AuthCallback = () => {
       const { data: { session }, error } = await supabase.auth.getSession();
       
       if (error) {
-        console.error("Erro no callback de autenticação:", error.message);
+        logger.error("Erro no callback de autenticação:", error.message);
         navigate("/login");
         return;
       }

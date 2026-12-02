@@ -1,3 +1,4 @@
+import logger from '@/utils/logger';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -47,7 +48,7 @@ export function usePushNotifications() {
             }, { onConflict: 'endpoint' });
 
         if (error) {
-            console.error('Erro ao salvar inscrição no DB:', error);
+            logger.error('Erro ao salvar inscrição no DB:', error);
         }
     }, [user]);
 
@@ -75,7 +76,7 @@ export function usePushNotifications() {
                 setSubscription(null);
             }
         } catch (error) {
-            console.error('Erro ao verificar inscrição push:', error);
+            logger.error('Erro ao verificar inscrição push:', error);
         } finally {
             setLoading(false);
         }
@@ -117,7 +118,7 @@ export function usePushNotifications() {
             }
 
         } catch (error: any) {
-            console.error('Erro ao se inscrever:', error);
+            logger.error('Erro ao se inscrever:', error);
             if (!silent) {
                 if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
                     toast({
@@ -150,7 +151,7 @@ export function usePushNotifications() {
             setSubscription(null);
             toast({ title: "Notificações Desativadas", description: "Você não receberá mais alertas.", variant: "info" });
         } catch (error) {
-            console.error('Erro ao cancelar inscrição:', error);
+            logger.error('Erro ao cancelar inscrição:', error);
             toast({ title: "Erro", description: "Falha ao desativar notificações.", variant: "destructive" });
         }
     };

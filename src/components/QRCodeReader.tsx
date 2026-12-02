@@ -1,3 +1,4 @@
+import logger from '@/utils/logger';
 // src/components/QRCodeReader.tsx
 // SOLUÇÃO DEFINITIVA - html5-qrcode + Correções PWA + HUD Contador em Tempo Real
 import { useEffect, useRef, useState } from 'react';
@@ -113,7 +114,7 @@ export function QRCodeReader({
       }
       setHasCamera(true);
     } catch (err) {
-      console.error('Erro ao verificar câmeras:', err);
+      logger.error('Erro ao verificar câmeras:', err);
       setHasCamera(false);
       setError('Erro ao acessar permissões da câmera. Use a entrada manual.');
       setShowManualInput(true);
@@ -197,7 +198,7 @@ export function QRCodeReader({
       );
       setIsLoading(false);
     } catch (err: any) {
-      console.error('Erro ao iniciar scanner:', err);
+      logger.error('Erro ao iniciar scanner:', err);
       setIsLoading(false);
       let errorMsg = `Erro ao acessar câmera: ${err.message || 'Desconhecido'}`;
       if (err.name === 'NotAllowedError') {

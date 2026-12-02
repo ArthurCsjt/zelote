@@ -1,3 +1,4 @@
+import logger from '@/utils/logger';
 import { useState, useEffect } from 'react';
 import Layout from '@/components/Layout';
 import { useProfileRole } from '@/hooks/use-profile-role';
@@ -131,7 +132,7 @@ const Settings = () => {
         }, 2000);
       }
     } catch (error) {
-      console.error('Erro ao verificar atualização:', error);
+      logger.error('Erro ao verificar atualização:', error);
       toast({
         title: "Erro ao verificar",
         description: "Não foi possível buscar atualizações agora.",

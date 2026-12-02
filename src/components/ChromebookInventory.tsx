@@ -1,3 +1,4 @@
+import logger from '@/utils/logger';
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -98,7 +99,7 @@ export function ChromebookInventory({ onBack, onGenerateQrCode }: ChromebookInve
           table: 'chromebooks'
         },
         (payload) => {
-          console.log('Realtime change received:', payload);
+          logger.info('Realtime change received:', payload);
 
           if (payload.eventType === 'INSERT') {
             setChromebooks(prev => [payload.new as ChromebookDataExtended, ...prev]);
@@ -379,7 +380,7 @@ export function ChromebookInventory({ onBack, onGenerateQrCode }: ChromebookInve
       toast({ title: "Sucesso", description: "Inventário exportado para CSV." });
 
     } catch (e: any) {
-      console.error('Erro ao exportar CSV:', e);
+      logger.error('Erro ao exportar CSV:', e);
       toast({ title: "Erro de Exportação", description: "Falha ao gerar o arquivo CSV.", variant: "destructive" });
     } finally {
       setIsExporting(false);

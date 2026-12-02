@@ -1,25 +1,25 @@
-// @ts-nocheck
 // ADIÇÃO: Importamos os hooks de autenticação que o Layout precisará
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfileRole } from '@/hooks/use-profile-role';
 
-import { AuditHub } from '@/components/audit/AuditHub';
-import { AuditProvider } from '@/providers/AuditProvider';
-import { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate, Navigate } from 'react-router-dom';
-import { RegistrationHub } from "@/components/RegistrationHub";
 import Layout from "@/components/Layout";
 import { MainMenu } from "@/components/MainMenu";
-import { InventoryHub } from "@/components/InventoryHub";
-import { DashboardLayout } from "@/components/DashboardLayout";
-import { QRCodeModal } from "@/components/QRCodeModal";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import { LoanHub } from "@/components/LoanHub";
 import { useDatabase } from "@/hooks/useDatabase";
-import { ReturnWrapper } from '@/components/ReturnWrapper';
-import { LoanHistory } from '@/components/LoanHistory';
 import { isNewLoan } from '@/utils/loanCalculations';
+
+const RegistrationHub = React.lazy(() => import("@/components/RegistrationHub").then(m => ({ default: m.RegistrationHub })));
+const InventoryHub = React.lazy(() => import("@/components/InventoryHub").then(m => ({ default: m.InventoryHub })));
+const DashboardLayout = React.lazy(() => import("@/components/DashboardLayout").then(m => ({ default: m.DashboardLayout })));
+const LoanHub = React.lazy(() => import("@/components/LoanHub").then(m => ({ default: m.LoanHub })));
+const ReturnWrapper = React.lazy(() => import("@/components/ReturnWrapper").then(m => ({ default: m.ReturnWrapper })));
+const AuditHub = React.lazy(() => import("@/components/audit/AuditHub").then(m => ({ default: m.AuditHub })));
+const AuditProvider = React.lazy(() => import("@/providers/AuditProvider").then(m => ({ default: m.AuditProvider })));
+const LoanHistory = React.lazy(() => import("@/components/LoanHistory").then(m => ({ default: m.LoanHistory })));
+const QRCodeModal = React.lazy(() => import("@/components/QRCodeModal").then(m => ({ default: m.QRCodeModal })));
 
 type AppView = 'menu' | 'registration' | 'dashboard' | 'inventory' | 'loan' | 'audit' | 'return' | 'scheduling' | 'quick-register' | 'history';
 
@@ -238,9 +238,17 @@ const Index = () => {
         onBack={handleBackToMenu}
         backgroundClass={menuBackgroundClass}
       >
-        {loading && currentView !== 'menu' && !isFormView ? <div className="flex justify-center items-center h-64"><LoadingSpinner /></div> : renderCurrentView()}
+        {(roleLoading || (loading && currentView !== 'menu' && !isFormView)) ? (
+          <div className="flex justify-center items-center h-64"><LoadingSpinner /></div>
+        ) : (
+          <Suspense fallback={<div className="flex justify-center items-center h-64"><LoadingSpinner /></div>}>
+            {renderCurrentView()}
+          </Suspense>
+        )}
       </Layout>
-      <QRCodeModal open={showQRCodeModal} onOpenChange={(open) => setShowQRCodeModal(open)} chromebookId={selectedChromebookId as string} />
+      <Suspense fallback={null}>
+        <QRCodeModal open={showQRCodeModal} onOpenChange={(open) => setShowQRCodeModal(open)} chromebookId={selectedChromebookId as string} />
+      </Suspense>
     </>
   );
 };

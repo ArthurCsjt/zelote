@@ -1,3 +1,4 @@
+import logger from '@/utils/logger';
 // @ts-nocheck
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog";
@@ -73,7 +74,7 @@ export function QRCodeModal({
             });
           }
         } catch (e) {
-          console.error('Erro ao buscar chromebook para QR code', e);
+          logger.error('Erro ao buscar chromebook para QR code', e);
           setResolved(null);
         } finally {
           if (mounted) setResolving(false);
@@ -175,7 +176,7 @@ export function QRCodeModal({
       img.src = 'data:image/svg+xml;base64,' + btoa(svgDataString);
 
     } catch (error) {
-      console.error('Erro ao gerar PNG:', error);
+      logger.error('Erro ao gerar PNG:', error);
       toast({
         title: "Erro",
         description: "Erro ao gerar o PNG",
@@ -243,7 +244,7 @@ export function QRCodeModal({
         description: "QR Code enviado para impressão!",
       });
     } catch (error) {
-      console.error('Erro ao imprimir:', error);
+      logger.error('Erro ao imprimir:', error);
       toast({
         title: "Erro",
         description: "Erro ao imprimir",
