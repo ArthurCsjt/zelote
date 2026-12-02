@@ -26,6 +26,11 @@ export function LongDurationLoansPanel() {
                 // Verifica se o status é 'ativo' (ou 'atrasado', que também conta como ativo no sistema)
                 if (loan.status === 'devolvido') return false;
 
+                // Se houver prazo definido e ele ainda não venceu, não exibe em Atenção Absoluta
+                if (loan.expected_return_date && now <= new Date(loan.expected_return_date)) {
+                    return false;
+                }
+
                 const loanDate = new Date(loan.loan_date);
                 const hoursActive = differenceInHours(now, loanDate);
 
