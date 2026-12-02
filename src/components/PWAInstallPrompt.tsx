@@ -32,6 +32,17 @@ export const PWAInstallPrompt: React.FC = () => {
     return () => clearTimeout(timer);
   }, [isInstalled]);
 
+  // Oculta automaticamente após 4 segundos visível
+  useEffect(() => {
+    if (!isVisible) return;
+
+    const autoHideTimer = setTimeout(() => {
+      setIsVisible(false);
+    }, 4000);
+
+    return () => clearTimeout(autoHideTimer);
+  }, [isVisible]);
+
   const handleDismiss = (days: number = 3) => {
     setIsVisible(false);
     const expireTime = Date.now() + days * 24 * 60 * 60 * 1000;
