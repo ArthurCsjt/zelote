@@ -51,17 +51,17 @@ body:has(.ag-overlay) .lg-nav-portal {
 /* Estilos da LiquidGlassTabBar (21st.dev) com suporte Light & Dark */
 .lg-tab-bar-base {
   background: linear-gradient(180deg,
-      rgba(255, 255, 255, 0.56) 0%,
-      rgba(255, 255, 255, 0.42) 55%,
-      rgba(255, 255, 255, 0.50) 100%);
+      rgba(241, 245, 249, 0.72) 0%,
+      rgba(226, 232, 240, 0.58) 55%,
+      rgba(241, 245, 249, 0.68) 100%);
   backdrop-filter: blur(22px) saturate(1.85);
   -webkit-backdrop-filter: blur(22px) saturate(1.85);
   box-shadow:
-    0 14px 36px -10px rgba(0, 0, 0, 0.28),
-    0 2px 8px rgba(0, 0, 0, 0.10),
+    0 14px 34px -8px rgba(15, 23, 42, 0.24),
+    0 4px 12px rgba(15, 23, 42, 0.10),
     inset 0 1.5px 1.5px rgba(255, 255, 255, 0.94),
     inset 0 -1.5px 2px rgba(255, 255, 255, 0.65),
-    0 0 0 1px rgba(0, 0, 0, 0.06);
+    0 0 0 1px rgba(15, 23, 42, 0.14);
 }
 
 .dark .lg-tab-bar-base,
@@ -102,8 +102,10 @@ body:has(.ag-overlay) .lg-nav-portal {
 }
 
 .lg-tab-bar-rest-fill {
-  background-color: rgba(0, 0, 0, 0.068);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55);
+  background-color: rgba(15, 23, 42, 0.10);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.65),
+    0 0 0 1px rgba(15, 23, 42, 0.06);
 }
 
 .dark .lg-tab-bar-rest-fill,
