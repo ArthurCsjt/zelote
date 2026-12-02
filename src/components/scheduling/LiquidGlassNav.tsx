@@ -81,7 +81,7 @@ export const LiquidGlassNav: React.FC<LiquidGlassNavProps> = ({
         value={activeTab}
         onChange={handleTabChange}
         ariaLabel="Navegação principal de agendamento"
-        className="max-w-[400px] pointer-events-auto"
+        className="max-w-[340px] pointer-events-auto"
       />
     </div>,
     document.body

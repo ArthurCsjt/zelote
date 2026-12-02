@@ -51,11 +51,11 @@ body:has(.ag-overlay) .lg-nav-portal {
 /* Estilos da LiquidGlassTabBar (21st.dev) com suporte Light & Dark */
 .lg-tab-bar-base {
   background: linear-gradient(180deg,
-      rgba(255, 255, 255, 0.66) 0%,
-      rgba(255, 255, 255, 0.50) 55%,
-      rgba(255, 255, 255, 0.58) 100%);
-  backdrop-filter: blur(24px) saturate(1.85);
-  -webkit-backdrop-filter: blur(24px) saturate(1.85);
+      rgba(255, 255, 255, 0.56) 0%,
+      rgba(255, 255, 255, 0.42) 55%,
+      rgba(255, 255, 255, 0.50) 100%);
+  backdrop-filter: blur(22px) saturate(1.85);
+  -webkit-backdrop-filter: blur(22px) saturate(1.85);
   box-shadow:
     0 14px 36px -10px rgba(0, 0, 0, 0.28),
     0 2px 8px rgba(0, 0, 0, 0.10),
@@ -68,18 +68,18 @@ body:has(.ag-overlay) .lg-nav-portal {
 [data-theme="dark"] .lg-tab-bar-base {
   background: linear-gradient(
     180deg,
-    rgba(18, 18, 22, 0.90) 0%,
-    rgba(10, 10, 13, 0.88) 55%,
-    rgba(16, 16, 20, 0.92) 100%
+    rgba(18, 18, 22, 0.56) 0%,
+    rgba(10, 10, 13, 0.50) 55%,
+    rgba(16, 16, 20, 0.58) 100%
   );
-  backdrop-filter: blur(28px) saturate(150%) brightness(0.96);
-  -webkit-backdrop-filter: blur(28px) saturate(150%) brightness(0.96);
+  backdrop-filter: blur(24px) saturate(160%) brightness(0.95);
+  -webkit-backdrop-filter: blur(24px) saturate(160%) brightness(0.95);
   box-shadow:
     0 16px 40px -8px rgba(0, 0, 0, 0.72),
     0 2px 8px rgba(0, 0, 0, 0.40),
-    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.14),
-    inset 0 -1.5px 2px rgba(255, 255, 255, 0.04),
-    0 0 0 1px rgba(255, 255, 255, 0.09);
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.16),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.05),
+    0 0 0 1px rgba(255, 255, 255, 0.10);
 }
 
 .lg-tab-bar-specular {
