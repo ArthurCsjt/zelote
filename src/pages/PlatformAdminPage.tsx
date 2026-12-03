@@ -8,11 +8,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { useProfileRole } from '@/hooks/use-profile-role';
 import { toast } from '@/hooks/use-toast';
 import { DEFAULT_ORG_SETTINGS, type Organization } from '@/contexts/OrganizationContext';
-import { Building2, Loader2, Plus, Power, HelpCircle, Pencil } from 'lucide-react';
+import { Building2, Loader2, Plus, Power, HelpCircle, Pencil, X } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import '@/components/scheduling/reservation-dialog.css';
 
 export const PlatformAdminPage: React.FC = () => {
   const navigate = useNavigate();
@@ -255,101 +256,121 @@ export const PlatformAdminPage: React.FC = () => {
       </div>
 
       <Dialog open={!!editingOrg} onOpenChange={(open) => !open && setEditingOrg(null)}>
-        <DialogContent className="rounded-2xl border border-border bg-card shadow-lg sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-bold">Editar Organização</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleSaveEdit} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-org-name">Nome da Escola</Label>
-              <Input
-                id="edit-org-name"
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                className="rounded-xl border border-border bg-background shadow-none"
-                required
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-org-domains">Domínios autorizados (separados por vírgula)</Label>
-              <Input
-                id="edit-org-domains"
-                value={editDomains}
-                onChange={(e) => setEditDomains(e.target.value)}
-                placeholder="escola.com.br, sj.pro.br"
-                className="rounded-xl border border-border bg-background shadow-none"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-org-prefix">Prefixo dos equipamentos (deixe vazio para só números)</Label>
-              <Input
-                id="edit-org-prefix"
-                value={editPrefix}
-                onChange={(e) => setEditPrefix(e.target.value)}
-                placeholder="Ex: CHR, TAB ou vazio"
-                className="rounded-xl border border-border bg-background shadow-none"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-org-logo">URL da Logo (opcional)</Label>
-              <Input
-                id="edit-org-logo"
-                value={editLogoUrl}
-                onChange={(e) => setEditLogoUrl(e.target.value)}
-                placeholder="https://..."
-                className="rounded-xl border border-border bg-background shadow-none"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-org-equip">Nome do equipamento</Label>
-                <Input
-                  id="edit-org-equip"
-                  value={editEquipLabel}
-                  onChange={(e) => setEditEquipLabel(e.target.value)}
-                  placeholder="Chromebook"
-                  className="rounded-xl border border-border bg-background shadow-none"
-                />
+        <DialogContent className="ag-modal p-0 border-0 bg-transparent shadow-none sm:max-w-[520px] [&>button]:hidden">
+          <form onSubmit={handleSaveEdit} className="ag-card w-full max-h-[88dvh]">
+            <div className="ag-head">
+              <div>
+                <DialogTitle className="ag-title">Editar Organização</DialogTitle>
+                <span className="ag-pill">{editingOrg?.name}</span>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-org-room">Sala destaque (filtro)</Label>
-                <Input
-                  id="edit-org-room"
-                  value={editFeaturedRoom}
-                  onChange={(e) => setEditFeaturedRoom(e.target.value)}
-                  placeholder="Sala Google"
-                  className="rounded-xl border border-border bg-background shadow-none"
-                />
+              <button
+                type="button"
+                onClick={() => setEditingOrg(null)}
+                className="ag-close"
+                aria-label="Fechar"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="ag-scroll">
+              <div className="ag-sec space-y-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-org-name">Nome da Escola</Label>
+                  <Input
+                    id="edit-org-name"
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    className="rounded-xl border border-border bg-background shadow-none"
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-org-domains">Domínios autorizados (separados por vírgula)</Label>
+                  <Input
+                    id="edit-org-domains"
+                    value={editDomains}
+                    onChange={(e) => setEditDomains(e.target.value)}
+                    placeholder="escola.com.br, sj.pro.br"
+                    className="rounded-xl border border-border bg-background shadow-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-org-logo">URL da Logo (opcional)</Label>
+                  <Input
+                    id="edit-org-logo"
+                    value={editLogoUrl}
+                    onChange={(e) => setEditLogoUrl(e.target.value)}
+                    placeholder="https://..."
+                    className="rounded-xl border border-border bg-background shadow-none"
+                  />
+                </div>
+              </div>
+
+              <div className="ag-sec space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-org-prefix">Prefixo (vazio = só números)</Label>
+                    <Input
+                      id="edit-org-prefix"
+                      value={editPrefix}
+                      onChange={(e) => setEditPrefix(e.target.value)}
+                      placeholder="CHR, TAB ou vazio"
+                      className="rounded-xl border border-border bg-background shadow-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-org-equip">Nome do equipamento</Label>
+                    <Input
+                      id="edit-org-equip"
+                      value={editEquipLabel}
+                      onChange={(e) => setEditEquipLabel(e.target.value)}
+                      placeholder="Chromebook"
+                      className="rounded-xl border border-border bg-background shadow-none"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-org-room">Sala destaque (filtro)</Label>
+                  <Input
+                    id="edit-org-room"
+                    value={editFeaturedRoom}
+                    onChange={(e) => setEditFeaturedRoom(e.target.value)}
+                    placeholder="Sala Google"
+                    className="rounded-xl border border-border bg-background shadow-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-org-slots">Horários das aulas (separados por vírgula)</Label>
+                  <Input
+                    id="edit-org-slots"
+                    value={editTimeSlots}
+                    onChange={(e) => setEditTimeSlots(e.target.value)}
+                    placeholder="07h10, 08h00, 08h50..."
+                    className="rounded-xl border border-border bg-background shadow-none"
+                  />
+                </div>
+                <label className="flex items-center gap-2 text-sm cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    checked={editEnableMinecraft}
+                    onChange={(e) => setEditEnableMinecraft(e.target.checked)}
+                    className="rounded"
+                  />
+                  <span>Habilitar opção Minecraft nas reservas</span>
+                </label>
               </div>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-org-slots">Horários das aulas (separados por vírgula)</Label>
-              <Input
-                id="edit-org-slots"
-                value={editTimeSlots}
-                onChange={(e) => setEditTimeSlots(e.target.value)}
-                placeholder="07h10, 08h00, 08h50..."
-                className="rounded-xl border border-border bg-background shadow-none"
-              />
-            </div>
-            <label className="flex items-center gap-2 text-sm cursor-pointer">
-              <input
-                type="checkbox"
-                checked={editEnableMinecraft}
-                onChange={(e) => setEditEnableMinecraft(e.target.checked)}
-                className="rounded"
-              />
-              <span>Habilitar opção Minecraft nas reservas</span>
-            </label>
-            <DialogFooter className="gap-2">
-              <Button type="button" variant="outline" onClick={() => setEditingOrg(null)} className="rounded-xl shadow-none">
+
+            <div className="ag-foot">
+              <button type="submit" disabled={isSaving} className="ag-primary">
+                {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                Salvar Alterações
+              </button>
+              <button type="button" onClick={() => setEditingOrg(null)} className="ag-secondary">
                 Cancelar
-              </Button>
-              <Button type="submit" disabled={isSaving} className="rounded-xl shadow-none border-0">
-                {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                Salvar
-              </Button>
-            </DialogFooter>
+              </button>
+            </div>
           </form>
         </DialogContent>
       </Dialog>
