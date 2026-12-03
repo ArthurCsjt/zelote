@@ -84,7 +84,7 @@ export const PlatformAdminPage: React.FC = () => {
       .map((d) => d.trim().toLowerCase().replace(/^@/, ''))
       .filter(Boolean);
 
-    const prefix = (editPrefix.trim() || 'CHR').toUpperCase();
+    const prefix = editPrefix.trim().toUpperCase();
     const logoUrl = editLogoUrl.trim() || null;
 
     setIsSaving(true);
@@ -257,12 +257,12 @@ export const PlatformAdminPage: React.FC = () => {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="edit-org-prefix">Prefixo dos equipamentos</Label>
+              <Label htmlFor="edit-org-prefix">Prefixo dos equipamentos (deixe vazio para só números)</Label>
               <Input
                 id="edit-org-prefix"
                 value={editPrefix}
                 onChange={(e) => setEditPrefix(e.target.value)}
-                placeholder="CHR"
+                placeholder="Ex: CHR, TAB ou vazio"
                 className="rounded-xl border border-border bg-background shadow-none"
               />
             </div>

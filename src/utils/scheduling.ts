@@ -130,18 +130,22 @@ export const isChromebookSpace = (classroom: string): boolean => {
 };
 
 /**
- * Formata o ID do Chromebook para o padrão visual 'CHR001', 'CHR002', etc.
- * Normaliza variações como 'CB01', 'CB1', '1', 'CHR1', 'CHR001'.
+ * Formata o ID do equipamento usando o prefixo da organização (ex: 'CHR001', 'TAB001').
+ * Quando `prefix` for vazio (''), retorna apenas a numeração (ex: '001').
  */
-export const formatChromebookTag = (id: string | null | undefined): string => {
+export const formatChromebookTag = (
+  id: string | null | undefined,
+  prefix: string = 'CHR'
+): string => {
   if (!id) return '';
   const trimmed = id.trim();
-  const match = trimmed.match(/^(?:CB|CHR|chromebook)?[-_#\s]*(\d+)$/i);
+  const normalizedPrefix = prefix.trim().toUpperCase();
+  const match = trimmed.match(/^(?:[A-Za-z]+)?[-_#\s]*(\d+)$/);
   if (match) {
     const num = parseInt(match[1], 10);
-    return `CHR${num.toString().padStart(3, '0')}`;
+    return `${normalizedPrefix}${num.toString().padStart(3, '0')}`;
   }
-  if (/^CHR/i.test(trimmed)) {
+  if (normalizedPrefix && trimmed.toUpperCase().startsWith(normalizedPrefix)) {
     return trimmed.toUpperCase();
   }
   return trimmed;
