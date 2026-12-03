@@ -82,9 +82,9 @@ export const OnboardingPage: React.FC = () => {
       onBack={() => navigate('/')}
     >
       <div className="max-w-xl mx-auto py-6">
-        <Card className="border-2 border-black dark:border-zinc-700">
+        <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center gap-2 text-lg font-bold">
               <Building2 className="h-5 w-5 text-blue-600" />
               Cadastrar Organização
             </CardTitle>
@@ -101,6 +101,7 @@ export const OnboardingPage: React.FC = () => {
                   placeholder="Ex: Colégio Exemplo"
                   value={name}
                   onChange={(e) => handleNameChange(e.target.value)}
+                  className="rounded-xl border border-border bg-background shadow-none"
                   required
                 />
               </div>
@@ -112,6 +113,7 @@ export const OnboardingPage: React.FC = () => {
                   placeholder="colegio-exemplo"
                   value={slug}
                   onChange={(e) => setSlug(slugify(e.target.value))}
+                  className="rounded-xl border border-border bg-background shadow-none"
                   required
                 />
               </div>
@@ -123,10 +125,11 @@ export const OnboardingPage: React.FC = () => {
                   placeholder="escola.com.br, prof.escola.com.br"
                   value={domainsText}
                   onChange={(e) => setDomainsText(e.target.value)}
+                  className="rounded-xl border border-border bg-background shadow-none"
                 />
               </div>
 
-              <Button type="submit" disabled={isSubmitting} className="w-full">
+              <Button type="submit" disabled={isSubmitting} className="w-full rounded-xl shadow-none border-0">
                 {isSubmitting ? (
                   <>
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />

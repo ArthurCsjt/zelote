@@ -82,7 +82,7 @@ export const PlatformAdminPage: React.FC = () => {
     >
       <div className="max-w-4xl mx-auto space-y-4 py-4">
         <div className="flex justify-end">
-          <Button onClick={() => navigate('/nova-escola')}>
+          <Button onClick={() => navigate('/nova-escola')} className="rounded-xl shadow-none border-0">
             <Plus className="h-4 w-4 mr-2" />
             Nova Escola
           </Button>
@@ -93,28 +93,38 @@ export const PlatformAdminPage: React.FC = () => {
         ) : (
           <div className="grid gap-3">
             {orgs.map((org) => (
-              <Card key={org.id}>
-                <CardHeader className="py-3 flex flex-row items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <Building2 className="h-5 w-5 text-blue-600" />
+              <Card key={org.id} className="rounded-2xl border border-border/70 bg-card shadow-sm">
+                <CardHeader className="py-4 flex flex-row items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                      <Building2 className="h-5 w-5" />
+                    </div>
                     <div>
-                      <CardTitle className="text-base">{org.name}</CardTitle>
+                      <CardTitle className="text-base font-bold">{org.name}</CardTitle>
                       <p className="text-xs text-muted-foreground">
                         slug: <code>{org.slug}</code> · prefixo: <code>{org.equipment_prefix}</code>
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge variant={org.is_active ? 'default' : 'secondary'}>
+                    <Badge
+                      variant={org.is_active ? 'default' : 'secondary'}
+                      className="rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-none border-0"
+                    >
                       {org.is_active ? 'Ativa' : 'Inativa'}
                     </Badge>
-                    <Button size="sm" variant="outline" onClick={() => toggleActive(org)}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => toggleActive(org)}
+                      className="rounded-xl border border-border shadow-none"
+                    >
                       <Power className="h-3.5 w-3.5 mr-1" />
                       {org.is_active ? 'Desativar' : 'Ativar'}
                     </Button>
                   </div>
                 </CardHeader>
-                <CardContent className="pt-0 pb-3 text-xs text-muted-foreground">
+                <CardContent className="pt-0 pb-4 text-xs text-muted-foreground">
                   Domínios: {org.allowed_domains?.length ? org.allowed_domains.join(', ') : 'Nenhum domínio configurado'}
                 </CardContent>
               </Card>
