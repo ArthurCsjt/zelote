@@ -8,7 +8,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useProfileRole } from '@/hooks/use-profile-role';
 import { toast } from '@/hooks/use-toast';
 import type { Organization } from '@/contexts/OrganizationContext';
-import { Building2, Loader2, Plus, Power } from 'lucide-react';
+import { Building2, Loader2, Plus, Power, HelpCircle } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 export const PlatformAdminPage: React.FC = () => {
   const navigate = useNavigate();
@@ -101,9 +102,37 @@ export const PlatformAdminPage: React.FC = () => {
                     </div>
                     <div>
                       <CardTitle className="text-base font-bold">{org.name}</CardTitle>
-                      <p className="text-xs text-muted-foreground">
-                        slug: <code>{org.slug}</code> · prefixo: <code>{org.equipment_prefix}</code>
-                      </p>
+                      <TooltipProvider delayDuration={150}>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                          <span className="inline-flex items-center gap-1">
+                            slug: <code>{org.slug}</code>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button type="button" className="text-muted-foreground hover:text-foreground inline-flex items-center" aria-label="O que é slug?">
+                                  <HelpCircle className="h-3.5 w-3.5" />
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent className="max-w-xs text-xs">
+                                Identificador único da escola em formato de URL (ex: saojudas.zelote.app).
+                              </TooltipContent>
+                            </Tooltip>
+                          </span>
+                          <span>·</span>
+                          <span className="inline-flex items-center gap-1">
+                            prefixo: <code>{org.equipment_prefix}</code>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button type="button" className="text-muted-foreground hover:text-foreground inline-flex items-center" aria-label="O que é prefixo?">
+                                  <HelpCircle className="h-3.5 w-3.5" />
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent className="max-w-xs text-xs">
+                                Prefixo padrão das etiquetas/IDs dos equipamentos da escola (ex: CHR001, TAB001).
+                              </TooltipContent>
+                            </Tooltip>
+                          </span>
+                        </div>
+                      </TooltipProvider>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
