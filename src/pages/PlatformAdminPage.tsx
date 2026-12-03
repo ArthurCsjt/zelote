@@ -8,14 +8,23 @@ import { supabase } from '@/integrations/supabase/client';
 import { useProfileRole } from '@/hooks/use-profile-role';
 import { toast } from '@/hooks/use-toast';
 import type { Organization } from '@/contexts/OrganizationContext';
-import { Building2, Loader2, Plus, Power, HelpCircle } from 'lucide-react';
+import { Building2, Loader2, Plus, Power, HelpCircle, Pencil } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 export const PlatformAdminPage: React.FC = () => {
   const navigate = useNavigate();
   const { role, loading: roleLoading } = useProfileRole();
   const [orgs, setOrgs] = useState<Organization[]>([]);
   const [loading, setLoading] = useState(true);
+  const [editingOrg, setEditingOrg] = useState<Organization | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editDomains, setEditDomains] = useState('');
+  const [editPrefix, setEditPrefix] = useState('');
+  const [editLogoUrl, setEditLogoUrl] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   const loadOrganizations = useCallback(async () => {
     setLoading(true);
@@ -55,6 +64,56 @@ export const PlatformAdminPage: React.FC = () => {
       });
     } catch (err: any) {
       toast({ title: 'Erro ao atualizar status', description: err?.message, variant: 'destructive' });
+    }
+  };
+
+  const openEditDialog = (org: Organization) => {
+    setEditingOrg(org);
+    setEditName(org.name);
+    setEditDomains((org.allowed_domains || []).join(', '));
+    setEditPrefix(org.equipment_prefix || 'CHR');
+    setEditLogoUrl(org.logo_url || '');
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingOrg || !editName.trim()) return;
+
+    const domains = editDomains
+      .split(',')
+      .map((d) => d.trim().toLowerCase().replace(/^@/, ''))
+      .filter(Boolean);
+
+    const prefix = (editPrefix.trim() || 'CHR').toUpperCase();
+    const logoUrl = editLogoUrl.trim() || null;
+
+    setIsSaving(true);
+    try {
+      const { error } = await (supabase.from as any)('organizations')
+        .update({
+          name: editName.trim(),
+          allowed_domains: domains,
+          equipment_prefix: prefix,
+          logo_url: logoUrl,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', editingOrg.id);
+
+      if (error) throw error;
+
+      setOrgs((prev) =>
+        prev.map((o) =>
+          o.id === editingOrg.id
+            ? { ...o, name: editName.trim(), allowed_domains: domains, equipment_prefix: prefix, logo_url: logoUrl }
+            : o
+        )
+      );
+      toast({ title: 'Escola atualizada', description: editName.trim() });
+      setEditingOrg(null);
+    } catch (err: any) {
+      toast({ title: 'Erro ao salvar alterações', description: err?.message, variant: 'destructive' });
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -145,6 +204,15 @@ export const PlatformAdminPage: React.FC = () => {
                     <Button
                       size="sm"
                       variant="outline"
+                      onClick={() => openEditDialog(org)}
+                      className="rounded-xl border border-border shadow-none"
+                    >
+                      <Pencil className="h-3.5 w-3.5 mr-1" />
+                      Editar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
                       onClick={() => toggleActive(org)}
                       className="rounded-xl border border-border shadow-none"
                     >
@@ -161,6 +229,65 @@ export const PlatformAdminPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      <Dialog open={!!editingOrg} onOpenChange={(open) => !open && setEditingOrg(null)}>
+        <DialogContent className="rounded-2xl border border-border bg-card shadow-lg sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold">Editar Organização</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSaveEdit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-org-name">Nome da Escola</Label>
+              <Input
+                id="edit-org-name"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                className="rounded-xl border border-border bg-background shadow-none"
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-org-domains">Domínios autorizados (separados por vírgula)</Label>
+              <Input
+                id="edit-org-domains"
+                value={editDomains}
+                onChange={(e) => setEditDomains(e.target.value)}
+                placeholder="escola.com.br, sj.pro.br"
+                className="rounded-xl border border-border bg-background shadow-none"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-org-prefix">Prefixo dos equipamentos</Label>
+              <Input
+                id="edit-org-prefix"
+                value={editPrefix}
+                onChange={(e) => setEditPrefix(e.target.value)}
+                placeholder="CHR"
+                className="rounded-xl border border-border bg-background shadow-none"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-org-logo">URL da Logo (opcional)</Label>
+              <Input
+                id="edit-org-logo"
+                value={editLogoUrl}
+                onChange={(e) => setEditLogoUrl(e.target.value)}
+                placeholder="https://..."
+                className="rounded-xl border border-border bg-background shadow-none"
+              />
+            </div>
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="outline" onClick={() => setEditingOrg(null)} className="rounded-xl shadow-none">
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={isSaving} className="rounded-xl shadow-none border-0">
+                {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                Salvar
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </Layout>
   );
 };
