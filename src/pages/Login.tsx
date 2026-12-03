@@ -8,6 +8,7 @@ import { toast } from "@/hooks/use-toast";
 import { validatePassword } from "@/utils/passwordValidation";
 import { Computer, ArrowLeft, UserPlus, Eye, EyeOff, AlertCircle, LogIn, RotateCcw, Loader2, Check, X, Send, ArrowUp } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useOrganization } from "@/contexts/OrganizationContext";
 import { cn } from "@/lib/utils";
 import { GoogleLoginButton } from "@/components/auth/GoogleLoginButton";
 import { LoginSchedulingShowcase } from "@/components/auth/LoginSchedulingShowcase";
@@ -94,6 +95,7 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { login, register, resetPassword, verifyEmail } = useAuth();
+  const { resolveByEmail } = useOrganization();
 
   // Exibe erro de domínio após redirecionamento OAuth (Google com email não-institucional)
   useEffect(() => {
@@ -138,12 +140,15 @@ const Login = () => {
     }
 
     if (!isEmailValid) {
-      toast({
-        title: "E-mail institucional obrigatório",
-        description: "Use seu e-mail @colegiosaojudas.com.br ou @sj.pro.br para entrar.",
-        variant: "destructive"
-      });
-      return;
+      const resolvedOrg = await resolveByEmail(email);
+      if (!resolvedOrg) {
+        toast({
+          title: "E-mail institucional obrigatório",
+          description: "Use um e-mail institucional autorizado para entrar.",
+          variant: "destructive"
+        });
+        return;
+      }
     }
 
     if (!password) {

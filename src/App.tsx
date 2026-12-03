@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from
 import { Toaster } from 'sonner';
 
 import { AuthProvider } from "./providers/AuthProvider";
+import { OrganizationProvider } from "./contexts/OrganizationContext";
 import { useAuth } from "./contexts/AuthContext";
 import { useTheme } from "./hooks/use-theme";
 
@@ -118,7 +119,8 @@ const App = () => {
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
-          <PWAInstallProvider>
+          <OrganizationProvider>
+            <PWAInstallProvider>
             {/* Sincronização em tempo real global com debounce via Supabase Realtime */}
             <RealtimeSyncHandler />
             <PrintProvider>
@@ -219,6 +221,7 @@ const App = () => {
               <ToasterWrapper />
             </PrintProvider>
           </PWAInstallProvider>
+          </OrganizationProvider>
         </AuthProvider>
       </QueryClientProvider>
     </ErrorBoundary>

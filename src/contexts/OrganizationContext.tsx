@@ -1,0 +1,122 @@
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import logger from '@/utils/logger';
+
+export interface Organization {
+  id: string;
+  name: string;
+  slug: string;
+  allowed_domains: string[];
+  logo_url?: string | null;
+  primary_color?: string | null;
+  equipment_prefix: string;
+  is_active: boolean;
+}
+
+const DEFAULT_ORG: Organization = {
+  id: 'default-saojudas',
+  name: 'Colégio São Judas',
+  slug: 'saojudas',
+  allowed_domains: ['colegiosaojudas.com.br', 'sj.pro.br'],
+  logo_url: null,
+  primary_color: '#2f6bf0',
+  equipment_prefix: 'CHR',
+  is_active: true,
+};
+
+interface OrganizationContextType {
+  organization: Organization;
+  loading: boolean;
+  resolveByEmail: (email: string) => Promise<Partial<Organization> | null>;
+  refreshOrganization: () => Promise<void>;
+}
+
+const OrganizationContext = createContext<OrganizationContextType | undefined>(undefined);
+
+export const OrganizationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user } = useAuth();
+  const [organization, setOrganization] = useState<Organization>(DEFAULT_ORG);
+  const [loading, setLoading] = useState<boolean>(false);
+
+  const fetchOrganization = useCallback(async () => {
+    if (!user?.id) {
+      setOrganization(DEFAULT_ORG);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { data: orgId, error: rpcError } = await (supabase.rpc as any)('get_my_organization_id');
+      if (rpcError || !orgId) {
+        setOrganization(DEFAULT_ORG);
+        return;
+      }
+
+      const { data: orgData, error: orgError } = await (supabase.from as any)('organizations')
+        .select('*')
+        .eq('id', orgId)
+        .single();
+
+      if (!orgError && orgData) {
+        setOrganization(orgData as Organization);
+      } else {
+        setOrganization(DEFAULT_ORG);
+      }
+    } catch (err) {
+      logger.warn('Fallback para organização padrão (migration pendente ou offline):', err);
+      setOrganization(DEFAULT_ORG);
+    } finally {
+      setLoading(false);
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
+    fetchOrganization();
+  }, [fetchOrganization]);
+
+  const resolveByEmail = useCallback(async (email: string): Promise<Partial<Organization> | null> => {
+    const trimmed = email.trim().toLowerCase();
+    if (!trimmed.includes('@')) return null;
+
+    try {
+      const { data, error } = await (supabase.rpc as any)('resolve_organization_by_domain', {
+        p_email: trimmed,
+      });
+
+      if (!error && Array.isArray(data) && data.length > 0) {
+        return data[0] as Partial<Organization>;
+      }
+    } catch {
+      // Fallback silencioso para domínios padrão se RPC ainda não existir
+    }
+
+    const domain = trimmed.split('@')[1];
+    if (DEFAULT_ORG.allowed_domains.includes(domain)) {
+      return DEFAULT_ORG;
+    }
+
+    return null;
+  }, []);
+
+  return (
+    <OrganizationContext.Provider
+      value={{
+        organization,
+        loading,
+        resolveByEmail,
+        refreshOrganization: fetchOrganization,
+      }}
+    >
+      {children}
+    </OrganizationContext.Provider>
+  );
+};
+
+export const useOrganization = () => {
+  const ctx = useContext(OrganizationContext);
+  if (!ctx) {
+    throw new Error('useOrganization deve ser usado dentro de OrganizationProvider');
+  }
+  return ctx;
+};
