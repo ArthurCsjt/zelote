@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useProfileRole } from '@/hooks/use-profile-role';
 import { toast } from '@/hooks/use-toast';
-import type { Organization } from '@/contexts/OrganizationContext';
+import { DEFAULT_ORG_SETTINGS, type Organization } from '@/contexts/OrganizationContext';
 import { Building2, Loader2, Plus, Power, HelpCircle, Pencil } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -24,6 +24,10 @@ export const PlatformAdminPage: React.FC = () => {
   const [editDomains, setEditDomains] = useState('');
   const [editPrefix, setEditPrefix] = useState('');
   const [editLogoUrl, setEditLogoUrl] = useState('');
+  const [editEquipLabel, setEditEquipLabel] = useState('Chromebook');
+  const [editFeaturedRoom, setEditFeaturedRoom] = useState('Sala Google');
+  const [editEnableMinecraft, setEditEnableMinecraft] = useState(true);
+  const [editTimeSlots, setEditTimeSlots] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
   const loadOrganizations = useCallback(async () => {
@@ -68,11 +72,16 @@ export const PlatformAdminPage: React.FC = () => {
   };
 
   const openEditDialog = (org: Organization) => {
+    const s = { ...DEFAULT_ORG_SETTINGS, ...(org.settings || {}) };
     setEditingOrg(org);
     setEditName(org.name);
     setEditDomains((org.allowed_domains || []).join(', '));
-    setEditPrefix(org.equipment_prefix || 'CHR');
+    setEditPrefix(org.equipment_prefix ?? 'CHR');
     setEditLogoUrl(org.logo_url || '');
+    setEditEquipLabel(s.equipment_label);
+    setEditFeaturedRoom(s.featured_room_name);
+    setEditEnableMinecraft(s.enable_minecraft);
+    setEditTimeSlots(s.time_slots.join(', '));
   };
 
   const handleSaveEdit = async (e: React.FormEvent) => {
@@ -86,6 +95,20 @@ export const PlatformAdminPage: React.FC = () => {
 
     const prefix = editPrefix.trim().toUpperCase();
     const logoUrl = editLogoUrl.trim() || null;
+    const equipLabel = editEquipLabel.trim() || 'Equipamento';
+    const slots = editTimeSlots
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const updatedSettings = {
+      ...DEFAULT_ORG_SETTINGS,
+      ...(editingOrg.settings || {}),
+      equipment_label: equipLabel,
+      equipment_label_plural: `${equipLabel}s`,
+      featured_room_name: editFeaturedRoom.trim() || 'Sala Destaque',
+      enable_minecraft: editEnableMinecraft,
+      time_slots: slots.length > 0 ? slots : DEFAULT_ORG_SETTINGS.time_slots,
+    };
 
     setIsSaving(true);
     try {
@@ -95,6 +118,7 @@ export const PlatformAdminPage: React.FC = () => {
           allowed_domains: domains,
           equipment_prefix: prefix,
           logo_url: logoUrl,
+          settings: updatedSettings,
           updated_at: new Date().toISOString(),
         })
         .eq('id', editingOrg.id);
@@ -104,7 +128,7 @@ export const PlatformAdminPage: React.FC = () => {
       setOrgs((prev) =>
         prev.map((o) =>
           o.id === editingOrg.id
-            ? { ...o, name: editName.trim(), allowed_domains: domains, equipment_prefix: prefix, logo_url: logoUrl }
+            ? { ...o, name: editName.trim(), allowed_domains: domains, equipment_prefix: prefix, logo_url: logoUrl, settings: updatedSettings }
             : o
         )
       );
@@ -276,6 +300,47 @@ export const PlatformAdminPage: React.FC = () => {
                 className="rounded-xl border border-border bg-background shadow-none"
               />
             </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-org-equip">Nome do equipamento</Label>
+                <Input
+                  id="edit-org-equip"
+                  value={editEquipLabel}
+                  onChange={(e) => setEditEquipLabel(e.target.value)}
+                  placeholder="Chromebook"
+                  className="rounded-xl border border-border bg-background shadow-none"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-org-room">Sala destaque (filtro)</Label>
+                <Input
+                  id="edit-org-room"
+                  value={editFeaturedRoom}
+                  onChange={(e) => setEditFeaturedRoom(e.target.value)}
+                  placeholder="Sala Google"
+                  className="rounded-xl border border-border bg-background shadow-none"
+                />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-org-slots">Horários das aulas (separados por vírgula)</Label>
+              <Input
+                id="edit-org-slots"
+                value={editTimeSlots}
+                onChange={(e) => setEditTimeSlots(e.target.value)}
+                placeholder="07h10, 08h00, 08h50..."
+                className="rounded-xl border border-border bg-background shadow-none"
+              />
+            </div>
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <input
+                type="checkbox"
+                checked={editEnableMinecraft}
+                onChange={(e) => setEditEnableMinecraft(e.target.checked)}
+                className="rounded"
+              />
+              <span>Habilitar opção Minecraft nas reservas</span>
+            </label>
             <DialogFooter className="gap-2">
               <Button type="button" variant="outline" onClick={() => setEditingOrg(null)} className="rounded-xl shadow-none">
                 Cancelar

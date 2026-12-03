@@ -8,6 +8,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ChevronLeft, ChevronRight, Calendar, Loader2, Monitor, AlertTriangle, CalendarDays, CalendarRange, Plus } from 'lucide-react';
 import { useDatabase } from '@/hooks/useDatabase';
 import { useAuth } from '@/contexts/AuthContext';
+import { useOrganization } from '@/contexts/OrganizationContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { format, startOfMonth, endOfMonth, isSaturday, isSunday, addDays, isSameWeek } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -44,6 +45,8 @@ const SchedulingPage = () => {
   } = useDatabase();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { organization } = useOrganization();
+  const featuredRoomName = organization.settings?.featured_room_name || 'Sala Google';
   const shouldReduceMotion = useReducedMotion();
   const [currentDate, setCurrentDate] = useState(getInitialSchedulingDate());
   const [viewMode, setViewMode] = useState<'weekly' | 'monthly' | 'my_reservations'>('weekly');
@@ -309,7 +312,7 @@ const SchedulingPage = () => {
                 onChange={(id) => setCalendarFilter(id as 'all' | 'sala_google' | 'mine')}
                 options={[
                   { id: 'all', label: 'Todos' },
-                  { id: 'sala_google', label: 'Sala Google' },
+                  { id: 'sala_google', label: featuredRoomName },
                   { id: 'mine', label: 'Minha Grade' },
                 ]}
               />

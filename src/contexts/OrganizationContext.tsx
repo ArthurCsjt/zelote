@@ -3,6 +3,27 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import logger from '@/utils/logger';
 
+export interface OrganizationSettings {
+  time_slots: string[];
+  allow_saturday: boolean;
+  featured_room_name: string;
+  equipment_label: string;
+  equipment_label_plural: string;
+  enable_minecraft: boolean;
+}
+
+export const DEFAULT_ORG_SETTINGS: OrganizationSettings = {
+  time_slots: [
+    '07h10', '08h00', '08h50', '10h00', '10h50', '11h40',
+    '12h30', '13h10', '14h00', '14h50', '16h00', '16h50', '17h40',
+  ],
+  allow_saturday: false,
+  featured_room_name: 'Sala Google',
+  equipment_label: 'Chromebook',
+  equipment_label_plural: 'Chromebooks',
+  enable_minecraft: true,
+};
+
 export interface Organization {
   id: string;
   name: string;
@@ -12,9 +33,10 @@ export interface Organization {
   primary_color?: string | null;
   equipment_prefix: string;
   is_active: boolean;
+  settings?: Partial<OrganizationSettings>;
 }
 
-const DEFAULT_ORG: Organization = {
+const DEFAULT_ORG: Organization & { settings: OrganizationSettings } = {
   id: 'default-saojudas',
   name: 'Colégio São Judas',
   slug: 'saojudas',
@@ -23,6 +45,7 @@ const DEFAULT_ORG: Organization = {
   primary_color: '#2f6bf0',
   equipment_prefix: 'CHR',
   is_active: true,
+  settings: DEFAULT_ORG_SETTINGS,
 };
 
 interface OrganizationContextType {
@@ -59,7 +82,13 @@ export const OrganizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         .single();
 
       if (!orgError && orgData) {
-        setOrganization(orgData as Organization);
+        setOrganization({
+          ...(orgData as Organization),
+          settings: {
+            ...DEFAULT_ORG_SETTINGS,
+            ...((orgData as Organization).settings || {}),
+          },
+        });
       } else {
         setOrganization(DEFAULT_ORG);
       }
