@@ -1,8 +1,9 @@
 // @ts-nocheck
 import React from 'react';
 import { isToday } from 'date-fns';
-import { User, LogOut, ArrowLeft, Bell, Settings, Sun, Moon, Loader2, Activity, BellRing, BellOff, History, Clock, Search, X } from 'lucide-react';
+import { User, LogOut, ArrowLeft, Bell, Settings, Sun, Moon, Loader2, Activity, BellRing, BellOff, History, Clock, Search, X, Building2, Shield } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useOrganization } from '@/contexts/OrganizationContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useProfileRole } from '@/hooks/use-profile-role';
@@ -46,6 +47,7 @@ const Layout: React.FC<LayoutProps> = ({
   showFloatingShapes = false,
 }) => {
   const { user, logout } = useAuth();
+  const { organization } = useOrganization();
   const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
   const { role, loading: roleLoading } = useProfileRole();
@@ -191,10 +193,15 @@ const Layout: React.FC<LayoutProps> = ({
               <div className="flex flex-col">
                 <div className="flex items-center gap-3">
                   <img
-                    src="/logo-header.svg"
-                    alt="Zelote"
+                    src={organization.logo_url || "/logo-header.svg"}
+                    alt={organization.name || "Zelote"}
                     className="h-7 sm:h-10 w-auto object-contain neo-brutal-logo"
                   />
+                  {organization.slug !== 'saojudas' && (
+                    <span className="hidden sm:inline-block text-xs font-black uppercase tracking-wider px-2 py-0.5 bg-white/15 border border-white/30 text-primary-foreground">
+                      {organization.name}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -361,6 +368,24 @@ const Layout: React.FC<LayoutProps> = ({
                       >
                         <History className="h-4 w-4 mr-2 text-primary" />
                         Histórico Completo
+                      </DropdownMenuItem>
+                    )}
+
+                    <DropdownMenuItem
+                      onClick={() => navigate('/nova-escola')}
+                      className="cursor-pointer rounded-lg focus:bg-zinc-100 dark:focus:bg-zinc-800"
+                    >
+                      <Building2 className="h-4 w-4 mr-2 text-primary" />
+                      Nova Escola
+                    </DropdownMenuItem>
+
+                    {role === 'super_admin' && (
+                      <DropdownMenuItem
+                        onClick={() => navigate('/admin-saas')}
+                        className="cursor-pointer rounded-lg focus:bg-zinc-100 dark:focus:bg-zinc-800"
+                      >
+                        <Shield className="h-4 w-4 mr-2 text-primary" />
+                        Painel SaaS
                       </DropdownMenuItem>
                     )}
 

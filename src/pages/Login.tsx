@@ -795,6 +795,16 @@ const Login = () => {
             <div className="h-2 bg-gradient-to-r from-primary via-warning to-success" />
           </div>
 
+          <div className="mt-4 flex items-center justify-center gap-4 text-xs text-muted-foreground">
+            <button type="button" onClick={() => navigate('/termos')} className="hover:underline">
+              Termos de Uso
+            </button>
+            <span>•</span>
+            <button type="button" onClick={() => navigate('/privacidade')} className="hover:underline">
+              Privacidade (LGPD)
+            </button>
+          </div>
+
           {/* Decorative Shadow Element */}
           <div className="absolute -bottom-3 -right-3 w-full h-full bg-foreground/10 dark:bg-foreground/5 -z-10 rounded-none" />
         </div>
