@@ -8,7 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useProfileRole } from '@/hooks/use-profile-role';
 import { toast } from '@/hooks/use-toast';
 import { DEFAULT_ORG_SETTINGS, type Organization } from '@/contexts/OrganizationContext';
-import { Building2, Loader2, Power, HelpCircle, Pencil, X, CheckCircle2 } from 'lucide-react';
+import { Building2, Loader2, Power, HelpCircle, Pencil, X, CheckCircle2, Upload } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -30,6 +30,18 @@ export const PlatformAdminPage: React.FC = () => {
   const [editFeaturedRoom, setEditFeaturedRoom] = useState('Sala Google');
   const [editEnableMinecraft, setEditEnableMinecraft] = useState(true);
   const [editTimeSlots, setEditTimeSlots] = useState('');
+  const [editParentId, setEditParentId] = useState('');
+  const [editLegalName, setEditLegalName] = useState('');
+  const [editCnpj, setEditCnpj] = useState('');
+  const [editCep, setEditCep] = useState('');
+  const [editAddress, setEditAddress] = useState('');
+  const [editCity, setEditCity] = useState('');
+  const [editState, setEditState] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editContactEmail, setEditContactEmail] = useState('');
+  const [editManagerName, setEditManagerName] = useState('');
+  const [editManagerRole, setEditManagerRole] = useState('');
+  const [editManagerEmail, setEditManagerEmail] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
   const [newName, setNewName] = useState('');
@@ -149,6 +161,37 @@ export const PlatformAdminPage: React.FC = () => {
     setEditFeaturedRoom(s.featured_room_name);
     setEditEnableMinecraft(s.enable_minecraft);
     setEditTimeSlots(s.time_slots.join(', '));
+    setEditParentId(org.parent_organization_id || '');
+    setEditLegalName(org.legal_name || '');
+    setEditCnpj(org.cnpj || '');
+    setEditCep(org.cep || '');
+    setEditAddress(org.address || '');
+    setEditCity(org.city || '');
+    setEditState(org.state || '');
+    setEditPhone(org.phone || '');
+    setEditContactEmail(org.contact_email || '');
+    setEditManagerName(org.manager_name || '');
+    setEditManagerRole(org.manager_role || '');
+    setEditManagerEmail(org.manager_email || '');
+  };
+
+  const handleCepChange = async (value: string) => {
+    setEditCep(value);
+    const digits = value.replace(/\D/g, '');
+    if (digits.length === 8) {
+      try {
+        const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+        const data = await res.json();
+        if (!data.erro) {
+          const street = [data.logradouro, data.bairro].filter(Boolean).join(', ');
+          if (street) setEditAddress(street);
+          if (data.localidade) setEditCity(data.localidade);
+          if (data.uf) setEditState(data.uf);
+        }
+      } catch {
+        // Falha silenciosa se offline
+      }
+    }
   };
 
   const handleSaveEdit = async (e: React.FormEvent) => {
@@ -177,6 +220,21 @@ export const PlatformAdminPage: React.FC = () => {
       time_slots: slots.length > 0 ? slots : DEFAULT_ORG_SETTINGS.time_slots,
     };
 
+    const institutionalPayload = {
+      parent_organization_id: editParentId || null,
+      legal_name: editLegalName.trim() || null,
+      cnpj: editCnpj.trim() || null,
+      cep: editCep.trim() || null,
+      address: editAddress.trim() || null,
+      city: editCity.trim() || null,
+      state: editState.trim().toUpperCase() || null,
+      phone: editPhone.trim() || null,
+      contact_email: editContactEmail.trim() || null,
+      manager_name: editManagerName.trim() || null,
+      manager_role: editManagerRole.trim() || null,
+      manager_email: editManagerEmail.trim() || null,
+    };
+
     setIsSaving(true);
     try {
       const { error } = await (supabase.from as any)('organizations')
@@ -186,6 +244,7 @@ export const PlatformAdminPage: React.FC = () => {
           equipment_prefix: prefix,
           logo_url: logoUrl,
           settings: updatedSettings,
+          ...institutionalPayload,
           updated_at: new Date().toISOString(),
         })
         .eq('id', editingOrg.id);
@@ -195,7 +254,15 @@ export const PlatformAdminPage: React.FC = () => {
       setOrgs((prev) =>
         prev.map((o) =>
           o.id === editingOrg.id
-            ? { ...o, name: editName.trim(), allowed_domains: domains, equipment_prefix: prefix, logo_url: logoUrl, settings: updatedSettings }
+            ? {
+                ...o,
+                name: editName.trim(),
+                allowed_domains: domains,
+                equipment_prefix: prefix,
+                logo_url: logoUrl,
+                settings: updatedSettings,
+                ...institutionalPayload,
+              }
             : o
         )
       );
@@ -288,6 +355,16 @@ export const PlatformAdminPage: React.FC = () => {
                         >
                           {org.is_active ? 'Ativa' : 'Inativa'}
                         </Badge>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => navigate('/cadastros')}
+                          className="rounded-xl border border-border shadow-none"
+                          title="Importar professores ou equipamentos em massa (CSV)"
+                        >
+                          <Upload className="h-3.5 w-3.5 mr-1" />
+                          Importar CSV
+                        </Button>
                         <Button
                           size="sm"
                           variant="outline"
@@ -521,6 +598,148 @@ export const PlatformAdminPage: React.FC = () => {
                   <p className="text-[11px] text-muted-foreground pl-6">
                     Se a escola possuir parceria/licença do Minecraft Education, ativa essa opção no formulário de agendamento.
                   </p>
+                </div>
+              </div>
+
+              <div className="ag-sec space-y-3">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Dados Institucionais &amp; Rede (Opcional)
+                </p>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-org-parent">Rede / Mantenedora</Label>
+                  <select
+                    id="edit-org-parent"
+                    value={editParentId}
+                    onChange={(e) => setEditParentId(e.target.value)}
+                    className="w-full h-10 rounded-xl border border-border bg-background px-3 text-sm"
+                  >
+                    <option value="">Unidade independente (sem mantenedora)</option>
+                    {orgs
+                      .filter((o) => o.id !== editingOrg?.id)
+                      .map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-org-legal">Razão Social</Label>
+                    <Input
+                      id="edit-org-legal"
+                      value={editLegalName}
+                      onChange={(e) => setEditLegalName(e.target.value)}
+                      placeholder="Associação Educacional..."
+                      className="rounded-xl border border-border bg-background shadow-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-org-cnpj">CNPJ</Label>
+                    <Input
+                      id="edit-org-cnpj"
+                      value={editCnpj}
+                      onChange={(e) => setEditCnpj(e.target.value)}
+                      placeholder="00.000.000/0001-00"
+                      className="rounded-xl border border-border bg-background shadow-none"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-org-cep">CEP (auto-preenche)</Label>
+                    <Input
+                      id="edit-org-cep"
+                      value={editCep}
+                      onChange={(e) => handleCepChange(e.target.value)}
+                      placeholder="00000-000"
+                      className="rounded-xl border border-border bg-background shadow-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label htmlFor="edit-org-addr">Endereço</Label>
+                    <Input
+                      id="edit-org-addr"
+                      value={editAddress}
+                      onChange={(e) => setEditAddress(e.target.value)}
+                      placeholder="Rua, número, bairro"
+                      className="rounded-xl border border-border bg-background shadow-none"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label htmlFor="edit-org-city">Cidade</Label>
+                    <Input
+                      id="edit-org-city"
+                      value={editCity}
+                      onChange={(e) => setEditCity(e.target.value)}
+                      className="rounded-xl border border-border bg-background shadow-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-org-state">UF</Label>
+                    <Input
+                      id="edit-org-state"
+                      maxLength={2}
+                      value={editState}
+                      onChange={(e) => setEditState(e.target.value)}
+                      placeholder="SP"
+                      className="rounded-xl border border-border bg-background shadow-none"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-org-phone">Telefone / WhatsApp</Label>
+                    <Input
+                      id="edit-org-phone"
+                      value={editPhone}
+                      onChange={(e) => setEditPhone(e.target.value)}
+                      placeholder="(11) 99999-9999"
+                      className="rounded-xl border border-border bg-background shadow-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-org-cemail">E-mail institucional</Label>
+                    <Input
+                      id="edit-org-cemail"
+                      value={editContactEmail}
+                      onChange={(e) => setEditContactEmail(e.target.value)}
+                      placeholder="ti@escola.com.br"
+                      className="rounded-xl border border-border bg-background shadow-none"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-org-mname">Gestor (Nome)</Label>
+                    <Input
+                      id="edit-org-mname"
+                      value={editManagerName}
+                      onChange={(e) => setEditManagerName(e.target.value)}
+                      className="rounded-xl border border-border bg-background shadow-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-org-mrole">Cargo</Label>
+                    <Input
+                      id="edit-org-mrole"
+                      value={editManagerRole}
+                      onChange={(e) => setEditManagerRole(e.target.value)}
+                      placeholder="Coord. de TI"
+                      className="rounded-xl border border-border bg-background shadow-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-org-memail">E-mail do Gestor</Label>
+                    <Input
+                      id="edit-org-memail"
+                      value={editManagerEmail}
+                      onChange={(e) => setEditManagerEmail(e.target.value)}
+                      className="rounded-xl border border-border bg-background shadow-none"
+                    />
+                  </div>
                 </div>
               </div>
             </div>

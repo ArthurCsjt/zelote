@@ -33,6 +33,18 @@ export interface Organization {
   primary_color?: string | null;
   equipment_prefix: string;
   is_active: boolean;
+  parent_organization_id?: string | null;
+  legal_name?: string | null;
+  cnpj?: string | null;
+  cep?: string | null;
+  address?: string | null;
+  city?: string | null;
+  state?: string | null;
+  phone?: string | null;
+  contact_email?: string | null;
+  manager_name?: string | null;
+  manager_role?: string | null;
+  manager_email?: string | null;
   settings?: Partial<OrganizationSettings>;
 }
 
