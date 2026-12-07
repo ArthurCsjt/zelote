@@ -8,7 +8,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useProfileRole } from '@/hooks/use-profile-role';
 import { toast } from '@/hooks/use-toast';
 import { DEFAULT_ORG_SETTINGS, type Organization } from '@/contexts/OrganizationContext';
-import { Building2, Loader2, Power, HelpCircle, Pencil, X, CheckCircle2, Upload } from 'lucide-react';
+import { Building2, Loader2, Power, HelpCircle, Pencil, X, CheckCircle2, Upload, FileDown, Users, GraduationCap } from 'lucide-react';
+import Papa from 'papaparse';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -48,6 +49,100 @@ export const PlatformAdminPage: React.FC = () => {
   const [newSlug, setNewSlug] = useState('');
   const [newDomains, setNewDomains] = useState('');
   const [isCreating, setIsCreating] = useState(false);
+
+  const [expandedCsvOrgId, setExpandedCsvOrgId] = useState<string | null>(null);
+  const [csvTarget, setCsvTarget] = useState<'students' | 'teachers'>('students');
+  const [isImportingCsv, setIsImportingCsv] = useState(false);
+  const [csvResult, setCsvResult] = useState<{ count: number; target: 'students' | 'teachers' } | null>(null);
+
+  const downloadCsvTemplate = (target: 'students' | 'teachers') => {
+    const content =
+      target === 'students'
+        ? 'nome,email,ra,turma\nJoão Silva,joao.silva@escola.com.br,12345,9A\nMaria Souza,maria.souza@escola.com.br,12346,9B\n'
+        : 'nome,email,materia\nProf. Carlos Lima,carlos.lima@escola.com.br,Matemática\nProfa. Ana Paula,ana.paula@escola.com.br,Português\n';
+    const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = target === 'students' ? 'modelo_alunos.csv' : 'modelo_professores.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleCsvFile = (file: File | undefined) => {
+    if (!file) return;
+    setIsImportingCsv(true);
+    setCsvResult(null);
+
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async (results) => {
+        try {
+          const rows = (results.data as Record<string, string>[]).filter((r) =>
+            Object.values(r).some((v) => String(v || '').trim() !== '')
+          );
+
+          if (rows.length === 0) {
+            toast({ title: 'Arquivo vazio', description: 'Nenhuma linha válida encontrada no CSV.', variant: 'destructive' });
+            setIsImportingCsv(false);
+            return;
+          }
+
+          if (csvTarget === 'students') {
+            const payload = rows
+              .map((r) => ({
+                name: (r.nome || r.name || r.Nome || '').trim(),
+                email: (r.email || r.Email || r['e-mail'] || '').trim().toLowerCase(),
+                ra: (r.ra || r.RA || r.matricula || '').trim(),
+                turma: (r.turma || r.Turma || r.sala || '').trim(),
+              }))
+              .filter((r) => r.name && r.email);
+
+            if (payload.length === 0) {
+              throw new Error('Colunas obrigatórias não encontradas (nome, email).');
+            }
+
+            const { error } = await (supabase.from as any)('students').insert(payload);
+            if (error) throw error;
+
+            setCsvResult({ count: payload.length, target: 'students' });
+            toast({ title: 'Importação concluída', description: `${payload.length} aluno(s) adicionado(s).` });
+          } else {
+            const payload = rows
+              .map((r) => ({
+                name: (r.nome || r.name || r.Nome || '').trim(),
+                email: (r.email || r.Email || r['e-mail'] || '').trim().toLowerCase(),
+                materia: (r.materia || r.Materia || r.disciplina || '').trim() || null,
+              }))
+              .filter((r) => r.name && r.email);
+
+            if (payload.length === 0) {
+              throw new Error('Colunas obrigatórias não encontradas (nome, email).');
+            }
+
+            const { error } = await (supabase.from as any)('teachers').insert(payload);
+            if (error) throw error;
+
+            setCsvResult({ count: payload.length, target: 'teachers' });
+            toast({ title: 'Importação concluída', description: `${payload.length} professor(es) adicionado(s).` });
+          }
+        } catch (err: any) {
+          toast({
+            title: 'Erro na importação',
+            description: err?.message || 'Verifique o formato do arquivo CSV.',
+            variant: 'destructive',
+          });
+        } finally {
+          setIsImportingCsv(false);
+        }
+      },
+      error: (err) => {
+        toast({ title: 'Erro ao ler CSV', description: err.message, variant: 'destructive' });
+        setIsImportingCsv(false);
+      },
+    });
+  };
 
   const slugify = (value: string) =>
     value
@@ -357,10 +452,13 @@ export const PlatformAdminPage: React.FC = () => {
                         </Badge>
                         <Button
                           size="sm"
-                          variant="outline"
-                          onClick={() => navigate('/cadastros')}
+                          variant={expandedCsvOrgId === org.id ? 'default' : 'outline'}
+                          onClick={() => {
+                            setExpandedCsvOrgId((prev) => (prev === org.id ? null : org.id));
+                            setCsvResult(null);
+                          }}
                           className="rounded-xl border border-border shadow-none"
-                          title="Importar professores ou equipamentos em massa (CSV)"
+                          title="Importar alunos ou professores via CSV"
                         >
                           <Upload className="h-3.5 w-3.5 mr-1" />
                           Importar CSV
@@ -385,8 +483,100 @@ export const PlatformAdminPage: React.FC = () => {
                         </Button>
                       </div>
                     </CardHeader>
-                    <CardContent className="pt-0 pb-4 text-xs text-muted-foreground">
-                      Domínios: {org.allowed_domains?.length ? org.allowed_domains.join(', ') : 'Nenhum domínio configurado'}
+                    <CardContent className="pt-0 pb-4 text-xs text-muted-foreground space-y-4">
+                      <div>
+                        Domínios: {org.allowed_domains?.length ? org.allowed_domains.join(', ') : 'Nenhum domínio configurado'}
+                      </div>
+
+                      {expandedCsvOrgId === org.id && (
+                        <div className="pt-3 border-t border-border/60 space-y-4 text-foreground">
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={csvTarget === 'students' ? 'default' : 'outline'}
+                              onClick={() => { setCsvTarget('students'); setCsvResult(null); }}
+                              className="rounded-xl shadow-none"
+                            >
+                              <GraduationCap className="h-4 w-4 mr-1.5" />
+                              Importação de Alunos via CSV
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={csvTarget === 'teachers' ? 'default' : 'outline'}
+                              onClick={() => { setCsvTarget('teachers'); setCsvResult(null); }}
+                              className="rounded-xl shadow-none"
+                            >
+                              <Users className="h-4 w-4 mr-1.5" />
+                              Importação de Professores via CSV
+                            </Button>
+                          </div>
+
+                          <div className="rounded-xl border border-border/70 bg-muted/30 p-3 flex items-center justify-between gap-3 flex-wrap">
+                            <div>
+                              <p className="text-xs font-bold">Arquivo Template</p>
+                              <p className="text-[11px] text-muted-foreground">
+                                Baixe o modelo se tiver dúvidas sobre as colunas.
+                              </p>
+                            </div>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => downloadCsvTemplate(csvTarget)}
+                              className="rounded-xl shadow-none"
+                            >
+                              <FileDown className="h-3.5 w-3.5 mr-1.5" />
+                              Baixar Template
+                            </Button>
+                          </div>
+
+                          <div
+                            onDragOver={(e) => e.preventDefault()}
+                            onDrop={(e) => {
+                              e.preventDefault();
+                              handleCsvFile(e.dataTransfer.files?.[0]);
+                            }}
+                            className="rounded-xl border-2 border-dashed border-border hover:border-primary/60 transition-colors p-5 text-center space-y-2 bg-background"
+                          >
+                            <p className="text-xs font-bold">Selecione o seu arquivo</p>
+                            <p className="text-[11px] text-muted-foreground">
+                              Arraste e solte o CSV ou clique aqui
+                            </p>
+                            <label className="inline-block">
+                              <input
+                                type="file"
+                                accept=".csv,text/csv"
+                                className="hidden"
+                                disabled={isImportingCsv}
+                                onChange={(e) => {
+                                  handleCsvFile(e.target.files?.[0]);
+                                  e.target.value = '';
+                                }}
+                              />
+                              <span className="inline-flex items-center justify-center rounded-xl border border-border bg-card hover:bg-accent px-3 py-1.5 text-xs font-semibold cursor-pointer">
+                                {isImportingCsv ? (
+                                  <>
+                                    <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                                    Importando...
+                                  </>
+                                ) : (
+                                  'Procurar no Computador'
+                                )}
+                              </span>
+                            </label>
+
+                            {csvResult && (
+                              <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-3 py-1 text-xs font-semibold">
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                {csvResult.count}{' '}
+                                {csvResult.target === 'students' ? 'aluno(s)' : 'professor(es)'} adicionado(s) com sucesso!
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                 ))}
