@@ -32,7 +32,6 @@ const PrintPreviewPage = React.lazy(() => import("./pages/PrintPreviewPage").the
 const SchedulingPage = React.lazy(() => import("./pages/SchedulingPage"));
 const UpdatePasswordPage = React.lazy(() => import("./pages/UpdatePassword"));
 const AuthCallback = React.lazy(() => import("./pages/AuthCallback"));
-const OnboardingPage = React.lazy(() => import("./pages/OnboardingPage"));
 const PlatformAdminPage = React.lazy(() => import("./pages/PlatformAdminPage"));
 const LegalPage = React.lazy(() => import("./pages/LegalPage"));
 
