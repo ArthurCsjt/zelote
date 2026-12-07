@@ -24,6 +24,7 @@ export const PlatformAdminPage: React.FC = () => {
   const [editName, setEditName] = useState('');
   const [editDomains, setEditDomains] = useState('');
   const [editPrefix, setEditPrefix] = useState('');
+  const [editUsePrefix, setEditUsePrefix] = useState(true);
   const [editLogoUrl, setEditLogoUrl] = useState('');
   const [editEquipLabel, setEditEquipLabel] = useState('Chromebook');
   const [editFeaturedRoom, setEditFeaturedRoom] = useState('Sala Google');
@@ -77,7 +78,9 @@ export const PlatformAdminPage: React.FC = () => {
     setEditingOrg(org);
     setEditName(org.name);
     setEditDomains((org.allowed_domains || []).join(', '));
-    setEditPrefix(org.equipment_prefix ?? 'CHR');
+    const currentPrefix = org.equipment_prefix ?? 'CHR';
+    setEditUsePrefix(currentPrefix.trim().length > 0);
+    setEditPrefix(currentPrefix);
     setEditLogoUrl(org.logo_url || '');
     setEditEquipLabel(s.equipment_label);
     setEditFeaturedRoom(s.featured_room_name);
@@ -94,7 +97,7 @@ export const PlatformAdminPage: React.FC = () => {
       .map((d) => d.trim().toLowerCase().replace(/^@/, ''))
       .filter(Boolean);
 
-    const prefix = editPrefix.trim().toUpperCase();
+    const prefix = editUsePrefix ? editPrefix.trim().toUpperCase() : '';
     const logoUrl = editLogoUrl.trim() || null;
     const equipLabel = editEquipLabel.trim() || 'Equipamento';
     const slots = editTimeSlots
@@ -304,21 +307,41 @@ export const PlatformAdminPage: React.FC = () => {
                     placeholder="https://..."
                     className="rounded-xl border border-border bg-background shadow-none"
                   />
+                  <p className="text-[11px] text-muted-foreground">
+                    Aparece no canto superior esquerdo do cabeçalho (barra azul), substituindo a logo padrão do Zelote.
+                  </p>
                 </div>
               </div>
 
               <div className="ag-sec space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="edit-org-prefix">Prefixo (vazio = só números)</Label>
-                    <Input
-                      id="edit-org-prefix"
-                      value={editPrefix}
-                      onChange={(e) => setEditPrefix(e.target.value)}
-                      placeholder="CHR, TAB ou vazio"
-                      className="rounded-xl border border-border bg-background shadow-none"
+                <div className="space-y-2">
+                  <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={editUsePrefix}
+                      onChange={(e) => setEditUsePrefix(e.target.checked)}
+                      className="rounded"
                     />
-                  </div>
+                    <span>Adotar prefixo nas etiquetas/IDs dos equipamentos</span>
+                  </label>
+                  <p className="text-[11px] text-muted-foreground">
+                    Se desmarcado, os equipamentos usarão apenas numeração (ex: 001, 046). Se marcado, usa o prefixo antes do número (ex: CHR001, TAB001).
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {editUsePrefix && (
+                    <div className="space-y-1.5">
+                      <Label htmlFor="edit-org-prefix">Prefixo</Label>
+                      <Input
+                        id="edit-org-prefix"
+                        value={editPrefix}
+                        onChange={(e) => setEditPrefix(e.target.value)}
+                        placeholder="Ex: CHR, TAB, NOT"
+                        className="rounded-xl border border-border bg-background shadow-none"
+                      />
+                    </div>
+                  )}
                   <div className="space-y-1.5">
                     <Label htmlFor="edit-org-equip">Nome do equipamento</Label>
                     <Input
@@ -339,26 +362,38 @@ export const PlatformAdminPage: React.FC = () => {
                     placeholder="Sala Google"
                     className="rounded-xl border border-border bg-background shadow-none"
                   />
+                  <p className="text-[11px] text-muted-foreground">
+                    Aparece como botão de filtro rápido na barra superior da tela de Agendamento, ao lado de &quot;Todos&quot; e &quot;Minha Grade&quot;.
+                  </p>
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="edit-org-slots">Horários das aulas (separados por vírgula)</Label>
-                  <Input
+                  <textarea
                     id="edit-org-slots"
+                    rows={3}
                     value={editTimeSlots}
                     onChange={(e) => setEditTimeSlots(e.target.value)}
                     placeholder="07h10, 08h00, 08h50..."
-                    className="rounded-xl border border-border bg-background shadow-none"
+                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm shadow-none focus:outline-none focus:ring-2 focus:ring-ring resize-none"
                   />
+                  <p className="text-[11px] text-muted-foreground">
+                    Define as linhas de horários exibidas na grade semanal do Agendamento.
+                  </p>
                 </div>
-                <label className="flex items-center gap-2 text-sm cursor-pointer pt-1">
-                  <input
-                    type="checkbox"
-                    checked={editEnableMinecraft}
-                    onChange={(e) => setEditEnableMinecraft(e.target.checked)}
-                    className="rounded"
-                  />
-                  <span>Habilitar opção Minecraft nas reservas</span>
-                </label>
+                <div className="space-y-1 pt-1">
+                  <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={editEnableMinecraft}
+                      onChange={(e) => setEditEnableMinecraft(e.target.checked)}
+                      className="rounded"
+                    />
+                    <span>Habilitar opção Minecraft nas reservas</span>
+                  </label>
+                  <p className="text-[11px] text-muted-foreground pl-6">
+                    Se a escola possuir parceria/licença do Minecraft Education, ativa essa opção no formulário de agendamento.
+                  </p>
+                </div>
               </div>
             </div>
 
