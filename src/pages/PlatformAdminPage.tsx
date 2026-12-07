@@ -1,14 +1,14 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Layout from '@/components/Layout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useProfileRole } from '@/hooks/use-profile-role';
 import { toast } from '@/hooks/use-toast';
 import { DEFAULT_ORG_SETTINGS, type Organization } from '@/contexts/OrganizationContext';
-import { Building2, Loader2, Plus, Power, HelpCircle, Pencil, X } from 'lucide-react';
+import { Building2, Loader2, Power, HelpCircle, Pencil, X, CheckCircle2 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -31,6 +31,69 @@ export const PlatformAdminPage: React.FC = () => {
   const [editEnableMinecraft, setEditEnableMinecraft] = useState(true);
   const [editTimeSlots, setEditTimeSlots] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+
+  const [newName, setNewName] = useState('');
+  const [newSlug, setNewSlug] = useState('');
+  const [newDomains, setNewDomains] = useState('');
+  const [isCreating, setIsCreating] = useState(false);
+
+  const slugify = (value: string) =>
+    value
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
+  const handleCreateOrg = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newName.trim() || !newSlug.trim()) {
+      toast({
+        title: 'Campos obrigatórios',
+        description: 'Informe o nome e o identificador (slug) da escola.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const domains = newDomains
+      .split(',')
+      .map((d) => d.trim().toLowerCase().replace(/^@/, ''))
+      .filter(Boolean);
+
+    setIsCreating(true);
+    try {
+      const { data, error } = await (supabase.from as any)('organizations')
+        .insert({
+          name: newName.trim(),
+          slug: newSlug.trim(),
+          allowed_domains: domains,
+        })
+        .select('*')
+        .single();
+
+      if (error) throw error;
+
+      if (data) {
+        setOrgs((prev) => [data as Organization, ...prev]);
+      }
+      setNewName('');
+      setNewSlug('');
+      setNewDomains('');
+      toast({
+        title: 'Escola criada com sucesso!',
+        description: `${newName.trim()} adicionada à lista.`,
+      });
+    } catch (err: any) {
+      toast({
+        title: 'Erro ao criar escola',
+        description: err?.message || 'Verifique se o identificador já está em uso.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsCreating(false);
+    }
+  };
 
   const loadOrganizations = useCallback(async () => {
     setLoading(true);
@@ -168,94 +231,159 @@ export const PlatformAdminPage: React.FC = () => {
       showBackButton
       onBack={() => navigate('/')}
     >
-      <div className="max-w-4xl mx-auto space-y-4 py-4">
-        <div className="flex justify-end">
-          <Button onClick={() => navigate('/nova-escola')} className="rounded-xl shadow-none border-0">
-            <Plus className="h-4 w-4 mr-2" />
-            Nova Escola
-          </Button>
-        </div>
-
-        {loading ? (
-          <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin" /></div>
-        ) : (
-          <div className="grid gap-3">
-            {orgs.map((org) => (
-              <Card key={org.id} className="rounded-2xl border border-border/70 bg-card shadow-sm">
-                <CardHeader className="py-4 flex flex-row items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                      <Building2 className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <CardTitle className="text-base font-bold">{org.name}</CardTitle>
-                      <TooltipProvider delayDuration={150}>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mt-0.5">
-                          <span className="inline-flex items-center gap-1">
-                            slug: <code>{org.slug}</code>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <button type="button" className="text-muted-foreground hover:text-foreground inline-flex items-center" aria-label="O que é slug?">
-                                  <HelpCircle className="h-3.5 w-3.5" />
-                                </button>
-                              </TooltipTrigger>
-                              <TooltipContent className="max-w-xs text-xs">
-                                Identificador único da escola em formato de URL (ex: saojudas.zelote.app).
-                              </TooltipContent>
-                            </Tooltip>
-                          </span>
-                          <span>·</span>
-                          <span className="inline-flex items-center gap-1">
-                            prefixo: <code>{org.equipment_prefix}</code>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <button type="button" className="text-muted-foreground hover:text-foreground inline-flex items-center" aria-label="O que é prefixo?">
-                                  <HelpCircle className="h-3.5 w-3.5" />
-                                </button>
-                              </TooltipTrigger>
-                              <TooltipContent className="max-w-xs text-xs">
-                                Prefixo padrão das etiquetas/IDs dos equipamentos da escola (ex: CHR001, TAB001).
-                              </TooltipContent>
-                            </Tooltip>
-                          </span>
+      <div className="max-w-6xl mx-auto py-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Coluna Esquerda: Lista de Escolas */}
+          <div className="lg:col-span-7 space-y-3">
+            {loading ? (
+              <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin" /></div>
+            ) : (
+              <div className="grid gap-3">
+                {orgs.map((org) => (
+                  <Card key={org.id} className="rounded-2xl border border-border/70 bg-card shadow-sm">
+                    <CardHeader className="py-4 flex flex-row items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="h-10 w-10 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                          <Building2 className="h-5 w-5" />
                         </div>
-                      </TooltipProvider>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge
-                      variant={org.is_active ? 'default' : 'secondary'}
-                      className="rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-none border-0"
-                    >
-                      {org.is_active ? 'Ativa' : 'Inativa'}
-                    </Badge>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => openEditDialog(org)}
-                      className="rounded-xl border border-border shadow-none"
-                    >
-                      <Pencil className="h-3.5 w-3.5 mr-1" />
-                      Editar
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => toggleActive(org)}
-                      className="rounded-xl border border-border shadow-none"
-                    >
-                      <Power className="h-3.5 w-3.5 mr-1" />
-                      {org.is_active ? 'Desativar' : 'Ativar'}
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent className="pt-0 pb-4 text-xs text-muted-foreground">
-                  Domínios: {org.allowed_domains?.length ? org.allowed_domains.join(', ') : 'Nenhum domínio configurado'}
-                </CardContent>
-              </Card>
-            ))}
+                        <div className="min-w-0">
+                          <CardTitle className="text-base font-bold truncate">{org.name}</CardTitle>
+                          <TooltipProvider delayDuration={150}>
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                              <span className="inline-flex items-center gap-1">
+                                slug: <code>{org.slug}</code>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <button type="button" className="text-muted-foreground hover:text-foreground inline-flex items-center" aria-label="O que é slug?">
+                                      <HelpCircle className="h-3.5 w-3.5" />
+                                    </button>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="max-w-xs text-xs">
+                                    Identificador único da escola em formato de URL (ex: saojudas.zelote.app).
+                                  </TooltipContent>
+                                </Tooltip>
+                              </span>
+                              <span>·</span>
+                              <span className="inline-flex items-center gap-1">
+                                prefixo: <code>{org.equipment_prefix || '—'}</code>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <button type="button" className="text-muted-foreground hover:text-foreground inline-flex items-center" aria-label="O que é prefixo?">
+                                      <HelpCircle className="h-3.5 w-3.5" />
+                                    </button>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="max-w-xs text-xs">
+                                    Prefixo padrão das etiquetas/IDs dos equipamentos da escola (ex: CHR001, TAB001).
+                                  </TooltipContent>
+                                </Tooltip>
+                              </span>
+                            </div>
+                          </TooltipProvider>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge
+                          variant={org.is_active ? 'default' : 'secondary'}
+                          className="rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-none border-0"
+                        >
+                          {org.is_active ? 'Ativa' : 'Inativa'}
+                        </Badge>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => openEditDialog(org)}
+                          className="rounded-xl border border-border shadow-none"
+                        >
+                          <Pencil className="h-3.5 w-3.5 mr-1" />
+                          Editar
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => toggleActive(org)}
+                          className="rounded-xl border border-border shadow-none"
+                        >
+                          <Power className="h-3.5 w-3.5 mr-1" />
+                          {org.is_active ? 'Desativar' : 'Ativar'}
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="pt-0 pb-4 text-xs text-muted-foreground">
+                      Domínios: {org.allowed_domains?.length ? org.allowed_domains.join(', ') : 'Nenhum domínio configurado'}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
           </div>
-        )}
+
+          {/* Coluna Direita: Cadastrar Nova Organização */}
+          <div className="lg:col-span-5">
+            <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg font-bold">
+                  <Building2 className="h-5 w-5 text-blue-600" />
+                  Cadastrar Organização
+                </CardTitle>
+                <CardDescription>
+                  Adicione uma nova escola ao Zelote sem sair desta tela.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleCreateOrg} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="new-org-name">Nome da Escola / Instituição</Label>
+                    <Input
+                      id="new-org-name"
+                      placeholder="Ex: Colégio Exemplo"
+                      value={newName}
+                      onChange={(e) => {
+                        setNewName(e.target.value);
+                        setNewSlug(slugify(e.target.value));
+                      }}
+                      className="rounded-xl border border-border bg-background shadow-none"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="new-org-slug">Identificador (Slug para subdomínio)</Label>
+                    <Input
+                      id="new-org-slug"
+                      placeholder="colegio-exemplo"
+                      value={newSlug}
+                      onChange={(e) => setNewSlug(slugify(e.target.value))}
+                      className="rounded-xl border border-border bg-background shadow-none"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="new-org-domains">Domínios de e-mail autorizados (separados por vírgula)</Label>
+                    <Input
+                      id="new-org-domains"
+                      placeholder="escola.com.br, prof.escola.com.br"
+                      value={newDomains}
+                      onChange={(e) => setNewDomains(e.target.value)}
+                      className="rounded-xl border border-border bg-background shadow-none"
+                    />
+                  </div>
+                  <Button type="submit" disabled={isCreating} className="w-full rounded-xl shadow-none border-0">
+                    {isCreating ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Criando escola...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="h-4 w-4 mr-2" />
+                        Criar Escola
+                      </>
+                    )}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       </div>
 
       <Dialog open={!!editingOrg} onOpenChange={(open) => !open && setEditingOrg(null)}>
