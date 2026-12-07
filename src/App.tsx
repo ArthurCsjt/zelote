@@ -124,120 +124,120 @@ const App = () => {
         <AuthProvider>
           <OrganizationProvider>
             <PWAInstallProvider>
-            {/* Sincronização em tempo real global com debounce via Supabase Realtime */}
-            <RealtimeSyncHandler />
-            <PrintProvider>
-              <BrowserRouter>
-                <AuthRedirectHandler />
-                <PWAUpdater />
-                <PWAInstallPrompt />
-                <PWAInstallGuideModal />
-                <React.Suspense fallback={<PageLoadingFallback />}>
-                  <Routes>
-                    <Route path="/login" element={<Login />} />
+              {/* Sincronização em tempo real global com debounce via Supabase Realtime */}
+              <RealtimeSyncHandler />
+              <PrintProvider>
+                <BrowserRouter>
+                  <AuthRedirectHandler />
+                  <PWAUpdater />
+                  <PWAInstallPrompt />
+                  <PWAInstallGuideModal />
+                  <React.Suspense fallback={<PageLoadingFallback />}>
+                    <Routes>
+                      <Route path="/login" element={<Login />} />
 
-                    {/* ROTA DE CALLBACK DO OAUTH (Google, etc.) */}
-                    <Route path="/auth/callback" element={<AuthCallback />} />
+                      {/* ROTA DE CALLBACK DO OAUTH (Google, etc.) */}
+                      <Route path="/auth/callback" element={<AuthCallback />} />
 
-                    <Route path="/update-password" element={<UpdatePasswordPage />} />
+                      <Route path="/update-password" element={<UpdatePasswordPage />} />
 
-                    <Route path="/" element={
-                      <ProtectedRoute>
-                        <Index />
-                      </ProtectedRoute>
-                    } />
+                      <Route path="/" element={
+                        <ProtectedRoute>
+                          <Index />
+                        </ProtectedRoute>
+                      } />
 
-                    <Route path="/cadastros" element={
-                      <ProtectedRoute>
-                        <Index />
-                      </ProtectedRoute>
-                    } />
+                      <Route path="/cadastros" element={
+                        <ProtectedRoute>
+                          <Index />
+                        </ProtectedRoute>
+                      } />
 
-                    <Route path="/dashboard" element={
-                      <ProtectedRoute>
-                        <Index />
-                      </ProtectedRoute>
-                    } />
+                      <Route path="/dashboard" element={
+                        <ProtectedRoute>
+                          <Index />
+                        </ProtectedRoute>
+                      } />
 
-                    <Route path="/inventario" element={
-                      <ProtectedRoute>
-                        <Index />
-                      </ProtectedRoute>
-                    } />
+                      <Route path="/inventario" element={
+                        <ProtectedRoute>
+                          <Index />
+                        </ProtectedRoute>
+                      } />
 
-                    <Route path="/emprestimos" element={
-                      <ProtectedRoute>
-                        <Index />
-                      </ProtectedRoute>
-                    } />
+                      <Route path="/emprestimos" element={
+                        <ProtectedRoute>
+                          <Index />
+                        </ProtectedRoute>
+                      } />
 
-                    <Route path="/devolucao" element={
-                      <ProtectedRoute>
-                        <Index />
-                      </ProtectedRoute>
-                    } />
+                      <Route path="/devolucao" element={
+                        <ProtectedRoute>
+                          <Index />
+                        </ProtectedRoute>
+                      } />
 
-                    <Route path="/devolucoes" element={
-                      <ProtectedRoute>
-                        <Index />
-                      </ProtectedRoute>
-                    } />
+                      <Route path="/devolucoes" element={
+                        <ProtectedRoute>
+                          <Index />
+                        </ProtectedRoute>
+                      } />
 
-                    <Route path="/contagem" element={
-                      <ProtectedRoute>
-                        <Index />
-                      </ProtectedRoute>
-                    } />
+                      <Route path="/contagem" element={
+                        <ProtectedRoute>
+                          <Index />
+                        </ProtectedRoute>
+                      } />
 
-                    <Route path="/auditoria" element={
-                      <ProtectedRoute>
-                        <Index />
-                      </ProtectedRoute>
-                    } />
+                      <Route path="/auditoria" element={
+                        <ProtectedRoute>
+                          <Index />
+                        </ProtectedRoute>
+                      } />
 
-                    <Route path="/historico" element={
-                      <ProtectedRoute>
-                        <Index />
-                      </ProtectedRoute>
-                    } />
+                      <Route path="/historico" element={
+                        <ProtectedRoute>
+                          <Index />
+                        </ProtectedRoute>
+                      } />
 
-                    <Route path="/settings" element={
-                      <ProtectedRoute>
-                        <Settings />
-                      </ProtectedRoute>
-                    } />
+                      <Route path="/settings" element={
+                        <ProtectedRoute>
+                          <Settings />
+                        </ProtectedRoute>
+                      } />
 
-                    {/* ROTA DE IMPRESSÃO: Não usa ProtectedRoute nem Layout */}
-                    <Route path="/print-preview" element={<PrintPreviewPage />} />
+                      {/* ROTA DE IMPRESSÃO: Não usa ProtectedRoute nem Layout */}
+                      <Route path="/print-preview" element={<PrintPreviewPage />} />
 
-                    {/* ROTA DE AGENDAMENTO */}
-                    <Route path="/agendamento" element={
-                      <ProtectedRoute>
-                        <SchedulingPage />
-                      </ProtectedRoute>
-                    } />
+                      {/* ROTA DE AGENDAMENTO */}
+                      <Route path="/agendamento" element={
+                        <ProtectedRoute>
+                          <SchedulingPage />
+                        </ProtectedRoute>
+                      } />
 
-                    {/* ROTAS SAAS (ONBOARDING, ADMIN MASTER E LGPD) */}
-                    <Route path="/nova-escola" element={
-                      <ProtectedRoute>
-                        <OnboardingPage />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/admin-saas" element={
-                      <ProtectedRoute>
-                        <PlatformAdminPage />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/termos" element={<LegalPage />} />
-                    <Route path="/privacidade" element={<LegalPage />} />
+                      {/* ROTAS SAAS (ONBOARDING, ADMIN MASTER E LGPD) */}
+                      <Route path="/nova-escola" element={
+                        <ProtectedRoute>
+                          <OnboardingPage />
+                        </ProtectedRoute>
+                      } />
+                      <Route path="/admin-saas" element={
+                        <ProtectedRoute>
+                          <PlatformAdminPage />
+                        </ProtectedRoute>
+                      } />
+                      <Route path="/termos" element={<LegalPage />} />
+                      <Route path="/privacidade" element={<LegalPage />} />
 
-                    <Route path="*" element={<NotFound />} />
-                  </Routes>
-                </React.Suspense>
-              </BrowserRouter>
-              <ToasterWrapper />
-            </PrintProvider>
-          </PWAInstallProvider>
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
+                  </React.Suspense>
+                </BrowserRouter>
+                <ToasterWrapper />
+              </PrintProvider>
+            </PWAInstallProvider>
           </OrganizationProvider>
         </AuthProvider>
       </QueryClientProvider>

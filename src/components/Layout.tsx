@@ -371,14 +371,6 @@ const Layout: React.FC<LayoutProps> = ({
                       </DropdownMenuItem>
                     )}
 
-                    <DropdownMenuItem
-                      onClick={() => navigate('/nova-escola')}
-                      className="cursor-pointer rounded-lg focus:bg-zinc-100 dark:focus:bg-zinc-800"
-                    >
-                      <Building2 className="h-4 w-4 mr-2 text-primary" />
-                      Nova Escola
-                    </DropdownMenuItem>
-
                     {role === 'super_admin' && (
                       <DropdownMenuItem
                         onClick={() => navigate('/admin-saas')}
