@@ -216,12 +216,7 @@ const App = () => {
                         </ProtectedRoute>
                       } />
 
-                      {/* ROTAS SAAS (ONBOARDING, ADMIN MASTER E LGPD) */}
-                      <Route path="/nova-escola" element={
-                        <ProtectedRoute>
-                          <OnboardingPage />
-                        </ProtectedRoute>
-                      } />
+                      {/* ROTAS SAAS (ADMIN MASTER E LGPD) */}
                       <Route path="/admin-saas" element={
                         <ProtectedRoute>
                           <PlatformAdminPage />
