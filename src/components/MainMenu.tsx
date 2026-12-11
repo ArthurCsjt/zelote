@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { ClipboardList, BarChart3, PlusCircle, Laptop, RotateCcw, ListChecks, Calendar, Loader2 } from 'lucide-react';
+import { ClipboardList, BarChart3, PlusCircle, Laptop, RotateCcw, ListChecks, Calendar, Loader2, Server } from 'lucide-react';
 import { useProfileRole } from '@/hooks/use-profile-role';
 import { cn } from '@/lib/utils';
 // import { GlassCard } from './ui/GlassCard';
 import { Badge } from './ui/badge'; // Importando Badge
 import { LongDurationLoansPanel } from './LongDurationLoansPanel';
+import { CartManagerModal } from './carts/CartManagerModal';
+import { fetchCartsWithSlots } from '@/services/cartService';
+import type { CartStateCounts } from '@/types/carts';
 
 interface MainMenuProps {
   onNavigate: (route: 'registration' | 'dashboard' | 'loan' | 'inventory' | 'audit' | 'quick-register' | 'return' | 'scheduling', tab?: 'form' | 'active') => void;
@@ -14,6 +17,17 @@ interface MainMenuProps {
 export function MainMenu({
   onNavigate
 }: MainMenuProps) {
+  const [cartModalOpen, setCartModalOpen] = useState(false);
+  const [cartCounts, setCartCounts] = useState<CartStateCounts | null>(null);
+
+  const loadCartTelemetry = React.useCallback(async () => {
+    const snap = await fetchCartsWithSlots();
+    setCartCounts(snap.counts);
+  }, []);
+
+  useEffect(() => {
+    loadCartTelemetry();
+  }, [loadCartTelemetry]);
   const { role, loading: roleLoading } = useProfileRole();
   const [isLoaded, setIsLoaded] = useState(false);
 
@@ -185,8 +199,50 @@ export function MainMenu({
         })}
       </div>
 
+      {/* Card Tático: Carrinhos de Recarga (Balcão de Nichos) */}
+      <div className="w-full max-w-5xl mx-auto mt-6">
+        <button
+          type="button"
+          onClick={() => setCartModalOpen(true)}
+          className="w-full text-left bg-white dark:bg-zinc-900 border-[3px] border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,0.9)] hover:translate-x-[-2px] hover:translate-y-[-2px] hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-all p-4 flex items-center justify-between gap-4 flex-wrap"
+        >
+          <div className="flex items-center gap-3.5">
+            <div className="p-2.5 bg-black text-white dark:bg-white dark:text-black border-2 border-black shrink-0">
+              <Server className="h-6 w-6" />
+            </div>
+            <div>
+              <h3 className="text-base sm:text-lg font-black uppercase tracking-tight">
+                Carrinhos de Recarga
+              </h3>
+              <p className="text-xs sm:text-sm text-muted-foreground font-medium">
+                {cartCounts
+                  ? `${cartCounts.totalCarts} Carrinhos operacionais · ${cartCounts.occupiedSlots}/${cartCounts.totalSlots} nichos ocupados`
+                  : 'Mapa físico de nichos e prateleiras'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {cartCounts && cartCounts.loose > 0 && (
+              <Badge className="bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/40 rounded-none font-bold">
+                {cartCounts.loose} solto(s)
+              </Badge>
+            )}
+            <span className="text-xs font-black uppercase px-3 py-1.5 border-2 border-black dark:border-white bg-zinc-100 dark:bg-zinc-800">
+              Abrir Balcão
+            </span>
+          </div>
+        </button>
+      </div>
+
       {/* Painel de Alertas de Longa Duração */}
       <LongDurationLoansPanel />
+
+      <CartManagerModal
+        open={cartModalOpen}
+        onOpenChange={setCartModalOpen}
+        onUpdated={loadCartTelemetry}
+      />
     </div>
   );
 }
