@@ -193,7 +193,10 @@ export const CartsFleetPanel: React.FC = () => {
           return (
             <div key={cart.id} className="zl-cart">
               <div className="zl-cn">
-                <b>{cart.name}</b>
+                <b>
+                  {cart.name}
+                  <MoreVertical className="h-3.5 w-3.5 opacity-55" />
+                </b>
                 <span>{availableCount} disponíveis</span>
               </div>
 
@@ -327,23 +330,25 @@ export const CartsFleetPanel: React.FC = () => {
         </div>
       </div>
 
-      {/* Barra de status / legenda ao passar o mouse */}
-      <div className="zl-foot-info">
-        <span>
-          {selectedItem
-            ? `Selecionado: ${selectedItem.chromebook_id} — toque em um nicho vago ou na bandeja para mover.`
-            : hoverInfo || 'Passe o mouse ou clique em um nicho para ver os detalhes.'}
-        </span>
-        {selectedItem && (
-          <button
-            type="button"
-            onClick={() => setSelectedItem(null)}
-            className="text-xs font-semibold underline cursor-pointer"
-          >
-            Cancelar seleção
-          </button>
-        )}
-      </div>
+      {/* Barra de status / seleção apenas quando houver interação */}
+      {(selectedItem || hoverInfo) && (
+        <div className="zl-foot-info">
+          <span>
+            {selectedItem
+              ? `Selecionado: ${selectedItem.chromebook_id} — toque em um nicho vago ou na bandeja para mover.`
+              : hoverInfo}
+          </span>
+          {selectedItem && (
+            <button
+              type="button"
+              onClick={() => setSelectedItem(null)}
+              className="text-xs font-semibold underline cursor-pointer"
+            >
+              Cancelar seleção
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 };
