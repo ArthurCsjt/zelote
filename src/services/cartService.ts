@@ -41,12 +41,17 @@ export async function fetchCartsWithSlots(): Promise<CartsSnapshot> {
         .is('return_date', null),
     ]);
 
-    if (cartsRes.error) {
-      logger.warn('Tabela carts ainda não disponível:', cartsRes.error.message);
-      return EMPTY_SNAPSHOT;
-    }
+    const defaultCarts: CartRecord[] = [
+      { id: 'virtual-ct-101', code: 'CT-101', name: 'Carrinho A', shelves: 2, per_shelf: 18, is_active: true },
+      { id: 'virtual-ct-102', code: 'CT-102', name: 'Carrinho B', shelves: 2, per_shelf: 18, is_active: true },
+      { id: 'virtual-ct-103', code: 'CT-103', name: 'Carrinho C', shelves: 2, per_shelf: 18, is_active: true },
+    ];
 
-    const cartsData = (cartsRes.data || []) as CartRecord[];
+    const cartsData: CartRecord[] =
+      !cartsRes.error && cartsRes.data && cartsRes.data.length > 0
+        ? (cartsRes.data as CartRecord[])
+        : defaultCarts;
+    const isVirtualMode = !!cartsRes.error || !cartsRes.data || cartsRes.data.length === 0;
     const chromebooksData = (chromebooksRes.data || []) as Array<{
       id: string;
       chromebook_id: string;
@@ -95,6 +100,9 @@ export async function fetchCartsWithSlots(): Promise<CartsSnapshot> {
     }
 
     const looseItems: CartChromebookItem[] = [];
+    const cartsArray = Array.from(cartsMap.values());
+    let nextAutoCartIdx = 0;
+    let nextAutoSlotIdx = 0;
 
     for (const cb of chromebooksData) {
       const activeLoan = loanMap.get(cb.id);
@@ -105,7 +113,7 @@ export async function fetchCartsWithSlots(): Promise<CartsSnapshot> {
       } else if (cb.status === 'emprestado' || activeLoan) {
         const hrs = activeLoan?.hours ?? 0;
         state = hrs > 48 ? 'crit' : hrs >= 24 ? 'warn' : 'use';
-      } else if (cb.cart_id) {
+      } else if (cb.cart_id || isVirtualMode) {
         state = 'free';
       } else {
         state = 'loose';
@@ -135,9 +143,22 @@ export async function fetchCartsWithSlots(): Promise<CartsSnapshot> {
         targetCart.slots[cb.cart_slot] = item;
         counts.occupiedSlots++;
         counts[state]++;
+      } else if (isVirtualMode && nextAutoCartIdx < cartsArray.length) {
+        const autoCart = cartsArray[nextAutoCartIdx];
+        item.cart_id = autoCart.id;
+        item.cart_slot = nextAutoSlotIdx;
+        autoCart.slots[nextAutoSlotIdx] = item;
+        counts.occupiedSlots++;
+        counts[state]++;
+        nextAutoSlotIdx++;
+        if (nextAutoSlotIdx >= autoCart.slots.length) {
+          nextAutoCartIdx++;
+          nextAutoSlotIdx = 0;
+        }
       } else {
+        if (state === 'free') item.state = 'loose';
         looseItems.push(item);
-        if (state === 'maint') counts.maint++;
+        if (item.state === 'maint') counts.maint++;
         else counts.loose++;
       }
     }
