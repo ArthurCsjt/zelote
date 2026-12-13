@@ -3,12 +3,11 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Activity, BarChart3, CalendarDays, ClipboardList, History, Laptop,
-  ListChecks, Plus, RotateCcw, School, ShieldCheck, ChevronRight,
+  Activity, BarChart3, CalendarDays, History, Laptop,
+  ListChecks, Plus, School, ChevronRight,
 } from 'lucide-react';
 
 import { useAuth } from '@/contexts/AuthContext';
-import { useOrganization } from '@/contexts/OrganizationContext';
 import { useProfileRole } from '@/hooks/use-profile-role';
 import { useDatabase } from '@/hooks/useDatabase';
 import type { Chromebook } from '@/types/database';
@@ -114,14 +113,6 @@ export function MainMenu({ onNavigate }: MainMenuProps) {
             <span className="zl-eyebrow">VISÃO GERAL · OPERAÇÃO</span>
             <h1>{greeting()}, {firstName}</h1>
             <p>Acompanhe os equipamentos, movimentações e espaços em um só lugar.</p>
-            <div className="zl-hero-actions">
-              <button type="button" className="zl-button-primary" onClick={() => onNavigate('loan', 'form')}>
-                <ClipboardList /> Nova retirada
-              </button>
-              <button type="button" className="zl-button-secondary" onClick={() => onNavigate('return')}>
-                <RotateCcw /> Dar baixa
-              </button>
-            </div>
           </div>
 
           <div className="zl-school-brand">
@@ -146,25 +137,6 @@ export function MainMenu({ onNavigate }: MainMenuProps) {
           </section>
 
           <aside className="zl-home-aside">
-            <section className="zl-panel zl-modules">
-              <div className="zl-panel-heading">
-                <div>
-                  <h2>Módulos</h2>
-                  <p>Acesso rápido às áreas do Zelote</p>
-                </div>
-                <ShieldCheck />
-              </div>
-              <div className="zl-module-list">
-                {modules.map(({ label, icon: Icon, route }) => (
-                  <button key={label} type="button" className="zl-module-link" onClick={() => onNavigate(route)}>
-                    <span className="zl-module-icon"><Icon /></span>
-                    <span>{label}</span>
-                    <ChevronRight className="zl-module-chevron" />
-                  </button>
-                ))}
-              </div>
-            </section>
-
             {isAdmin && (
               <section className="zl-panel zl-attention">
                 <LongDurationLoansPanel />
