@@ -350,3 +350,33 @@
 @media (prefers-reduced-motion: reduce) {
   .zl-home *, .zelote-home-layout .zelote-command-topbar * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* Integração dos painéis React existentes com a linguagem visual do protótipo. */
+.zl-activity > div {
+  height: auto !important;
+  max-height: 390px !important;
+  border: 1px solid var(--zl-home-rule) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  background: var(--zl-home-surface) !important;
+}
+.zl-activity > div > div:first-child {
+  padding: 11px 14px !important;
+  border-bottom: 1px solid var(--zl-home-rule) !important;
+  background: var(--zl-home-surface) !important;
+}
+.zl-activity > div > div:first-child * {
+  color: var(--zl-home-ink) !important;
+}
+.zl-activity > div > div:last-child {
+  min-height: 0;
+}
+.zl-activity [class*="border-4"],
+.zl-activity [class*="border-l-4"] {
+  border-width: 1px !important;
+}
+.zl-activity [class*="shadow-["] { box-shadow: none !important; }
+.zl-attention > * { max-width: 100%; }
+.zelote-command-topbar .h-14,
+.zelote-command-topbar .sm\\:h-16 { height: 48px !important; min-height: 48px !important; }
+.zelote-command-topbar .neo-brutal-logo { max-height: 28px !important; }
