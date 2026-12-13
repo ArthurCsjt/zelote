@@ -12,7 +12,6 @@ import { useOrganization } from '@/contexts/OrganizationContext';
 import { useProfileRole } from '@/hooks/use-profile-role';
 import { useDatabase } from '@/hooks/useDatabase';
 import type { Chromebook } from '@/types/database';
-import { cn } from '@/lib/utils';
 
 import { CartsFleetPanel } from './carts/CartsFleetPanel';
 import { FixedChromebooksPanel } from './dashboard/FixedChromebooksPanel';
