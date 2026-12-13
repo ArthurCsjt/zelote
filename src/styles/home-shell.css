@@ -380,3 +380,22 @@
 .zelote-command-topbar .h-14,
 .zelote-command-topbar .sm\\:h-16 { height: 48px !important; min-height: 48px !important; }
 .zelote-command-topbar .neo-brutal-logo { max-height: 28px !important; }
+
+.zelote-home-layout .zl-command-wordmark {
+  display: inline-block;
+  color: transparent !important;
+  background: linear-gradient(110deg, #0f1829 35%, #1b3ecf 50%, #0f1829 65%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  font: 700 18px/1 'Lato', sans-serif;
+  letter-spacing: .09em;
+  animation: zl-wordmark-sheen 7s ease-in-out infinite;
+}
+.dark .zelote-home-layout .zl-command-wordmark {
+  background-image: linear-gradient(110deg, #e8edf8 35%, #7c9bff 50%, #e8edf8 65%);
+}
+@keyframes zl-wordmark-sheen {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
