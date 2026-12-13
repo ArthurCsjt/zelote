@@ -1,196 +1,203 @@
-import React, { useEffect, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { ClipboardList, BarChart3, PlusCircle, Laptop, RotateCcw, ListChecks, Calendar, Loader2 } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { useQuery } from '@tanstack/react-query';
+import {
+  Activity, BarChart3, CalendarDays, ClipboardList, History, Laptop,
+  ListChecks, Plus, RotateCcw, School, ShieldCheck, ChevronRight,
+} from 'lucide-react';
+
+import { useAuth } from '@/contexts/AuthContext';
+import { useOrganization } from '@/contexts/OrganizationContext';
 import { useProfileRole } from '@/hooks/use-profile-role';
+import { useDatabase } from '@/hooks/useDatabase';
+import type { Chromebook } from '@/types/database';
 import { cn } from '@/lib/utils';
-// import { GlassCard } from './ui/GlassCard';
-import { Badge } from './ui/badge'; // Importando Badge
-import { LongDurationLoansPanel } from './LongDurationLoansPanel';
+
 import { CartsFleetPanel } from './carts/CartsFleetPanel';
+import { FixedChromebooksPanel } from './dashboard/FixedChromebooksPanel';
+import { LongDurationLoansPanel } from './LongDurationLoansPanel';
+import { ActivityFeed } from './ActivityFeed';
+import '@/styles/home-shell.css';
+
+type HomeRoute =
+  | 'registration' | 'dashboard' | 'loan' | 'inventory' | 'audit'
+  | 'quick-register' | 'return' | 'scheduling' | 'history';
 
 interface MainMenuProps {
-  onNavigate: (route: 'registration' | 'dashboard' | 'loan' | 'inventory' | 'audit' | 'quick-register' | 'return' | 'scheduling', tab?: 'form' | 'active') => void;
+  onNavigate: (route: HomeRoute, tab?: 'form' | 'active') => void;
 }
 
-export function MainMenu({
-  onNavigate
-}: MainMenuProps) {
+const greeting = () => {
+  const hour = new Date().getHours();
+  return hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
+};
+
+export function MainMenu({ onNavigate }: MainMenuProps) {
   const { role, loading: roleLoading } = useProfileRole();
-  const [isLoaded, setIsLoaded] = useState(false);
+  const { user } = useAuth();
+  const { organization } = useOrganization();
+  const { getChromebooks } = useDatabase();
 
-  const isProfessor = role === 'professor';
+  const { data: devices = [], isLoading: devicesLoading } = useQuery<Chromebook[]>({
+    queryKey: ['home-fixed-chromebooks'],
+    queryFn: getChromebooks,
+    enabled: !roleLoading && role !== 'professor',
+    staleTime: 60_000,
+  });
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoaded(true);
-    }, 100);
-    return () => clearTimeout(timer);
-  }, []);
+  const fixedGroups = useMemo(() => {
+    const grouped = new Map<string, Chromebook[]>();
+    devices.filter(device => device.status === 'fixo').forEach(device => {
+      const room = (device.classroom || device.location || 'Sem sala definida').trim();
+      grouped.set(room, [...(grouped.get(room) || []), device]);
+    });
+    return Array.from(grouped.entries())
+      .map(([classroom, items]) => ({
+        classroom,
+        count: items.length,
+        items: [...items].sort((a, b) => a.chromebook_id.localeCompare(b.chromebook_id)),
+      }))
+      .sort((a, b) => a.classroom.localeCompare(b.classroom, 'pt-BR', { numeric: true }));
+  }, [devices]);
 
-  const [pendingReturnCount, setPendingReturnCount] = useState(0);
+  const firstName =
+    user?.user_metadata?.full_name?.split(' ')[0] ||
+    user?.user_metadata?.name?.split(' ')[0] ||
+    user?.email?.split('@')[0] ||
+    'equipe';
 
-  // EFEITO OTIMIZADO: Monitorar devoluções pendentes reativamente sem polling
-  useEffect(() => {
-    const updateCount = () => {
-      const pendingJson = localStorage.getItem('zelote_pending_returns');
-      if (pendingJson) {
-        try {
-          const pending = JSON.parse(pendingJson);
-          if (Array.isArray(pending)) {
-            setPendingReturnCount(pending.length);
-            return;
-          }
-        } catch (e) {}
-      }
-      setPendingReturnCount(0);
-    };
+  const dateLabel = format(new Date(), "EEEE, d 'de' MMMM", { locale: ptBR });
+  const formattedDate = dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1);
+  const fixedTotal = devices.filter(device => device.status === 'fixo').length;
+  const isAdmin = role === 'admin' || role === 'super_admin';
 
-    updateCount();
+  const modules = [
+    { label: 'Agendamento', icon: CalendarDays, route: 'scheduling' as const, roles: ['admin', 'super_admin', 'professor', 'user'] },
+    { label: 'Inventário', icon: Laptop, route: 'inventory' as const, roles: ['admin', 'super_admin', 'user'] },
+    { label: 'Histórico', icon: History, route: 'history' as const, roles: ['admin', 'super_admin'] },
+    { label: 'Cadastros', icon: Plus, route: 'registration' as const, roles: ['admin', 'super_admin', 'user'] },
+    { label: 'Contagem', icon: ListChecks, route: 'audit' as const, roles: ['admin', 'super_admin'] },
+    { label: 'Dashboard', icon: BarChart3, route: 'dashboard' as const, roles: ['admin', 'super_admin', 'user'] },
+  ].filter(item => item.roles.includes(role || 'user'));
 
-    // Escuta mudanças de storage (entre abas), retorno ao foco da janela e evento interno
-    window.addEventListener('storage', updateCount);
-    window.addEventListener('focus', updateCount);
-    window.addEventListener('zelote_pending_returns_updated', updateCount);
-
-    return () => {
-      window.removeEventListener('storage', updateCount);
-      window.removeEventListener('focus', updateCount);
-      window.removeEventListener('zelote_pending_returns_updated', updateCount);
-    };
-  }, []);
-
-  const allMenuItems = [
-    {
-      title: 'Empréstimos',
-      icon: ClipboardList,
-      action: () => onNavigate('loan', 'form'),
-      color: 'text-menu-blue', // Azul (Mantido para referência, mas não usado no ícone)
-      bg: 'bg-blue-300 dark:bg-blue-900/50',
-      roles: ['admin', 'super_admin', 'user']
-    },
-    {
-      title: 'Devolução',
-      icon: RotateCcw,
-      action: () => onNavigate('return'),
-      color: 'text-menu-amber', // Âmbar
-      bg: 'bg-amber-300 dark:bg-amber-900/50',
-      roles: ['admin', 'super_admin', 'user'],
-      badge: pendingReturnCount > 0 ? { label: String(pendingReturnCount), variant: 'destructive' } : undefined
-    },
-    {
-      title: 'Agendamento',
-      icon: Calendar,
-      action: () => onNavigate('scheduling'),
-      color: 'text-menu-violet', // Violeta
-      bg: 'bg-violet-300 dark:bg-violet-900/50',
-      roles: ['admin', 'super_admin', 'professor', 'user'],
-      badge: { label: 'BETA', variant: 'info' }
-    },
-    {
-      title: 'Inventário',
-      icon: Laptop,
-      action: () => onNavigate('inventory'),
-      color: 'text-menu-teal', // Teal
-      bg: 'bg-teal-300 dark:bg-teal-900/50',
-      roles: ['admin', 'super_admin', 'user']
-    },
-    {
-      title: 'Cadastros',
-      icon: PlusCircle,
-      action: () => onNavigate('registration'),
-      color: 'text-menu-green', // Verde
-      bg: 'bg-green-300 dark:bg-green-900/50',
-      roles: ['admin', 'super_admin', 'user']
-    },
-    {
-      title: 'Contagem',
-      icon: ListChecks,
-      action: () => onNavigate('audit'),
-      color: 'text-menu-rose', // Rosa/Vermelho
-      bg: 'bg-rose-300 dark:bg-rose-900/50',
-      roles: ['admin', 'super_admin']
-    },
-    {
-      title: 'Dashboard',
-      icon: BarChart3,
-      action: () => onNavigate('dashboard'),
-      color: 'text-menu-dark-blue', // Azul Escuro
-      bg: 'bg-blue-500 dark:bg-blue-900/50',
-      roles: ['admin', 'super_admin', 'user']
-    },
-  ];
-
-  const menuItemsFinal = allMenuItems.filter(item => item.roles.includes(role || 'user'));
+  const scrollTo = (id: string) =>
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   if (roleLoading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
+    return <div className="flex min-h-64 items-center justify-center text-muted-foreground">Carregando ambiente...</div>;
   }
-
-  if (isProfessor && menuItemsFinal.length === 1 && menuItemsFinal[0].title === 'Agendamento') {
-    return null;
-  }
+  if (role === 'professor') return null;
 
   return (
-    <div className="space-y-8 relative py-8 animate-fade-in min-h-[calc(100vh-100px)]">
-      {/* Background glow effect - PRESERVED */}
-      <div className="absolute inset-0 -z-20 bg-gradient-to-b from-blue-500/5 to-transparent rounded-3xl blur-3xl" />
+    <div className="zl-home">
+      <nav className="zl-rail" aria-label="Navegação rápida">
+        <button type="button" className="zl-rail-button is-active" aria-label="Início" title="Início" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+          <School />
+        </button>
+        <button type="button" className="zl-rail-button" aria-label="Carrinhos agora" title="Carrinhos agora" onClick={() => scrollTo('fleet')}>
+          <Laptop />
+        </button>
+        <button type="button" className="zl-rail-button" aria-label="Chromebooks fixos nas salas" title="Chromebooks fixos" onClick={() => scrollTo('building-map')}>
+          <Activity />
+        </button>
+        <span className="zl-rail-separator" />
+        {modules.map(({ label, icon: Icon, route }) => (
+          <button key={label} type="button" className="zl-rail-button" aria-label={label} title={label} onClick={() => onNavigate(route)}>
+            <Icon />
+          </button>
+        ))}
+      </nav>
 
-      {/* Floating Geometric Shapes (Added for "professional touch") */}
-      <div className="absolute top-10 left-10 w-20 h-20 bg-primary rotate-12 neo-brutal-shadow animate-float -z-10 opacity-50" />
-      <div className="absolute bottom-32 right-16 w-16 h-16 bg-warning rotate-45 neo-brutal-shadow animate-float-delayed -z-10 opacity-50" />
-      <div className="absolute top-1/3 right-20 w-12 h-12 bg-success rotate-6 neo-brutal-shadow animate-float -z-10 opacity-50" />
-      <div className="absolute bottom-20 left-24 w-14 h-14 bg-error -rotate-12 neo-brutal-shadow animate-float-delayed -z-10 opacity-50" />
+      <div className="zl-home-content">
+        <section className="zl-hero" aria-label="Boas-vindas e marca da instituição">
+          <div className="zl-hero-greeting">
+            <span className="zl-eyebrow">VISÃO GERAL · OPERAÇÃO</span>
+            <h1>{greeting()}, {firstName}</h1>
+            <p>Acompanhe os equipamentos, movimentações e espaços em um só lugar.</p>
+            <div className="zl-hero-actions">
+              <button type="button" className="zl-button-primary" onClick={() => onNavigate('loan', 'form')}>
+                <ClipboardList /> Nova retirada
+              </button>
+              <button type="button" className="zl-button-secondary" onClick={() => onNavigate('return')}>
+                <RotateCcw /> Dar baixa
+              </button>
+            </div>
+          </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 max-w-5xl mx-auto relative z-10">
-        {menuItemsFinal.map((item, index) => {
-          const Icon = item.icon;
-          return (
-            <div
-              key={index}
-              className={cn(
-                "transition-all duration-500 ease-out",
-                isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
-              )}
-              style={{ transitionDelay: `${index * 100}ms` }}
-            >
-              <div
-                className="group h-32 w-full flex flex-col items-center justify-center gap-3 cursor-pointer bg-white dark:bg-zinc-900 border-[3px] border-black dark:border-white shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[-2px] hover:translate-y-[-2px] active:translate-x-[0px] active:translate-y-[0px] active:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all duration-200"
-                onClick={item.action}
-              >
-                <div className={cn(
-                  "p-2.5 border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-transform duration-200 group-hover:scale-105",
-                  item.bg
-                )}>
-                  <Icon className="h-6 w-6 text-black dark:text-white" />
+          <div className="zl-school-brand">
+            {organization?.logo_url
+              ? <img src={organization.logo_url} alt={organization.name || 'Logo da instituição'} />
+              : <span className="zl-school-mark"><School /></span>}
+            <div>
+              <strong>{organization?.name || 'Zelote'}</strong>
+              <span>Gestão de equipamentos</span>
+            </div>
+          </div>
+
+          <div className="zl-hero-date">
+            <strong>{formattedDate}</strong>
+            <span><i /> Ambiente operacional</span>
+          </div>
+        </section>
+
+        <div className="zl-home-grid">
+          <section className="zl-fleet-column" aria-label="Gestão dos carrinhos">
+            <CartsFleetPanel />
+          </section>
+
+          <aside className="zl-home-aside">
+            <section className="zl-panel zl-modules">
+              <div className="zl-panel-heading">
+                <div>
+                  <h2>Módulos</h2>
+                  <p>Acesso rápido às áreas do Zelote</p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="font-black text-sm text-black dark:text-white uppercase tracking-tight">
-                    {item.title}
-                  </span>
-                  {item.badge && (
-                    <Badge
-                      variant={item.badge.variant as any}
-                      className="text-[10px] h-4 px-1.5 py-0.5 border border-black bg-yellow-300 text-black rounded-none shadow-[1px_1px_0px_0px_#000]"
-                    >
-                      {item.badge.label}
-                    </Badge>
-                  )}
+                <ShieldCheck />
+              </div>
+              <div className="zl-module-list">
+                {modules.map(({ label, icon: Icon, route }) => (
+                  <button key={label} type="button" className="zl-module-link" onClick={() => onNavigate(route)}>
+                    <span className="zl-module-icon"><Icon /></span>
+                    <span>{label}</span>
+                    <ChevronRight className="zl-module-chevron" />
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {isAdmin && (
+              <section className="zl-panel zl-attention">
+                <LongDurationLoansPanel />
+              </section>
+            )}
+
+            <section className="zl-panel zl-activity">
+              <div className="zl-panel-heading">
+                <div>
+                  <h2>Atividade recente</h2>
+                  <p>Movimentações registradas no sistema</p>
                 </div>
               </div>
+              <ActivityFeed />
+            </section>
+          </aside>
+        </div>
+
+        <section id="building-map" className="zl-fixed-section" aria-labelledby="zl-fixed-title">
+          <div className="zl-section-heading">
+            <div>
+              <span className="zl-eyebrow">DISTRIBUIÇÃO POR AMBIENTE</span>
+              <h2 id="zl-fixed-title">Chromebooks fixos nas salas</h2>
+              <p>Equipamentos alocados permanentemente em salas e espaços da instituição.</p>
             </div>
-          );
-        })}
+            <span className="zl-fixed-count">{devicesLoading ? '…' : fixedTotal} equipamentos</span>
+          </div>
+          <div className="zl-fixed-panel">
+            <FixedChromebooksPanel groups={fixedGroups} totalFixed={fixedTotal} />
+          </div>
+        </section>
       </div>
-
-      {/* Painel Embutido: Carrinhos agora (fiel ao Balcão HTML) */}
-      <CartsFleetPanel />
-
-      {/* Painel de Alertas de Longa Duração */}
-      <LongDurationLoansPanel />
     </div>
   );
 }
