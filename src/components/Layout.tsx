@@ -1,7 +1,7 @@
 // @ts-nocheck
 import React from 'react';
 import { isToday } from 'date-fns';
-import { User, LogOut, ArrowLeft, Bell, Settings, Sun, Moon, Loader2, Activity, BellRing, BellOff, History, Clock, Search, X, Building2, Shield } from 'lucide-react';
+import { User, LogOut, ArrowLeft, Bell, Settings, Sun, Moon, Loader2, Activity, BellRing, BellOff, History, Clock, Search, X, Building2, Shield, ClipboardList, RotateCcw } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOrganization } from '@/contexts/OrganizationContext';
 import { useTheme } from '@/hooks/use-theme';
@@ -171,8 +171,8 @@ const Layout: React.FC<LayoutProps> = ({
       {/* Status Bar Overlay for iOS in standalone mode */}
       {isStandalone && <div className="status-bar-overlay" />}
 
-      {/* Header */}
-      <header className={cn("fixed top-0 left-0 right-0 z-50 transition-all duration-300 no-print zelote-command-topbar", isStandalone ? 'safe-area-top' : '')}>
+      {/* Header: barra de comandos compacta conforme o protótipo Zelote Balcão */}
+      <header className={cn("sticky top-0 z-50 transition-all duration-300 no-print zelote-command-topbar", isStandalone ? 'safe-area-top' : '')}>
         {/* Neo-Brutalism Header Background */}
         <div className="absolute inset-0 bg-primary overflow-hidden">
           {/* Dots Pattern Overlay */}
@@ -220,6 +220,29 @@ const Layout: React.FC<LayoutProps> = ({
             )}
 
             <div className="flex items-center space-x-1 sm:space-x-2 shrink-0">
+              {isHomeLayout && (
+                <div className="hidden sm:flex items-center gap-1.5 mr-1">
+                  <Button
+                    type="button"
+                    onClick={() => navigate('/loan')}
+                    className="h-7 px-3 rounded-full text-[12px] font-semibold"
+                    title="Nova retirada"
+                  >
+                    <ClipboardList className="h-3.5 w-3.5 mr-1" />
+                    Nova retirada
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => navigate('/return')}
+                    className="h-7 px-3 rounded-full text-[12px] font-semibold"
+                    title="Dar baixa"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                    Dar baixa
+                  </Button>
+                </div>
+              )}
 
               {/* Botão de Linha do Tempo (Discreto no Canto Direito - Estilo Pilula de Perfil) */}
               {canSeeHistory && (
