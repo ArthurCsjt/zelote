@@ -224,7 +224,7 @@ const Layout: React.FC<LayoutProps> = ({
                 <div className="hidden sm:flex items-center gap-1.5 mr-1">
                   <Button
                     type="button"
-                    onClick={() => navigate('/loan')}
+                    onClick={() => navigate('/emprestimos')}
                     className="h-7 px-3 rounded-full text-[12px] font-semibold"
                     title="Nova retirada"
                   >
@@ -234,7 +234,7 @@ const Layout: React.FC<LayoutProps> = ({
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => navigate('/return')}
+                    onClick={() => navigate('/devolucao')}
                     className="h-7 px-3 rounded-full text-[12px] font-semibold"
                     title="Dar baixa"
                   >
