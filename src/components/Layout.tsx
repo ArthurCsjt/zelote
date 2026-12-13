@@ -194,11 +194,15 @@ const Layout: React.FC<LayoutProps> = ({
               )}
               <div className="flex flex-col">
                 <div className="flex items-center gap-3">
-                  <img
-                    src={organization.logo_url || "/logo-header.svg"}
-                    alt={organization.name || "Zelote"}
-                    className="h-7 sm:h-10 w-auto object-contain neo-brutal-logo"
-                  />
+                  {isHomeLayout ? (
+                    <span className="zl-command-wordmark" aria-label="Zelote">ZELOTE</span>
+                  ) : (
+                    <img
+                      src={organization.logo_url || "/logo-header.svg"}
+                      alt={organization.name || "Zelote"}
+                      className="h-7 sm:h-10 w-auto object-contain neo-brutal-logo"
+                    />
+                  )}
                   {organization.slug !== 'saojudas' && (
                     <span className="hidden sm:inline-block text-xs font-black uppercase tracking-wider px-2 py-0.5 bg-white/15 border border-white/30 text-primary-foreground">
                       {organization.name}
