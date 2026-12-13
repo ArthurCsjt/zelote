@@ -145,8 +145,10 @@ const Layout: React.FC<LayoutProps> = ({
     }
   };
 
+  const isHomeLayout = title === 'Zelote';
+
   return (
-    <div className={cn(`min-h-screen text-foreground relative overflow-x-hidden ${isStandalone ? 'safe-area-top safe-area-bottom safe-area-left safe-area-right' : ''}`, backgroundClass)}>
+    <div className={cn(`min-h-screen text-foreground relative overflow-x-hidden ${isStandalone ? 'safe-area-top safe-area-bottom safe-area-left safe-area-right' : ''}`, backgroundClass, isHomeLayout && 'zelote-home-layout')}>
 
       {/* Neo-Brutal Grid Background cobrindo toda a viewport de ponta a ponta */}
       {showBackgroundGrid && (
@@ -170,7 +172,7 @@ const Layout: React.FC<LayoutProps> = ({
       {isStandalone && <div className="status-bar-overlay" />}
 
       {/* Header */}
-      <header className={cn("fixed top-0 left-0 right-0 z-50 transition-all duration-300 no-print", isStandalone ? 'safe-area-top' : '')}>
+      <header className={cn("fixed top-0 left-0 right-0 z-50 transition-all duration-300 no-print zelote-command-topbar", isStandalone ? 'safe-area-top' : '')}>
         {/* Neo-Brutalism Header Background */}
         <div className="absolute inset-0 bg-primary overflow-hidden">
           {/* Dots Pattern Overlay */}
