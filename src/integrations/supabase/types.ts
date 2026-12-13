@@ -24,6 +24,7 @@ export type Database = {
           ra: string
           turma: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deleted_at?: string | null
@@ -62,6 +63,7 @@ export type Database = {
           physical_status: string | null
           scan_method: string
         }
+        ComputedFields: never
         Insert: {
           audit_id: string
           chromebook_id: string
@@ -127,6 +129,31 @@ export type Database = {
           },
         ]
       }
+      blocked_dates: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          date: string
+          id: string
+          reason: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          date: string
+          id?: string
+          reason: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          date?: string
+          id?: string
+          reason?: string
+        }
+        Relationships: []
+      }
       chromebooks: {
         Row: {
           chromebook_id: string
@@ -140,11 +167,13 @@ export type Database = {
           location: string | null
           manufacturer: string | null
           model: string
+          organization_id: string | null
           patrimony_number: string | null
           serial_number: string | null
           status: Database["public"]["Enums"]["chromebook_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           chromebook_id: string
           classroom?: string | null
@@ -157,6 +186,7 @@ export type Database = {
           location?: string | null
           manufacturer?: string | null
           model: string
+          organization_id?: string | null
           patrimony_number?: string | null
           serial_number?: string | null
           status?: Database["public"]["Enums"]["chromebook_status"]
@@ -174,6 +204,7 @@ export type Database = {
           location?: string | null
           manufacturer?: string | null
           model?: string
+          organization_id?: string | null
           patrimony_number?: string | null
           serial_number?: string | null
           status?: Database["public"]["Enums"]["chromebook_status"]
@@ -187,6 +218,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "chromebooks_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
         ]
       }
       email_rules: {
@@ -194,21 +232,33 @@ export type Database = {
           created_at: string
           email: string
           id: string
+          organization_id: string | null
           role: Database["public"]["Enums"]["user_role"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
           id?: string
+          organization_id?: string | null
           role: Database["public"]["Enums"]["user_role"]
         }
         Update: {
           created_at?: string
           email?: string
           id?: string
+          organization_id?: string | null
           role?: Database["public"]["Enums"]["user_role"]
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "email_rules_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       funcionarios: {
         Row: {
@@ -218,6 +268,7 @@ export type Database = {
           id: string
           nome_completo: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deleted_at?: string | null
@@ -242,12 +293,14 @@ export type Database = {
           created_by: string | null
           id: string
           notes: string | null
+          organization_id: string | null
           start_at: string | null
           started_at: string
           status: string
           total_counted: number | null
           total_expected: number | null
         }
+        ComputedFields: never
         Insert: {
           audit_name: string
           completed_at?: string | null
@@ -255,6 +308,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           notes?: string | null
+          organization_id?: string | null
           start_at?: string | null
           started_at?: string
           status?: string
@@ -268,13 +322,22 @@ export type Database = {
           created_by?: string | null
           id?: string
           notes?: string | null
+          organization_id?: string | null
           start_at?: string | null
           started_at?: string
           status?: string
           total_counted?: number | null
           total_expected?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "inventory_audits_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       loans: {
         Row: {
@@ -286,6 +349,7 @@ export type Database = {
           id: string
           loan_date: string
           loan_type: Database["public"]["Enums"]["loan_type"]
+          organization_id: string | null
           purpose: string
           reservation_id: string | null
           student_email: string
@@ -294,6 +358,7 @@ export type Database = {
           updated_at: string
           user_type: Database["public"]["Enums"]["user_type"]
         }
+        ComputedFields: never
         Insert: {
           chromebook_id: string
           created_at?: string
@@ -303,6 +368,7 @@ export type Database = {
           id?: string
           loan_date?: string
           loan_type?: Database["public"]["Enums"]["loan_type"]
+          organization_id?: string | null
           purpose: string
           reservation_id?: string | null
           student_email: string
@@ -320,6 +386,7 @@ export type Database = {
           id?: string
           loan_date?: string
           loan_type?: Database["public"]["Enums"]["loan_type"]
+          organization_id?: string | null
           purpose?: string
           reservation_id?: string | null
           student_email?: string
@@ -351,6 +418,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "loans_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "loans_reservation_id_fkey"
             columns: ["reservation_id"]
             isOneToOne: false
@@ -367,10 +441,12 @@ export type Database = {
           is_read: boolean | null
           message: string
           metadata: Json | null
+          organization_id: string | null
           title: string
           type: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           deleted_at?: string | null
@@ -378,6 +454,7 @@ export type Database = {
           is_read?: boolean | null
           message: string
           metadata?: Json | null
+          organization_id?: string | null
           title: string
           type: string
           user_id?: string | null
@@ -389,9 +466,61 @@ export type Database = {
           is_read?: boolean | null
           message?: string
           metadata?: Json | null
+          organization_id?: string | null
           title?: string
           type?: string
           user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organizations: {
+        Row: {
+          allowed_domains: string[]
+          created_at: string
+          equipment_prefix: string
+          id: string
+          is_active: boolean
+          logo_url: string | null
+          name: string
+          primary_color: string | null
+          settings: NonNullable<Json>
+          slug: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          allowed_domains?: string[]
+          created_at?: string
+          equipment_prefix?: string
+          id?: string
+          is_active?: boolean
+          logo_url?: string | null
+          name: string
+          primary_color?: string | null
+          settings?: NonNullable<Json>
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          allowed_domains?: string[]
+          created_at?: string
+          equipment_prefix?: string
+          id?: string
+          is_active?: boolean
+          logo_url?: string | null
+          name?: string
+          primary_color?: string | null
+          settings?: NonNullable<Json>
+          slug?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -404,6 +533,7 @@ export type Database = {
           materia: string | null
           nome_completo: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deleted_at?: string | null
@@ -432,9 +562,11 @@ export type Database = {
           id: string
           last_name: string | null
           name: string | null
+          organization_id: string | null
           role: Database["public"]["Enums"]["user_role"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -444,6 +576,7 @@ export type Database = {
           id: string
           last_name?: string | null
           name?: string | null
+          organization_id?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string
         }
@@ -456,10 +589,19 @@ export type Database = {
           id?: string
           last_name?: string | null
           name?: string | null
+          organization_id?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       push_subscriptions: {
         Row: {
@@ -470,6 +612,7 @@ export type Database = {
           p256dh: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -503,11 +646,14 @@ export type Database = {
           needs_mic: boolean | null
           needs_sound: boolean | null
           needs_tv: boolean | null
+          organization_id: string | null
           professor_id: string | null
           quantity_requested: number | null
+          released_at: string | null
           space_id: string | null
           time_slot: string
         }
+        ComputedFields: never
         Insert: {
           block_id?: string | null
           classroom?: string | null
@@ -522,8 +668,10 @@ export type Database = {
           needs_mic?: boolean | null
           needs_sound?: boolean | null
           needs_tv?: boolean | null
+          organization_id?: string | null
           professor_id?: string | null
           quantity_requested?: number | null
+          released_at?: string | null
           space_id?: string | null
           time_slot: string
         }
@@ -541,12 +689,21 @@ export type Database = {
           needs_mic?: boolean | null
           needs_sound?: boolean | null
           needs_tv?: boolean | null
+          organization_id?: string | null
           professor_id?: string | null
           quantity_requested?: number | null
+          released_at?: string | null
           space_id?: string | null
           time_slot?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "reservations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "reservations_professor_id_fkey"
             columns: ["professor_id"]
@@ -577,6 +734,7 @@ export type Database = {
           returned_by_ra: string | null
           returned_by_type: Database["public"]["Enums"]["user_type"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -634,13 +792,16 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          organization_id: string | null
         }
+        ComputedFields: never
         Insert: {
           capacity?: number | null
           color: string
           created_at?: string
           id?: string
           name: string
+          organization_id?: string | null
         }
         Update: {
           capacity?: number | null
@@ -648,27 +809,37 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          organization_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "spaces_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       system_settings: {
         Row: {
           key: string
           updated_at: string
           updated_by: string | null
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
           updated_by?: string | null
-          value: Json
+          value: NonNullable<Json>
         }
         Update: {
           key?: string
           updated_at?: string
           updated_by?: string | null
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -684,6 +855,7 @@ export type Database = {
           ra: string | null
           turma: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           deleted_at?: string | null
@@ -722,6 +894,7 @@ export type Database = {
           status: Database["public"]["Enums"]["chromebook_status"] | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           chromebook_id?: string | null
           classroom?: string | null
@@ -774,6 +947,7 @@ export type Database = {
           id: string | null
           nome_completo: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           deleted_at?: string | null
@@ -799,6 +973,7 @@ export type Database = {
           materia: string | null
           nome_completo: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           deleted_at?: string | null
@@ -830,6 +1005,7 @@ export type Database = {
           status: string | null
           total_expected: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       loan_history: {
@@ -855,6 +1031,7 @@ export type Database = {
           student_ra: string | null
           user_type: Database["public"]["Enums"]["user_type"] | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "loans_reservation_id_fkey"
@@ -867,6 +1044,10 @@ export type Database = {
       }
     }
     Functions: {
+      create_organization_onboarding: {
+        Args: { p_domains?: string[]; p_name: string; p_slug: string }
+        Returns: string
+      }
       create_staff: {
         Args: { p_email: string; p_nome_completo: string }
         Returns: {
@@ -903,9 +1084,12 @@ export type Database = {
         }[]
       }
       execute_sql: { Args: { query: string }; Returns: Json }
-      generate_new_chromebook_id: { Args: never; Returns: string }
+      generate_new_chromebook_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_all_users: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           email: string
           id: string
@@ -914,9 +1098,13 @@ export type Database = {
           role: string
         }[]
       }
-      get_my_role: { Args: never; Returns: string }
+      get_my_organization_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      get_my_role: { Args: Record<PropertyKey, never>; Returns: string }
       get_overdue_loans: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           chromebook_id: string
           days_overdue: number
@@ -939,7 +1127,7 @@ export type Database = {
         }[]
       }
       get_recent_loan_activities: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           activity_id: string
           activity_time: string
@@ -952,7 +1140,7 @@ export type Database = {
         }[]
       }
       get_upcoming_due_loans: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           chromebook_id: string
           days_until_due: number
@@ -974,6 +1162,16 @@ export type Database = {
       reservation_tsrange: {
         Args: { r_date: string; r_time: string }
         Returns: unknown
+      }
+      resolve_organization_by_domain: {
+        Args: { p_email: string }
+        Returns: {
+          id: string
+          logo_url: string
+          name: string
+          primary_color: string
+          slug: string
+        }[]
       }
       restore_record: {
         Args: { p_record_id: string; p_table_name: string }
