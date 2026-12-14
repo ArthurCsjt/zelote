@@ -287,42 +287,6 @@ const Layout: React.FC<LayoutProps> = ({
                 </Sheet>
               )}
 
-              {/* Botão de Notificações Internas (App) */}
-              {!user?.email?.endsWith('@sj.pro.br') && (
-                <Popover open={notificationOpen} onOpenChange={setNotificationOpen}>
-                  <PopoverTrigger asChild>
-                    <Button variant="ghost" size="icon" className="relative h-9 w-9 rounded-full hover:bg-white/10 text-white hover:text-white transition-colors">
-                      <Bell className="h-5 w-5" />
-                      {unreadCount > 0 && (
-                        <span className="absolute top-2 right-2 h-4 min-w-4 flex items-center justify-center rounded-full bg-red-500 text-white text-[9px] font-black border-2 border-primary animate-in zoom-in px-1">
-                          {unreadCount}
-                        </span>
-                      )}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    className="p-0 w-80 sm:w-[400px] bg-card/95 backdrop-blur-xl border border-border/80 shadow-2xl rounded-2xl overflow-hidden"
-                    align="end"
-                  >
-                    <NotificationFeed onClose={() => setNotificationOpen(false)} />
-                  </PopoverContent>
-                </Popover>
-              )}
-
-              {/* Botão de Alternância de Tema */}
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                className="h-9 w-9 rounded-full hover:bg-white/10 text-white hover:text-white transition-colors"
-              >
-                {theme === 'dark' ? (
-                  <Sun className="h-5 w-5" />
-                ) : (
-                  <Moon className="h-5 w-5" />
-                )}
-              </Button>
-
               {/* Dropdown de Perfil */}
               {user && (
                 <DropdownMenu>
