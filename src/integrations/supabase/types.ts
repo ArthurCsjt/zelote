@@ -902,7 +902,6 @@ export type Database = {
           nome_completo: string
         }[]
       }
-      execute_sql: { Args: { query: string }; Returns: Json }
       generate_new_chromebook_id: { Args: never; Returns: string }
       get_all_users: {
         Args: never
