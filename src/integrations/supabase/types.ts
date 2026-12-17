@@ -154,8 +154,137 @@ export type Database = {
         }
         Relationships: []
       }
+      building_plans: {
+        Row: {
+          floor: string
+          organization_id: string
+          shapes: NonNullable<Json>
+          space_geo: Json | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          floor: string
+          organization_id: string
+          shapes?: NonNullable<Json>
+          space_geo?: Json | null
+          updated_at?: string
+        }
+        Update: {
+          floor?: string
+          organization_id?: string
+          shapes?: NonNullable<Json>
+          space_geo?: Json | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "building_plans_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cart_movements: {
+        Row: {
+          chromebook_id: string | null
+          created_at: string
+          from_cart_id: string | null
+          from_slot: number | null
+          id: string
+          moved_by: string | null
+          to_cart_id: string | null
+          to_slot: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          chromebook_id?: string | null
+          created_at?: string
+          from_cart_id?: string | null
+          from_slot?: number | null
+          id?: string
+          moved_by?: string | null
+          to_cart_id?: string | null
+          to_slot?: number | null
+        }
+        Update: {
+          chromebook_id?: string | null
+          created_at?: string
+          from_cart_id?: string | null
+          from_slot?: number | null
+          id?: string
+          moved_by?: string | null
+          to_cart_id?: string | null
+          to_slot?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cart_movements_chromebook_id_fkey"
+            columns: ["chromebook_id"]
+            isOneToOne: false
+            referencedRelation: "active_chromebooks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cart_movements_chromebook_id_fkey"
+            columns: ["chromebook_id"]
+            isOneToOne: false
+            referencedRelation: "chromebooks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cart_movements_from_cart_id_fkey"
+            columns: ["from_cart_id"]
+            isOneToOne: false
+            referencedRelation: "carts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cart_movements_to_cart_id_fkey"
+            columns: ["to_cart_id"]
+            isOneToOne: false
+            referencedRelation: "carts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      carts: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          per_shelf: number
+          shelves: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          per_shelf?: number
+          shelves?: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          per_shelf?: number
+          shelves?: number
+        }
+        Relationships: []
+      }
       chromebooks: {
         Row: {
+          cart_id: string | null
+          cart_slot: number | null
           chromebook_id: string
           classroom: string | null
           condition: string | null
@@ -169,12 +298,15 @@ export type Database = {
           model: string
           organization_id: string | null
           patrimony_number: string | null
+          room_id: string | null
           serial_number: string | null
           status: Database["public"]["Enums"]["chromebook_status"]
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          cart_id?: string | null
+          cart_slot?: number | null
           chromebook_id: string
           classroom?: string | null
           condition?: string | null
@@ -188,11 +320,14 @@ export type Database = {
           model: string
           organization_id?: string | null
           patrimony_number?: string | null
+          room_id?: string | null
           serial_number?: string | null
           status?: Database["public"]["Enums"]["chromebook_status"]
           updated_at?: string
         }
         Update: {
+          cart_id?: string | null
+          cart_slot?: number | null
           chromebook_id?: string
           classroom?: string | null
           condition?: string | null
@@ -206,11 +341,19 @@ export type Database = {
           model?: string
           organization_id?: string | null
           patrimony_number?: string | null
+          room_id?: string | null
           serial_number?: string | null
           status?: Database["public"]["Enums"]["chromebook_status"]
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "chromebooks_cart_id_fkey"
+            columns: ["cart_id"]
+            isOneToOne: false
+            referencedRelation: "carts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "chromebooks_created_by_fkey"
             columns: ["created_by"]
@@ -223,6 +366,13 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chromebooks_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
             referencedColumns: ["id"]
           },
         ]
@@ -484,6 +634,7 @@ export type Database = {
       organizations: {
         Row: {
           allowed_domains: string[]
+          brand_subtitle: string | null
           created_at: string
           equipment_prefix: string
           id: string
@@ -498,6 +649,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           allowed_domains?: string[]
+          brand_subtitle?: string | null
           created_at?: string
           equipment_prefix?: string
           id?: string
@@ -511,6 +663,7 @@ export type Database = {
         }
         Update: {
           allowed_domains?: string[]
+          brand_subtitle?: string | null
           created_at?: string
           equipment_prefix?: string
           id?: string
@@ -781,6 +934,48 @@ export type Database = {
             columns: ["loan_id"]
             isOneToOne: false
             referencedRelation: "loans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rooms: {
+        Row: {
+          created_at: string
+          floor: string
+          geometry: Json | null
+          id: string
+          kind: string
+          name: string
+          organization_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          floor?: string
+          geometry?: Json | null
+          id?: string
+          kind?: string
+          name: string
+          organization_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          floor?: string
+          geometry?: Json | null
+          id?: string
+          kind?: string
+          name?: string
+          organization_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rooms_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
