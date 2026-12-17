@@ -231,7 +231,11 @@ const Index = () => {
 
   return (
     <>
-      <Layout
+      {currentView === 'menu' ? (
+        <Suspense fallback={<div className="flex justify-center items-center h-64"><LoadingSpinner /></div>}>
+          {roleLoading ? <div className="flex justify-center items-center h-64"><LoadingSpinner /></div> : renderCurrentView()}
+        </Suspense>
+      ) : <Layout
         title={getViewTitle()}
         subtitle={getViewSubtitle()}
         showBackButton={currentView !== 'menu'}
@@ -245,7 +249,7 @@ const Index = () => {
             {renderCurrentView()}
           </Suspense>
         )}
-      </Layout>
+      </Layout>}
       <Suspense fallback={null}>
         <QRCodeModal open={showQRCodeModal} onOpenChange={(open) => setShowQRCodeModal(open)} chromebookId={selectedChromebookId as string} />
       </Suspense>

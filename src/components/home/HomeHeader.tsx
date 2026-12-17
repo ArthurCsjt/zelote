@@ -27,8 +27,8 @@ export function HomeHeader({ search, name, role, onLoan, onReturn }: HomeHeaderP
       <div className="zh-brand"><span className="zh-brand-mark"><Shield size={19} /></span><span className="zh-wordmark">ZELOTE</span></div>
       {search}
       <div className="zh-top-actions">
-        <Button className="zh-btn zh-btn-primary" onClick={onLoan} title="Nova retirada"><Plus size={16} /><span>Nova retirada</span></Button>
-        <Button className="zh-btn" onClick={onReturn} title="Dar baixa"><RotateCcw size={15} /><span className="zh-action-label">Dar baixa</span></Button>
+        <Button className="zh-btn zh-btn-primary zh-desktop-action" onClick={onLoan} title="Nova retirada"><Plus size={16} /><span>Nova retirada</span></Button>
+        <Button className="zh-btn zh-desktop-action" onClick={onReturn} title="Dar baixa"><RotateCcw size={15} /><span className="zh-action-label">Dar baixa</span></Button>
         <Popover open={notificationOpen} onOpenChange={setNotificationOpen}>
           <PopoverTrigger asChild><Button variant="ghost" className="zh-btn zh-icon-btn" aria-label="Notificações" title="Notificações"><Bell size={18} /></Button></PopoverTrigger>
           <PopoverContent align="end" className="w-[min(380px,calc(100vw-24px))] p-0"><NotificationFeed onClose={() => setNotificationOpen(false)} /></PopoverContent>

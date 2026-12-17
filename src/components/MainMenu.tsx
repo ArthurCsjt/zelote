@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Activity, ArrowDownLeft, ArrowRight, ArrowUpRight, BarChart3, Building2, Calendar, CheckCircle2, ClipboardList, Home, Laptop, ListChecks, Loader2, Maximize2, Minus, Plus, PlusCircle, RefreshCw, RotateCcw, Search, History } from 'lucide-react';
+import { Activity, ArrowDownLeft, ArrowRight, ArrowUpRight, BarChart3, Building2, Calendar, CheckCircle2, ClipboardList, Home, Laptop, ListChecks, Loader2, MoreHorizontal, Maximize2, Minus, Plus, PlusCircle, RefreshCw, RotateCcw, Search, History } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { HomeHeader } from '@/components/home/HomeHeader';
 import { CartsFleetPanel } from '@/components/carts/CartsFleetPanel';
@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useOrganization } from '@/contexts/OrganizationContext';
 import { getActiveLoans, getLoanHistory } from '@/services/loanService';
 import { getChromebooks } from '@/services/chromebookService';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import '@/styles/zelote-home.css';
 
 type HomeRoute = 'registration' | 'dashboard' | 'loan' | 'inventory' | 'audit' | 'quick-register' | 'return' | 'scheduling' | 'history';
@@ -128,10 +129,16 @@ export function MainMenu({ onNavigate }: MainMenuProps) {
     </nav>
     <main className="zh-shell">
       <section className="zh-welcome" aria-label="Boas-vindas">
-        <div><h1>{greeting}, {name}</h1><p>{devicesQuery.isLoading || loansQuery.isLoading ? 'Consultando a frota…' : dataError ? 'Consulte os avisos de conexão abaixo.' : <><strong>{available}</strong> disponíveis · <strong>{loans.length}</strong> em uso · <strong>{actionLoans.length}</strong> precisam de atenção</>}</p></div>
         <div className="zh-school">{organization.logo_url ? <img src={organization.logo_url} alt={organization.name} /> : <span className="zh-school-icon"><Building2 size={24} /></span>}<div><strong>{organization.name}</strong><small>Gestão de Chromebooks</small></div></div>
+        <div className="zh-greeting"><span className="zh-eyebrow">SEU BALCÃO, EM DIA</span><h1>{greeting}, {name}</h1><p>Uma visão simples para cuidar de cada equipamento.</p></div>
         <div className="zh-date"><strong>{dateLabel}</strong><span><i className="zh-status-dot" />Turno da {shift.toLowerCase()}</span></div>
       </section>
+      <section className="zh-stats" aria-label="Resumo da frota">
+        <article className="zh-stat zh-stat-available"><span className="zh-stat-icon"><Laptop size={22} /></span><span>Disponíveis</span><strong>{devicesQuery.isLoading || devicesQuery.isError ? '—' : available}</strong><small>{devicesQuery.isLoading ? 'Consultando equipamentos…' : devicesQuery.isError ? 'Consulta indisponível' : 'Prontos para uma nova retirada'}</small></article>
+        <article className="zh-stat zh-stat-use"><span className="zh-stat-icon"><ArrowUpRight size={22} /></span><span>Em uso</span><strong>{loansQuery.isLoading || loansQuery.isError ? '—' : loans.length}</strong><small>{loansQuery.isLoading ? 'Consultando empréstimos…' : loansQuery.isError ? 'Consulta indisponível' : 'Empréstimos ativos agora'}</small></article>
+      </section>
+      {!loansQuery.isLoading && !loansQuery.isError && actionLoans.length > 0 && <button className="zh-attention" onClick={() => document.getElementById('queue-title')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}><span><strong>{actionLoans.length} {actionLoans.length === 1 ? 'empréstimo precisa' : 'empréstimos precisam'} de atenção</strong><small>Confira as devoluções pendentes</small></span><ArrowRight size={18} /></button>}
+      <div className="zh-mobile-actions" aria-label="Ações rápidas"><Button className="zh-btn zh-btn-primary" onClick={() => onNavigate('loan', 'form')}><PlusCircle size={19} />Nova retirada</Button><Button className="zh-btn" onClick={() => onNavigate('return')}><RotateCcw size={19} />Dar baixa</Button></div>
       <nav className="zh-modules" aria-label="Módulos do sistema">{modules.map(({ title, route, icon: Icon }) => <Button variant="outline" key={route} className="zh-btn zh-module" onClick={() => onNavigate(route)}><Icon size={15} />{title}</Button>)}</nav>
       {dataError && <div className="zh-error" role="alert"><span>Não foi possível carregar todas as informações. Os dados disponíveis foram preservados.</span><Button className="zh-btn" onClick={refresh}><RefreshCw size={15} />Tentar novamente</Button></div>}
       <div className="zh-overview">
@@ -154,5 +161,11 @@ export function MainMenu({ onNavigate }: MainMenuProps) {
       </section>
       <footer className="zh-footer"><span>ZELOTE · {organization.name}</span><span>{refreshing ? 'Atualizando informações…' : dataError ? 'Algumas informações não estão disponíveis' : `Última consulta: ${new Date(Math.max(devicesQuery.dataUpdatedAt, loansQuery.dataUpdatedAt, historyQuery.dataUpdatedAt) || now.getTime()).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`}</span></footer>
     </main>
+    <nav className="zh-bottom-nav" aria-label="Navegação do celular">
+      <Button variant="ghost" className="zh-btn zh-bottom-item zh-current" aria-current="page" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}><Home size={21} /><span>Início</span></Button>
+      <Button variant="ghost" className="zh-btn zh-bottom-item" onClick={() => onNavigate('scheduling')}><Calendar size={21} /><span>Agendamento</span></Button>
+      <Button variant="ghost" className="zh-btn zh-bottom-item" onClick={() => onNavigate('inventory')}><Laptop size={21} /><span>Equipamentos</span></Button>
+      <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="zh-btn zh-bottom-item"><MoreHorizontal size={21} /><span>Mais</span></Button></DropdownMenuTrigger><DropdownMenuContent align="end" side="top" className="zh-more-menu">{modules.filter(module => module.route !== 'scheduling' && module.route !== 'inventory').map(({ title, route, icon: Icon }) => <DropdownMenuItem key={route} onClick={() => onNavigate(route)}><Icon size={18} />{title}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
+    </nav>
   </div>;
 }
