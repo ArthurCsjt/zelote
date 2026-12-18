@@ -89,10 +89,8 @@ export function LiquidGlassTabBar({
 }: LiquidGlassTabBarProps) {
   const [internalId, setInternalId] = useState(items[0]?.id ?? "home");
   const activeId = controlledValue !== undefined ? controlledValue : internalId;
-  const activeIndex = Math.max(
-    0,
-    items.findIndex((item) => item.id === activeId)
-  );
+  // -1 = nenhum item ativo (ex.: dock de atalhos da Home, sem aba selecionada)
+  const activeIndex = items.findIndex((item) => item.id === activeId);
 
   const barRef = useRef<HTMLDivElement>(null);
   const baseLayerRef = useRef<HTMLDivElement>(null);
@@ -122,6 +120,7 @@ export function LiquidGlassTabBar({
     padding: 5,
     slotWidth: 0,
     reducedMotion: false,
+    inactive: false,
   });
 
   const rafRef = useRef<number | null>(null);
@@ -163,6 +162,15 @@ export function LiquidGlassTabBar({
     const blueLayer = blueLayerRef.current;
 
     if (!p.slotWidth || !p.barWidth || !lens) return;
+
+    // Sem aba ativa (dock de atalhos): a gota só aparece durante o toque/arrasto
+    if (p.inactive && !p.dragging) {
+      lens.style.opacity = "0";
+      if (baseLayer) baseLayer.style.clipPath = "none";
+      if (restFill) restFill.style.opacity = "0";
+      if (glassShell) glassShell.style.opacity = "0";
+      return;
+    }
 
     const W = p.barWidth;
     const H = p.barHeight;
@@ -292,6 +300,17 @@ export function LiquidGlassTabBar({
       p.barHeight = geo.barHeight;
       p.padding = geo.padding;
       p.slotWidth = geo.slotWidth;
+
+      // Sem aba ativa: esconde a gota (ex.: dock de atalhos da Home)
+      p.inactive = activeIndex < 0;
+      if (p.inactive) {
+        p.initialized = false;
+        if (lensRef.current) lensRef.current.style.opacity = "0";
+        if (baseLayerRef.current) baseLayerRef.current.style.clipPath = "none";
+        if (restFillRef.current) restFillRef.current.style.opacity = "0";
+        if (glassShellRef.current) glassShellRef.current.style.opacity = "0";
+        return;
+      }
 
       const centerX = getTabCenter(activeIndex, geo.slotWidth, geo.padding);
 
@@ -430,12 +449,14 @@ export function LiquidGlassTabBar({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (items.length === 0) return;
+    const baseIndex = activeIndex >= 0 ? activeIndex : 0;
     if (e.key === "ArrowRight") {
       e.preventDefault();
-      commitTab((activeIndex + 1) % items.length, true);
+      commitTab((baseIndex + 1) % items.length, true);
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
-      commitTab((activeIndex - 1 + items.length) % items.length, true);
+      commitTab((baseIndex - 1 + items.length) % items.length, true);
     } else if (e.key === "Home") {
       e.preventDefault();
       commitTab(0, true);

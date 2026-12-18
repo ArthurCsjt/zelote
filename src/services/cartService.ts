@@ -9,6 +9,20 @@ import type {
   CartsSnapshot,
 } from '@/types/carts';
 
+export interface ActiveLoanInfo {
+  borrower: string;
+  hours: number;
+  loanDate: string;
+}
+
+export interface CartDraftInput {
+  id: string;
+  name: string;
+  code: string;
+  shelves: number;
+  per_shelf: number;
+}
+
 const EMPTY_SNAPSHOT: CartsSnapshot = {
   carts: [],
   looseItems: [],
@@ -26,9 +40,52 @@ const EMPTY_SNAPSHOT: CartsSnapshot = {
   },
 };
 
+/**
+ * Empréstimos realmente ativos, direto da view loan_history
+ * (status 'ativo' ou 'atrasado'). A chave do mapa é o código do
+ * equipamento (chromebook_id, ex.: "CHR005"), que é o que a view expõe.
+ */
+export async function fetchActiveLoanMap(): Promise<Map<string, ActiveLoanInfo>> {
+  const { data, error } = await (supabase.from as any)('loan_history')
+    .select('chromebook_id, student_name, loan_date, status')
+    .in('status', ['ativo', 'atrasado']);
+
+  if (error) throw error;
+
+  const nowMs = Date.now();
+  const map = new Map<string, ActiveLoanInfo>();
+
+  (data || []).forEach((loan: any) => {
+    const code = String(loan.chromebook_id || '').trim();
+    if (!code) return;
+
+    const loanDate = loan.loan_date || loan.created_at;
+    const hours = loanDate
+      ? Math.max(0, Math.floor((nowMs - new Date(loanDate).getTime()) / 3600000))
+      : 0;
+
+    const existing = map.get(code);
+    if (!existing || new Date(loanDate).getTime() > new Date(existing.loanDate).getTime()) {
+      map.set(code, {
+        borrower: loan.student_name || '',
+        hours,
+        loanDate,
+      });
+    }
+  });
+
+  return map;
+}
+
+export function classifyLoanState(hours: number): Extract<CartSlotState, 'use' | 'warn' | 'crit'> {
+  if (hours > 48) return 'crit';
+  if (hours >= 24) return 'warn';
+  return 'use';
+}
+
 export async function fetchCartsWithSlots(): Promise<CartsSnapshot> {
   try {
-    const [cartsRes, chromebooksRes, loansRes] = await Promise.all([
+    const [cartsRes, chromebooksRes] = await Promise.all([
       (supabase.from as any)('carts')
         .select('*')
         .eq('is_active', true)
@@ -36,22 +93,18 @@ export async function fetchCartsWithSlots(): Promise<CartsSnapshot> {
       (supabase.from as any)('chromebooks')
         .select('id, chromebook_id, model, status, cart_id, cart_slot')
         .order('chromebook_id', { ascending: true }),
-      (supabase.from as any)('loans')
-        .select('chromebook_id, student_name, loan_date')
-        .is('return_date', null),
     ]);
 
-    const defaultCarts: CartRecord[] = [
-      { id: 'virtual-ct-101', code: 'CT-101', name: 'Carrinho A', shelves: 2, per_shelf: 18, is_active: true },
-      { id: 'virtual-ct-102', code: 'CT-102', name: 'Carrinho B', shelves: 2, per_shelf: 18, is_active: true },
-      { id: 'virtual-ct-103', code: 'CT-103', name: 'Carrinho C', shelves: 2, per_shelf: 18, is_active: true },
-    ];
+    if (cartsRes.error) throw cartsRes.error;
+    if (chromebooksRes.error) throw chromebooksRes.error;
 
-    const cartsData: CartRecord[] =
-      !cartsRes.error && cartsRes.data && cartsRes.data.length > 0
-        ? (cartsRes.data as CartRecord[])
-        : defaultCarts;
-    const isVirtualMode = !!cartsRes.error || !cartsRes.data || cartsRes.data.length === 0;
+    const cartsData = (cartsRes.data || []) as CartRecord[];
+    if (cartsData.length === 0) {
+      return { ...EMPTY_SNAPSHOT, counts: { ...EMPTY_SNAPSHOT.counts } };
+    }
+
+    const activeLoanMap = await fetchActiveLoanMap();
+
     const chromebooksData = (chromebooksRes.data || []) as Array<{
       id: string;
       chromebook_id: string;
@@ -60,21 +113,6 @@ export async function fetchCartsWithSlots(): Promise<CartsSnapshot> {
       cart_id?: string | null;
       cart_slot?: number | null;
     }>;
-    const activeLoans = (loansRes.data || []) as Array<{
-      chromebook_id: string;
-      student_name?: string | null;
-      loan_date: string;
-    }>;
-
-    const loanMap = new Map<string, { borrower: string; hours: number }>();
-    const nowMs = Date.now();
-    for (const loan of activeLoans) {
-      const hours = Math.max(0, Math.floor((nowMs - new Date(loan.loan_date).getTime()) / 3600000));
-      loanMap.set(loan.chromebook_id, {
-        borrower: loan.student_name || 'Em uso',
-        hours,
-      });
-    }
 
     const counts: CartStateCounts = {
       free: 0,
@@ -100,20 +138,16 @@ export async function fetchCartsWithSlots(): Promise<CartsSnapshot> {
     }
 
     const looseItems: CartChromebookItem[] = [];
-    const cartsArray = Array.from(cartsMap.values());
-    let nextAutoCartIdx = 0;
-    let nextAutoSlotIdx = 0;
 
     for (const cb of chromebooksData) {
-      const activeLoan = loanMap.get(cb.id);
+      const activeLoan = activeLoanMap.get(cb.chromebook_id);
       let state: CartSlotState = 'loose';
 
       if (cb.status === 'manutencao') {
         state = 'maint';
       } else if (cb.status === 'emprestado' || activeLoan) {
-        const hrs = activeLoan?.hours ?? 0;
-        state = hrs > 48 ? 'crit' : hrs >= 24 ? 'warn' : 'use';
-      } else if (cb.cart_id || isVirtualMode) {
+        state = classifyLoanState(activeLoan?.hours ?? 0);
+      } else if (cb.cart_id) {
         state = 'free';
       } else {
         state = 'loose';
@@ -143,23 +177,12 @@ export async function fetchCartsWithSlots(): Promise<CartsSnapshot> {
         targetCart.slots[cb.cart_slot] = item;
         counts.occupiedSlots++;
         counts[state]++;
-      } else if (isVirtualMode && nextAutoCartIdx < cartsArray.length) {
-        const autoCart = cartsArray[nextAutoCartIdx];
-        item.cart_id = autoCart.id;
-        item.cart_slot = nextAutoSlotIdx;
-        autoCart.slots[nextAutoSlotIdx] = item;
-        counts.occupiedSlots++;
-        counts[state]++;
-        nextAutoSlotIdx++;
-        if (nextAutoSlotIdx >= autoCart.slots.length) {
-          nextAutoCartIdx++;
-          nextAutoSlotIdx = 0;
-        }
       } else {
-        if (state === 'free') item.state = 'loose';
+        if (item.state === 'free') item.state = 'loose';
         looseItems.push(item);
         if (item.state === 'maint') counts.maint++;
-        else counts.loose++;
+        else if (item.state === 'loose') counts.loose++;
+        else counts[item.state]++;
       }
     }
 
@@ -172,7 +195,7 @@ export async function fetchCartsWithSlots(): Promise<CartsSnapshot> {
     };
   } catch (err) {
     logger.error('Erro ao buscar mapa de carrinhos:', err);
-    return EMPTY_SNAPSHOT;
+    throw err;
   }
 }
 
@@ -210,7 +233,7 @@ export async function assignChromebookToSlot(
   if (updateErr) throw updateErr;
 
   const { data: authData } = await supabase.auth.getUser();
-  await (supabase.from as any)('cart_movements').insert({
+  const { error: moveErr } = await (supabase.from as any)('cart_movements').insert({
     chromebook_id: chromebookId,
     from_cart_id: current.cart_id ?? null,
     from_slot: current.cart_slot ?? null,
@@ -218,6 +241,7 @@ export async function assignChromebookToSlot(
     to_slot: targetSlot,
     moved_by: authData?.user?.id ?? null,
   });
+  if (moveErr) logger.error('Erro ao registrar movimentação de carrinho:', moveErr);
 }
 
 export async function removeChromebookToTray(chromebookId: string): Promise<void> {
@@ -240,7 +264,7 @@ export async function removeChromebookToTray(chromebookId: string): Promise<void
   if (updateErr) throw updateErr;
 
   const { data: authData } = await supabase.auth.getUser();
-  await (supabase.from as any)('cart_movements').insert({
+  const { error: moveErr } = await (supabase.from as any)('cart_movements').insert({
     chromebook_id: chromebookId,
     from_cart_id: current.cart_id ?? null,
     from_slot: current.cart_slot ?? null,
@@ -248,4 +272,129 @@ export async function removeChromebookToTray(chromebookId: string): Promise<void
     to_slot: null,
     moved_by: authData?.user?.id ?? null,
   });
+  if (moveErr) logger.error('Erro ao registrar movimentação de carrinho:', moveErr);
+}
+
+function mapCartWriteError(error: any, context: string): Error {
+  if (error?.code === '23505') {
+    return new Error(`${context}: já existe um carrinho com este código.`);
+  }
+  if (error?.code === '23514') {
+    return new Error(`${context}: capacidade inválida (andares 1–4, vagas 1–40).`);
+  }
+  return new Error(`${context}: ${error?.message || 'erro desconhecido no banco.'}`);
+}
+
+/**
+ * Salva o rascunho do editor de carrinhos no banco:
+ * cria os novos, atualiza os alterados e desativa os removidos.
+ */
+export async function saveCartsPlan(
+  drafts: CartDraftInput[],
+  existingCarts: CartRecord[]
+): Promise<void> {
+  if (drafts.length === 0) {
+    throw new Error('Mantenha pelo menos um carrinho cadastrado.');
+  }
+
+  const normalized = drafts.map((d) => ({
+    ...d,
+    name: d.name.trim(),
+    code: d.code.trim().toUpperCase(),
+    shelves: Math.max(1, Math.min(4, Math.round(Number(d.shelves) || 1))),
+    per_shelf: Math.max(1, Math.min(40, Math.round(Number(d.per_shelf) || 1))),
+  }));
+
+  for (const d of normalized) {
+    if (!d.name) throw new Error('Todo carrinho precisa de um nome.');
+    if (!d.code) throw new Error(`Informe o código do carrinho "${d.name}".`);
+  }
+
+  const seenCodes = new Set<string>();
+  const seenNames = new Set<string>();
+  for (const d of normalized) {
+    const codeKey = d.code.toLowerCase();
+    const nameKey = d.name.toLowerCase();
+    if (seenCodes.has(codeKey)) throw new Error(`Código "${d.code}" repetido entre carrinhos.`);
+    if (seenNames.has(nameKey)) throw new Error(`Nome "${d.name}" repetido entre carrinhos.`);
+    seenCodes.add(codeKey);
+    seenNames.add(nameKey);
+  }
+
+  const existingById = new Map(existingCarts.map((c) => [c.id, c]));
+  const draftIds = new Set(normalized.map((d) => d.id));
+  const toDelete = existingCarts.filter((c) => !draftIds.has(c.id));
+
+  const { data: placed, error: placedErr } = await (supabase.from as any)('chromebooks')
+    .select('id, cart_id, cart_slot, chromebook_id')
+    .not('cart_id', 'is', null);
+  if (placedErr) throw placedErr;
+
+  const placedByCart = new Map<string, Array<{ id: string; cart_slot: number | null; chromebook_id: string }>>();
+  (placed || []).forEach((cb: any) => {
+    const list = placedByCart.get(cb.cart_id) || [];
+    list.push({ id: cb.id, cart_slot: cb.cart_slot, chromebook_id: cb.chromebook_id });
+    placedByCart.set(cb.cart_id, list);
+  });
+
+  // Validações antes de qualquer escrita
+  for (const d of normalized) {
+    if (!existingById.has(d.id)) continue;
+    const items = placedByCart.get(d.id) || [];
+    const capacity = d.shelves * d.per_shelf;
+    const overflowing = items.filter((i) => i.cart_slot === null || i.cart_slot >= capacity);
+    if (overflowing.length > 0) {
+      throw new Error(
+        `O carrinho "${d.name}" tem ${overflowing.length} equipamento(s) em nichos acima da nova capacidade (${capacity}).`
+      );
+    }
+  }
+  for (const c of toDelete) {
+    const items = placedByCart.get(c.id) || [];
+    if (items.length > 0) {
+      throw new Error(
+        `Não é possível remover "${c.name}": há ${items.length} equipamento(s) no carrinho.`
+      );
+    }
+  }
+
+  for (const d of normalized) {
+    const prev = existingById.get(d.id);
+    if (!prev) {
+      const { error } = await (supabase.from as any)('carts').insert({
+        name: d.name,
+        code: d.code,
+        shelves: d.shelves,
+        per_shelf: d.per_shelf,
+        is_active: true,
+      });
+      if (error) throw mapCartWriteError(error, `Erro ao criar "${d.name}"`);
+      continue;
+    }
+
+    const changed =
+      prev.name !== d.name ||
+      prev.code !== d.code ||
+      prev.shelves !== d.shelves ||
+      prev.per_shelf !== d.per_shelf;
+
+    if (!changed) continue;
+
+    const { error } = await (supabase.from as any)('carts')
+      .update({
+        name: d.name,
+        code: d.code,
+        shelves: d.shelves,
+        per_shelf: d.per_shelf,
+      })
+      .eq('id', d.id);
+    if (error) throw mapCartWriteError(error, `Erro ao atualizar "${d.name}"`);
+  }
+
+  for (const c of toDelete) {
+    const { error } = await (supabase.from as any)('carts')
+      .update({ is_active: false })
+      .eq('id', c.id);
+    if (error) throw mapCartWriteError(error, `Erro ao remover "${c.name}"`);
+  }
 }

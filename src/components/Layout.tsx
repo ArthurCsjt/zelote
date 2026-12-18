@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useOrganization } from '@/contexts/OrganizationContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { FloatingPillRail } from './home/FloatingPillRail';
 import { useProfileRole } from '@/hooks/use-profile-role';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
@@ -49,6 +50,37 @@ const Layout: React.FC<LayoutProps> = ({
   const { user, logout } = useAuth();
   const { organization } = useOrganization();
   const { theme, setTheme } = useTheme();
+  const [themeMode, setThemeMode] = React.useState<'light' | 'azul' | 'dark'>(() => {
+    try {
+      const saved = localStorage.getItem('zelote_theme_mode');
+      if (saved === 'azul' || saved === 'dark') return saved;
+    } catch {
+      // ignore
+    }
+    return theme === 'dark' ? 'dark' : 'light';
+  });
+
+  React.useEffect(() => {
+    const isDark = themeMode === 'dark' || themeMode === 'azul';
+    document.documentElement.classList.toggle('dark', isDark);
+    if (themeMode === 'azul') {
+      document.documentElement.setAttribute('data-theme', 'azul');
+    } else if (themeMode === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'black');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+    try {
+      localStorage.setItem('zelote_theme_mode', themeMode);
+    } catch {
+      // ignore
+    }
+  }, [themeMode]);
+
+  const handleSelectThemeMode = (next: 'light' | 'azul' | 'dark') => {
+    setThemeMode(next);
+    setTheme(next === 'light' ? 'light' : 'dark');
+  };
   const navigate = useNavigate();
   const { role, loading: roleLoading } = useProfileRole();
   const { getNotifications, getLoanHistory } = useDatabase();
@@ -173,10 +205,8 @@ const Layout: React.FC<LayoutProps> = ({
       <header className={cn("fixed top-0 left-0 right-0 z-50 transition-all duration-300 no-print", isStandalone ? 'safe-area-top' : '')}>
         {/* Neo-Brutalism Header Background */}
         <div className="absolute inset-0 bg-primary overflow-hidden">
-          {/* Dots Pattern Overlay */}
-          <div className="absolute inset-0 neo-brutal-dots opacity-20" />
-          {/* Bottom Gradient Border */}
-          <div className="absolute bottom-0 w-full h-2 bg-gradient-to-r from-primary via-warning to-success" />
+          {/* Bottom Gradient Border — faixa animada (primary → warning → success) */}
+          <div className="neo-header-flow absolute bottom-0 left-0 h-2 w-full" aria-hidden="true" />
         </div>
 
         <div className="relative max-w-7xl mx-auto pl-2 sm:pl-3 pr-3 sm:pr-4 sm:px-6 lg:px-8">
@@ -310,10 +340,70 @@ const Layout: React.FC<LayoutProps> = ({
                       </span>
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-60 bg-card/95 backdrop-blur-xl border-border shadow-xl rounded-xl p-1">
+                  <DropdownMenuContent align="end" className="w-72 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-light-outline-variant dark:border-dark-outline-variant shadow-xl rounded-xl p-2">
                     <div className="px-2 py-1.5">
                       <p className="text-sm font-semibold text-foreground truncate">{user.email}</p>
                       <p className="text-xs text-muted-foreground capitalize">{role || 'Usuário'}</p>
+                    </div>
+                    <DropdownMenuSeparator className="bg-border/50" />
+
+                    {/* Seletor dos 3 temas: Claro, Azul, Preto */}
+                    <div className="px-2 py-2">
+                      <div className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-2">
+                        Aparência
+                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        {(
+                          [
+                            {
+                              key: 'light',
+                              label: 'Claro',
+                              previewCls: 'border-light-outline-variant bg-light-surface-container-lowest',
+                              barCls: 'bg-light-primary',
+                            },
+                            {
+                              key: 'azul',
+                              label: 'Azul',
+                              previewCls: 'border-dark-outline-variant bg-dark-primary-container',
+                              barCls: 'bg-dark-primary',
+                            },
+                            {
+                              key: 'dark',
+                              label: 'Preto',
+                              previewCls: 'border-dark-outline-variant bg-dark-surface',
+                              barCls: 'bg-dark-primary',
+                            },
+                          ] as const
+                        ).map((opt) => {
+                          const active = themeMode === opt.key;
+                          return (
+                            <button
+                              key={opt.key}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => handleSelectThemeMode(opt.key)}
+                              className={`theme-btn group flex flex-col items-center gap-1.5 p-2 rounded-sm transition-colors ${
+                                active
+                                  ? 'border-2 border-light-primary dark:border-dark-primary bg-light-primary/5 dark:bg-dark-primary/10'
+                                  : 'border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary'
+                              }`}
+                            >
+                              <span className={`w-full h-7 rounded-xs border relative overflow-hidden block ${opt.previewCls}`}>
+                                <span className={`absolute left-1.5 bottom-1.5 w-4 h-1 rounded-full ${opt.barCls}`} />
+                              </span>
+                              <span
+                                className={`font-label text-label-sm ${
+                                  active
+                                    ? 'text-light-on-surface dark:text-dark-on-surface'
+                                    : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                                }`}
+                              >
+                                {opt.label}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                     <DropdownMenuSeparator className="bg-border/50" />
 
@@ -368,8 +458,9 @@ const Layout: React.FC<LayoutProps> = ({
       </header>
 
       {/* Main Content */}
+      <FloatingPillRail />
       <main className={cn(
-        "relative max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 no-bounce",
+        "relative w-full max-w-none mx-auto px-3 sm:px-6 lg:pl-16 lg:pr-6 py-4 sm:py-6 no-bounce",
         headerRight ? "pt-28 md:pt-28" : "pt-20 sm:pt-24",
         isStandalone ? 'ios-bottom-safe' : ''
       )}>
@@ -381,7 +472,7 @@ const Layout: React.FC<LayoutProps> = ({
           }}
         />
 
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className="zl-page-enter">
           {children}
         </div>
       </main>

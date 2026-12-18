@@ -48,6 +48,19 @@ body:has(.ag-overlay) .lg-nav-portal {
   transform: translateY(24px);
 }
 
+/* Sidebar Liquid Glass (mesma linguagem visual da barra do Agendamento) */
+.lg-sidebar-portal {
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+body:has([role="dialog"]) .lg-sidebar-portal,
+body[data-scroll-locked] .lg-sidebar-portal,
+body:has(.ag-overlay) .lg-sidebar-portal {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-16px);
+}
+
 /* Estilos da LiquidGlassTabBar (21st.dev) com suporte Light & Dark */
 .lg-tab-bar-base {
   background: linear-gradient(180deg,

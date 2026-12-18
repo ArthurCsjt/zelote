@@ -9,9 +9,14 @@ interface SlotTileProps {
   title?: string;
   selected?: boolean;
   draggable?: boolean;
+  className?: string;
   onClick?: () => void;
+  onMouseEnter?: (e: React.MouseEvent<HTMLButtonElement>) => void;
+  onMouseLeave?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onDragStart?: (e: React.DragEvent<HTMLButtonElement>) => void;
+  onDragEnd?: (e: React.DragEvent<HTMLButtonElement>) => void;
   onDragOver?: (e: React.DragEvent<HTMLButtonElement>) => void;
+  onDragLeave?: (e: React.DragEvent<HTMLButtonElement>) => void;
   onDrop?: (e: React.DragEvent<HTMLButtonElement>) => void;
 }
 
@@ -32,9 +37,14 @@ export const SlotTile: React.FC<SlotTileProps> = ({
   title,
   selected,
   draggable,
+  className,
   onClick,
+  onMouseEnter,
+  onMouseLeave,
   onDragStart,
+  onDragEnd,
   onDragOver,
+  onDragLeave,
   onDrop,
 }) => {
   return (
@@ -43,13 +53,18 @@ export const SlotTile: React.FC<SlotTileProps> = ({
       title={title}
       draggable={draggable}
       onClick={onClick}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
       onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
       onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
       onDrop={onDrop}
       className={cn(
         'slot-tile font-mono text-[10.5px]',
         STATUS_CLASS[status],
-        selected && 'sel-src'
+        selected && 'sel-src',
+        className
       )}
     >
       <span>{status === 'vago' ? '' : label}</span>

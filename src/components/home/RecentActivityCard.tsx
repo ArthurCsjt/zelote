@@ -1,136 +1,133 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import type { ActivityFeedItem, ActivityFilter } from '@/types/zelote-home';
+import { ChangelogTimeline, type ChangelogEntry } from '@/components/ui/changelog-timeline';
 
 interface RecentActivityCardProps {
   items: ActivityFeedItem[];
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onViewAll: () => void;
 }
 
 export const RecentActivityCard: React.FC<RecentActivityCardProps> = ({
   items,
+  loading = false,
+  error = null,
+  onRetry,
   onViewAll,
 }) => {
   const [filter, setFilter] = useState<ActivityFilter>('all');
-  const [inspected, setInspected] = useState<ActivityFeedItem | null>(null);
 
-  const filtered = items.filter((item) =>
-    filter === 'all' ? true : item.kind === filter
-  );
+  const entries: ChangelogEntry[] = useMemo(() => {
+    const filtered = items
+      .filter((item) => (filter === 'all' ? true : item.kind === filter))
+      .slice(0, 20);
 
-  return (
-    <section
-      id="recent-activity"
-      className="rounded-xl border border-[#C2C6D0] dark:border-[#3A3A42] bg-white dark:bg-[#1A1C1F] p-5 shadow-sm flex flex-col"
+    return filtered.map((item) => {
+      const isReturn = item.kind === 'devolucao';
+      const originDest = isReturn
+        ? `${item.borrowerName} → Carrinho`
+        : `Carrinho → ${item.borrowerName}`;
+
+      return {
+        id: item.id,
+        date: item.isoDate.slice(0, 10),
+        category: isReturn ? 'new' : 'improved',
+        title: `${item.chromebookId} · ${item.borrowerName}`,
+        summary: `${originDest} · ${item.timestamp} (${item.relativeTime})`,
+      };
+    });
+  }, [items, filter]);
+
+  const filters = (
+    <div
+      role="tablist"
+      aria-label="Filtrar atividade recente"
+      className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-light-surface-container/70 dark:bg-dark-surface-container/70"
     >
-      <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E2E2E6] dark:border-[#282A2D]">
-        <div className="flex items-center gap-2">
-          <h2 className="font-headline text-[18px] font-bold text-[#1A1C1F] dark:text-[#E2E2E6]">
-            Atividade recente
-          </h2>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#146C3B]/10 px-2 py-0.5 text-[11px] font-semibold text-[#146C3B] dark:text-[#4CC38A]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#146C3B] dark:bg-[#4CC38A] animate-pulse" />
-            Ao vivo
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={onViewAll}
-          className="text-xs font-semibold text-[#1B3ECF] dark:text-[#A1C9FE] hover:underline"
-        >
-          Ver tudo
-        </button>
-      </div>
-
-      {/* Filter pills */}
-      <div className="flex items-center gap-1.5 py-3">
-        {(
-          [
-            { id: 'all', label: 'Tudo' },
-            { id: 'retirada', label: 'Retiradas' },
-            { id: 'devolucao', label: 'Devoluções' },
-          ] as { id: ActivityFilter; label: string }[]
-        ).map((tab) => (
+      {(
+        [
+          { id: 'all', label: 'Tudo' },
+          { id: 'retirada', label: 'Retiradas' },
+          { id: 'devolucao', label: 'Devoluções' },
+        ] as { id: ActivityFilter; label: string }[]
+      ).map((tab) => {
+        const active = filter === tab.id;
+        return (
           <button
             key={tab.id}
             type="button"
+            role="tab"
+            aria-selected={active}
             onClick={() => setFilter(tab.id)}
             className={cn(
-              'rounded-full px-3 py-1 text-xs font-semibold transition-colors',
-              filter === tab.id
-                ? 'bg-[#1A1C1F] text-white dark:bg-[#E2E2E6] dark:text-[#1A1C1F]'
-                : 'bg-[#F3F3F8] dark:bg-[#282A2D] text-[#42474F] dark:text-[#9AA7BF] hover:bg-[#E8E8EC]'
+              'h-7 px-2.5 rounded-md font-label text-[12px] transition-colors whitespace-nowrap',
+              active
+                ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-semibold shadow-xs'
+                : 'text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80 hover:text-light-on-surface dark:hover:text-dark-on-surface'
             )}
           >
             {tab.label}
           </button>
-        ))}
-      </div>
+        );
+      })}
+    </div>
+  );
 
-      {/* Inspection bar */}
-      {inspected && (
-        <div className="mb-3 flex items-center justify-between rounded-lg bg-[#F3F3F8] dark:bg-[#282A2D] px-3 py-2 text-xs">
-          <div>
-            <span className="font-mono font-bold text-[#1B3ECF] dark:text-[#A1C9FE]">
-              {inspected.chromebookId}
-            </span>{' '}
-            · {inspected.borrowerName} ({inspected.timestamp})
-          </div>
-          <button
-            type="button"
-            onClick={() => setInspected(null)}
-            className="text-[#737780] hover:text-[#1A1C1F] dark:hover:text-white"
-          >
-            ✕
-          </button>
-        </div>
-      )}
+  const showTimeline = !error && !(loading && items.length === 0) && entries.length > 0;
 
-      {/* Vertical timeline */}
-      <div className="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
-        {filtered.length === 0 ? (
-          <div className="py-8 text-center text-sm text-[#737780] dark:text-[#9AA7BF]">
-            Nenhuma movimentação registrada.
-          </div>
-        ) : (
-          filtered.map((item) => (
+  return (
+    <div id="recent-activity" className="flex-1 flex flex-col gap-2">
+      {/* Filtros ficam fora apenas nos estados sem timeline (erro/carregando/vazio) */}
+      {!showTimeline && <div className="px-0.5">{filters}</div>}
+
+      {error ? (
+        <div className="flex-1 flex flex-col items-center justify-center gap-2 rounded-md border border-dashed border-light-error/50 p-6 text-center">
+          <span className="material-symbols-outlined text-[22px] text-light-error" aria-hidden="true">
+            error
+          </span>
+          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Não foi possível carregar a atividade recente.
+          </p>
+          <p className="font-body text-[12px] text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80">
+            {error}
+          </p>
+          {onRetry && (
             <button
-              key={item.id}
               type="button"
-              onClick={() => setInspected(item)}
-              className="w-full flex items-start gap-3 rounded-lg p-2 text-left hover:bg-[#F3F3F8] dark:hover:bg-[#282A2D]/70 transition-colors"
+              onClick={onRetry}
+              className="mt-1 h-7 px-3 rounded-full border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm hover:border-light-primary"
             >
-              <span
-                className={cn(
-                  'mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[15px]',
-                  item.kind === 'retirada'
-                    ? 'bg-[#1B3ECF]/10 text-[#1B3ECF] dark:bg-[#4C6FF5]/20 dark:text-[#A1C9FE]'
-                    : 'bg-[#146C3B]/10 text-[#146C3B] dark:bg-[#4CC38A]/20 dark:text-[#4CC38A]'
-                )}
-              >
-                <span className="material-symbols-outlined text-[16px]">
-                  {item.kind === 'retirada' ? 'arrow_outward' : 'call_received'}
-                </span>
-              </span>
-
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-bold text-[#1A1C1F] dark:text-[#E2E2E6]">
-                    {item.chromebookId}
-                  </span>
-                  <span className="text-[11px] text-[#737780] dark:text-[#9AA7BF]">
-                    {item.relativeTime}
-                  </span>
-                </div>
-                <p className="truncate text-xs font-medium text-[#42474F] dark:text-[#C2C6D0]">
-                  {item.borrowerName}
-                </p>
-              </div>
+              Tentar novamente
             </button>
-          ))
-        )}
-      </div>
-    </section>
+          )}
+        </div>
+      ) : loading && items.length === 0 ? (
+        <div className="flex-1 flex items-center justify-center rounded-md border border-dashed border-light-outline-variant p-6 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          Carregando atividade recente...
+        </div>
+      ) : entries.length === 0 ? (
+        <div className="flex-1 flex items-center justify-center rounded-md border border-dashed border-light-outline-variant p-6 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          {filter === 'all'
+            ? 'Nenhuma movimentação registrada ainda.'
+            : filter === 'retirada'
+              ? 'Nenhuma retirada registrada.'
+              : 'Nenhuma devolução registrada.'}
+        </div>
+      ) : (
+        <ChangelogTimeline
+          entries={entries}
+          title="Atividade recente"
+          visibleEntries={16}
+          status={{ note: 'Movimentações do balcão' }}
+          filters={filters}
+          onHistoryClick={onViewAll}
+          historyLabel="Ver tudo"
+          className="flex-1"
+        />
+      )}
+    </div>
   );
 };

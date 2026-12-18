@@ -60,69 +60,45 @@
 
 @layer base {
   :root {
-    /* ===== BASE COLORS (ZINC) ===== */
-    --background: 0 0% 100%;
-    /* Branco puro */
-    --foreground: 240 10% 3.9%;
-    /* Texto preto suave */
-    --background-secondary: 240 4.8% 95.9%;
-    /* Cinza muito claro (Zinc 100) */
+    /* ===== BASE COLORS (TEMA CLARO REFINADO — azul-acinzentado frio) ===== */
+    --background: 220 43% 97%;
+    --foreground: 217 33% 14%;
+    --background-secondary: 216 44% 95%;
 
     /* ===== CARDS & SURFACES ===== */
     --card: 0 0% 100%;
-    /* Fundo cards light */
-    --card-foreground: 240 10% 3.9%;
-    /* Texto cards light */
-    --card-hover: 240 4.8% 95.9%;
-    /* Hover sutil light (Zinc 100) */
+    --card-foreground: 217 33% 14%;
+    --card-hover: 216 40% 95%;
 
-    /* ===== MODAIS & OVERLAYS (Ajustado para Zinc) ===== */
+    /* ===== MODAIS & OVERLAYS ===== */
     --modal: 0 0% 100%;
-    --modal-border: 240 5.9% 90%;
-    /* Zinc 200 */
-    --overlay: 240 10% 3.9% / 0.8;
-    /* Foreground com opacidade */
+    --modal-border: 216 35% 89%;
+    --overlay: 222 32% 12% / 0.55;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
+    --popover-foreground: 217 33% 14%;
 
-    /* ===== INPUTS & BORDERS (Ajustado para Zinc) */
-    --border: 240 5.9% 90%;
-    /* Zinc 200 */
-    --border-strong: 240 5.9% 80%;
-    /* Zinc 300 */
-    --ring: 217 91% 60%;
-    /* Primary Blue */
-    --input: 240 5.9% 90%;
-    /* Zinc 200 */
+    /* ===== INPUTS & BORDERS ===== */
+    --border: 216 35% 89%;
+    --border-strong: 216 33% 82%;
+    --ring: 221 83% 53%;
+    --input: 215 32% 84%;
     --input-bg: 0 0% 100%;
-    /* Branco */
-    --input-foreground: 240 10% 3.9%;
-    /* Foreground */
-    --input-placeholder: 240 3.8% 46.1% / 0.5;
-    /* Muted Foreground */
+    --input-foreground: 217 33% 14%;
+    --input-placeholder: 217 15% 42% / 0.65;
 
-    /* ===== PRIMARY & SECONDARY (Ajustado para Blue/Zinc) ===== */
-    --primary: 217 91% 60%;
-    /* Azul primário */
+    /* ===== PRIMARY & SECONDARY ===== */
+    --primary: 221 83% 53%;
     --primary-foreground: 210 40% 98%;
-    /* Texto no primário */
-    --primary-hover: 217 91% 50%;
-    /* Hover primário */
+    --primary-hover: 221 83% 47%;
 
-    --secondary: 240 4.8% 95.9%;
-    /* Zinc 100 */
-    --secondary-foreground: 240 5.9% 10%;
-    /* Zinc 900 */
+    --secondary: 216 42% 95%;
+    --secondary-foreground: 217 33% 14%;
 
-    --muted: 240 4.8% 95.9%;
-    /* Zinc 100 */
-    --muted-foreground: 240 3.8% 46.1%;
-    /* Zinc 500 */
-    --accent: 240 4.8% 95.9%;
-    /* Zinc 100 */
-    --accent-foreground: 240 5.9% 10%;
-    /* Zinc 900 */
+    --muted: 216 42% 95%;
+    --muted-foreground: 217 15% 42%;
+    --accent: 214 50% 94%;
+    --accent-foreground: 217 33% 14%;
 
     /* ===== SEMANTIC STATES (Mantendo a funcionalidade BG/FG) ===== */
     --success: 142.1 76.2% 36.3%;
@@ -292,6 +268,309 @@
     --menu-teal-hover: 174 70% 35%;
     --menu-dark-blue: 213 90% 35%;
     --menu-dark-blue-hover: 213 90% 30%;
+  }
+
+  /* ===== PALETA DARK (PADRÃO) — tokens usados pelas classes dark:* ===== */
+  :root {
+    /* ===== PALETA CLARA REFINADA — tokens usados pelas classes light:* ===== */
+    --zl-light-primary: 52 94 141;
+    --zl-light-on-primary: 255 255 255;
+    --zl-light-primary-container: 79 119 167;
+    --zl-light-on-primary-container: 253 252 255;
+    --zl-light-secondary: 66 97 124;
+    --zl-light-on-secondary: 255 255 255;
+    --zl-light-secondary-container: 189 222 253;
+    --zl-light-on-secondary-container: 67 98 125;
+    --zl-light-tertiary: 121 86 6;
+    --zl-light-on-tertiary: 255 255 255;
+    --zl-light-tertiary-container: 149 110 34;
+    --zl-light-on-tertiary-container: 255 251 255;
+    --zl-light-error: 186 26 26;
+    --zl-light-on-error: 255 255 255;
+    --zl-light-error-container: 255 218 214;
+    --zl-light-on-error-container: 147 0 10;
+    --zl-light-background: 244 246 251;
+    --zl-light-on-background: 23 32 46;
+    --zl-light-surface: 244 246 251;
+    --zl-light-surface-dim: 227 233 242;
+    --zl-light-surface-bright: 255 255 255;
+    --zl-light-surface-container-lowest: 255 255 255;
+    --zl-light-surface-container-low: 247 249 252;
+    --zl-light-surface-container: 239 243 249;
+    --zl-light-surface-container-high: 231 237 245;
+    --zl-light-surface-container-highest: 221 229 239;
+    --zl-light-on-surface: 23 32 46;
+    --zl-light-surface-variant: 225 232 242;
+    --zl-light-on-surface-variant: 71 85 105;
+    --zl-light-outline: 123 135 153;
+    --zl-light-outline-variant: 203 213 227;
+    --zl-light-inverse-surface: 30 41 59;
+    --zl-light-inverse-on-surface: 241 245 249;
+    --zl-light-inverse-primary: 161 201 254;
+
+    --zl-zinc-50: 250 250 250;
+    --zl-zinc-100: 244 244 245;
+    --zl-zinc-200: 228 228 231;
+    --zl-zinc-300: 212 212 216;
+    --zl-zinc-400: 161 161 170;
+    --zl-zinc-500: 113 113 122;
+    --zl-zinc-600: 82 82 91;
+    --zl-zinc-700: 63 63 70;
+    --zl-zinc-800: 39 39 42;
+    --zl-zinc-900: 24 24 27;
+    --zl-zinc-950: 9 9 11;
+
+    --zl-dark-primary: 161 201 254;
+    --zl-dark-on-primary: 0 50 90;
+    --zl-dark-primary-container: 107 147 197;
+    --zl-dark-on-primary-container: 0 23 47;
+    --zl-dark-secondary: 170 202 233;
+    --zl-dark-on-secondary: 15 51 76;
+    --zl-dark-secondary-container: 41 74 100;
+    --zl-dark-on-secondary-container: 153 185 215;
+    --zl-dark-tertiary: 239 191 107;
+    --zl-dark-on-tertiary: 66 44 0;
+    --zl-dark-tertiary-container: 180 138 59;
+    --zl-dark-on-tertiary-container: 33 20 0;
+    --zl-dark-error: 255 180 171;
+    --zl-dark-on-error: 105 0 5;
+    --zl-dark-error-container: 147 0 10;
+    --zl-dark-on-error-container: 255 218 214;
+    --zl-dark-background: 18 19 23;
+    --zl-dark-on-background: 226 226 230;
+    --zl-dark-surface: 18 19 23;
+    --zl-dark-surface-dim: 18 19 23;
+    --zl-dark-surface-bright: 55 57 61;
+    --zl-dark-surface-container-lowest: 12 14 17;
+    --zl-dark-surface-container-low: 26 28 31;
+    --zl-dark-surface-container: 30 32 35;
+    --zl-dark-surface-container-high: 40 42 45;
+    --zl-dark-surface-container-highest: 51 53 56;
+    --zl-dark-on-surface: 226 226 230;
+    --zl-dark-surface-variant: 66 71 79;
+    --zl-dark-on-surface-variant: 194 198 208;
+    --zl-dark-outline: 140 145 154;
+    --zl-dark-outline-variant: 66 71 79;
+    --zl-dark-inverse-surface: 226 226 230;
+    --zl-dark-inverse-on-surface: 47 48 52;
+    --zl-dark-inverse-primary: 55 96 143;
+  }
+
+  /* ===== TEMA AZUL (MARINHO) =====
+     O tema azul usa a classe .dark + data-theme="azul". Remapeamos a paleta
+     escura e os tokens semânticos para tons de azul-marinho, evitando que
+     campos, modais e superfícies internas fiquem pretos. */
+  html[data-theme="azul"] {
+    --zl-zinc-50: 242 246 253;
+    --zl-zinc-100: 228 236 250;
+    --zl-zinc-200: 201 217 242;
+    --zl-zinc-300: 169 191 224;
+    --zl-zinc-400: 128 153 194;
+    --zl-zinc-500: 93 117 153;
+    --zl-zinc-600: 69 91 126;
+    --zl-zinc-700: 51 70 103;
+    --zl-zinc-800: 34 50 79;
+    --zl-zinc-900: 22 35 60;
+    --zl-zinc-950: 14 23 41;
+
+    --zl-dark-primary: 161 201 254;
+    --zl-dark-on-primary: 7 32 58;
+    --zl-dark-primary-container: 42 78 124;
+    --zl-dark-on-primary-container: 223 236 255;
+    --zl-dark-secondary: 170 202 233;
+    --zl-dark-on-secondary: 11 40 62;
+    --zl-dark-secondary-container: 34 62 94;
+    --zl-dark-on-secondary-container: 190 214 238;
+    --zl-dark-tertiary: 239 191 107;
+    --zl-dark-on-tertiary: 66 44 0;
+    --zl-dark-tertiary-container: 122 92 36;
+    --zl-dark-on-tertiary-container: 255 236 200;
+    --zl-dark-error: 255 180 171;
+    --zl-dark-on-error: 105 0 5;
+    --zl-dark-error-container: 122 24 28;
+    --zl-dark-on-error-container: 255 218 214;
+    --zl-dark-background: 12 19 32;
+    --zl-dark-on-background: 232 237 248;
+    --zl-dark-surface: 16 26 45;
+    --zl-dark-surface-dim: 12 19 32;
+    --zl-dark-surface-bright: 36 56 92;
+    --zl-dark-surface-container-lowest: 16 27 48;
+    --zl-dark-surface-container-low: 21 35 60;
+    --zl-dark-surface-container: 25 43 73;
+    --zl-dark-surface-container-high: 32 54 90;
+    --zl-dark-surface-container-highest: 41 66 108;
+    --zl-dark-on-surface: 232 237 248;
+    --zl-dark-surface-variant: 34 58 96;
+    --zl-dark-on-surface-variant: 169 185 212;
+    --zl-dark-outline: 124 146 181;
+    --zl-dark-outline-variant: 53 75 112;
+    --zl-dark-inverse-surface: 232 237 248;
+    --zl-dark-inverse-on-surface: 21 35 60;
+    --zl-dark-inverse-primary: 76 111 245;
+
+    /* Tokens semânticos (hsl) usados por cards, modais, inputs e shadcn */
+    --background: 219 45% 9%;
+    --foreground: 221 7% 94%;
+    --background-secondary: 219 42% 12%;
+    --card: 221 43% 16%;
+    --card-foreground: 221 7% 94%;
+    --card-hover: 218 39% 21%;
+    --modal: 220 45% 16%;
+    --modal-border: 219 37% 27%;
+    --overlay: 220 45% 5% / 0.78;
+    --popover: 220 45% 16%;
+    --popover-foreground: 221 7% 94%;
+    --border: 219 33% 25%;
+    --border-strong: 219 36% 38%;
+    --ring: 221 84% 63%;
+    --input: 219 35% 30%;
+    --input-bg: 220 46% 14%;
+    --input-foreground: 221 7% 94%;
+    --input-placeholder: 218 24% 70% / 0.7;
+    --primary: 221 84% 63%;
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: 221 84% 68%;
+    --secondary: 218 37% 23%;
+    --secondary-foreground: 221 7% 94%;
+    --muted: 218 37% 23%;
+    --muted-foreground: 218 24% 70%;
+    --accent: 218 38% 25%;
+    --accent-foreground: 221 7% 94%;
+    --success: 152 55% 42%;
+    --success-foreground: 152 60% 88%;
+    --success-bg: 153 45% 15%;
+    --warning: 38 92% 60%;
+    --warning-foreground: 48 96% 85%;
+    --warning-bg: 36 60% 16%;
+    --error: 0 84% 68%;
+    --error-foreground: 0 86% 90%;
+    --error-bg: 0 60% 18%;
+    --info: 221 84% 65%;
+    --info-foreground: 210 90% 90%;
+    --info-bg: 220 55% 18%;
+
+    /* Tokens --zl-* compartilhados (agendamento, histórico, modais) */
+    --zl-card: #17223a;
+    --zl-soft: #1b2d4b;
+    --zl-text: #e8edf8;
+    --zl-muted: #9fb0cc;
+    --zl-border: #2b3d5e;
+    --zl-border-hover: #3d5683;
+    --zl-blue: #6c97ff;
+    --zl-selected: #a9c1ff;
+    --zl-inverted: #0c1320;
+    --zl-ok: #4be08d;
+    --zl-error: #ff8f7a;
+    --zl-warning: #f6b85f;
+    --zl-orange: #ea580c;
+    --zl-minecraft: #3c8527;
+    --zl-yellow: #f4c24d;
+    --zl-cta-start: #ffd54a;
+    --zl-cta-end: #ffc21a;
+    --zl-cta-text: #0b0b0b;
+    --zl-shadow: 0 1px 2px rgba(4, 8, 16, 0.35), 0 10px 30px -12px rgba(4, 8, 16, 0.55);
+  }
+
+  /* ===== TEMA PRETO PURO (BLACK) =====
+     Fundo da página segue preto, mas superfícies/campos ganham escala
+     grafite fria (azul-neutra) com hierarquia visível e sem preto chapado. */
+  html[data-theme="black"] {
+    --zl-dark-primary: 161 201 254;
+    --zl-dark-on-primary: 5 28 52;
+    --zl-dark-primary-container: 80 120 170;
+    --zl-dark-on-primary-container: 235 244 255;
+    --zl-dark-secondary: 176 206 236;
+    --zl-dark-on-secondary: 9 38 60;
+    --zl-dark-secondary-container: 52 62 78;
+    --zl-dark-on-secondary-container: 200 218 238;
+    --zl-dark-tertiary: 239 191 107;
+    --zl-dark-on-tertiary: 66 44 0;
+    --zl-dark-tertiary-container: 122 92 36;
+    --zl-dark-on-tertiary-container: 255 236 200;
+    --zl-dark-error: 255 180 171;
+    --zl-dark-on-error: 105 0 5;
+    --zl-dark-error-container: 122 24 28;
+    --zl-dark-on-error-container: 255 218 214;
+    --zl-dark-background: 8 9 12;
+    --zl-dark-on-background: 238 240 245;
+    --zl-dark-surface: 13 14 18;
+    --zl-dark-surface-dim: 6 7 9;
+    --zl-dark-surface-bright: 44 47 54;
+    --zl-dark-surface-container-lowest: 13 14 18;
+    --zl-dark-surface-container-low: 19 21 26;
+    --zl-dark-surface-container: 24 26 32;
+    --zl-dark-surface-container-high: 32 35 42;
+    --zl-dark-surface-container-highest: 43 46 54;
+    --zl-dark-on-surface: 238 240 245;
+    --zl-dark-surface-variant: 42 45 54;
+    --zl-dark-on-surface-variant: 184 190 202;
+    --zl-dark-outline: 132 139 152;
+    --zl-dark-outline-variant: 52 56 66;
+    --zl-dark-inverse-surface: 238 240 245;
+    --zl-dark-inverse-on-surface: 24 26 32;
+    --zl-dark-inverse-primary: 55 96 143;
+
+    /* Tokens semânticos (hsl) — grafite fria em vez de preto puro */
+    --background: 220 15% 3%;
+    --foreground: 220 20% 96%;
+    --background-secondary: 220 13% 7%;
+    --card: 220 13% 8%;
+    --card-foreground: 220 20% 96%;
+    --card-hover: 220 11% 12%;
+    --modal: 220 14% 8%;
+    --modal-border: 220 9% 22%;
+    --overlay: 0 0% 0% / 0.82;
+    --popover: 220 14% 8%;
+    --popover-foreground: 220 20% 96%;
+    --border: 220 9% 20%;
+    --border-strong: 220 8% 32%;
+    --ring: 217 91% 62%;
+    --input: 220 9% 27%;
+    --input-bg: 220 12% 9%;
+    --input-foreground: 220 20% 96%;
+    --input-placeholder: 220 8% 65% / 0.55;
+    --primary: 217 91% 62%;
+    --primary-foreground: 222 47% 11%;
+    --primary-hover: 217 91% 67%;
+    --secondary: 220 10% 15%;
+    --secondary-foreground: 220 20% 96%;
+    --muted: 220 10% 15%;
+    --muted-foreground: 220 8% 68%;
+    --accent: 220 10% 17%;
+    --accent-foreground: 220 20% 96%;
+    --success: 142 66% 47%;
+    --success-foreground: 144 61% 90%;
+    --success-bg: 154 45% 12%;
+    --warning: 38 92% 62%;
+    --warning-foreground: 48 96% 85%;
+    --warning-bg: 36 55% 13%;
+    --error: 0 84% 68%;
+    --error-foreground: 0 86% 90%;
+    --error-bg: 0 50% 14%;
+    --info: 217 91% 64%;
+    --info-foreground: 210 90% 90%;
+    --info-bg: 220 50% 15%;
+
+    /* Tokens --zl-* compartilhados */
+    --zl-card: #121418;
+    --zl-soft: #1a1d24;
+    --zl-text: #eef0f5;
+    --zl-muted: #9ca3b2;
+    --zl-border: #2a2e38;
+    --zl-border-hover: #3d4351;
+    --zl-blue: #6c97ff;
+    --zl-selected: #a9c1ff;
+    --zl-inverted: #08090c;
+    --zl-ok: #4be08d;
+    --zl-error: #ff8f7a;
+    --zl-warning: #f6b85f;
+    --zl-orange: #ea580c;
+    --zl-minecraft: #3c8527;
+    --zl-yellow: #f4c24d;
+    --zl-cta-start: #ffd54a;
+    --zl-cta-end: #ffc21a;
+    --zl-cta-text: #0b0b0b;
+    --zl-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -12px rgba(0, 0, 0, 0.65);
   }
 }
 
@@ -1033,6 +1312,84 @@
 
 .animate-shimmer {
   animation: shimmer 2s infinite;
+}
+
+/* ======================================================================== */
+/* Entrada de página: não deixa transform persistente (evita quebrar fixed)  */
+/* ======================================================================== */
+@keyframes zl-page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.zl-page-enter {
+  animation: zl-page-enter 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zl-page-enter {
+    animation: none;
+  }
+}
+
+/* ======================================================================== */
+/* Faixa animada do top bar: cores do tema (primary → warning → success)     */
+/* Fluxo contínuo e sedoso via transform (GPU), sem brilho artificial         */
+/* ======================================================================== */
+@keyframes neo-header-flow {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.neo-header-flow {
+  overflow: hidden;
+  background-color: hsl(var(--primary));
+}
+
+.neo-header-flow::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 200%;
+  background-image: linear-gradient(90deg,
+      hsl(var(--primary)) 0%,
+      hsl(var(--warning)) 17%,
+      hsl(var(--success)) 33%,
+      hsl(var(--primary)) 50%,
+      hsl(var(--warning)) 67%,
+      hsl(var(--success)) 83%,
+      hsl(var(--primary)) 100%);
+  /* Interpolação em OKLab: transições entre azul, amarelo e verde mais vivas e naturais */
+  background-image: linear-gradient(90deg in oklab,
+      hsl(var(--primary)) 0%,
+      hsl(var(--warning)) 17%,
+      hsl(var(--success)) 33%,
+      hsl(var(--primary)) 50%,
+      hsl(var(--warning)) 67%,
+      hsl(var(--success)) 83%,
+      hsl(var(--primary)) 100%);
+  animation: neo-header-flow 18s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .neo-header-flow::before {
+    animation: none;
+  }
 }
 
 .animated-menu-bg {

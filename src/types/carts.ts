@@ -33,6 +33,13 @@ export interface CartWithSlots extends CartRecord {
   slots: (CartChromebookItem | null)[];
 }
 
+export interface CartSlotItem {
+  cartId: string;
+  slotIndex: number;
+  status: CartSlotState;
+  chromebook?: CartChromebookItem;
+}
+
 export interface CartStateCounts {
   free: number;
   loose: number;

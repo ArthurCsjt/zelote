@@ -6,7 +6,27 @@ export type CanvasTool = 'select' | 'pan';
 
 export type ActivityFilter = 'all' | 'retirada' | 'devolucao';
 
-export type FloorTab = 'all' | 'Terreo' | '1Andar' | '2Andar' | 'Subsolo';
+export type FloorId = 'Terreo' | '1Andar' | '2Andar' | 'Subsolo';
+
+export type FloorTab = 'all' | FloorId;
+
+export interface RoomGeometry {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface SpaceGeometry {
+  w: number;
+  h: number;
+}
+
+export interface BuildingPlan {
+  shapes: FloorShape[];
+  roomGeo: Record<string, RoomGeometry>;
+  spaceGeo: Partial<Record<FloorId, SpaceGeometry>>;
+}
 
 export interface ActivityFeedItem {
   id: string;
@@ -14,6 +34,8 @@ export interface ActivityFeedItem {
   chromebookId: string;
   borrowerName: string;
   borrowerRole?: string;
+  /** Data/hora real do evento (ISO), usada para agrupamento e ordenação. */
+  isoDate: string;
   timestamp: string;
   relativeTime: string;
   isLate?: boolean;
@@ -31,4 +53,23 @@ export interface BuildingRoom {
   name: string;
   floor: Exclude<FloorTab, 'all'>;
   equipments: RoomFixedEquipment[];
+}
+
+export type FloorShapeKind = 'rect' | 'zone' | 'accent';
+
+export interface FloorShape {
+  id: string;
+  floor: Exclude<FloorTab, 'all'>;
+  label: string;
+  kind: FloorShapeKind;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface SchoolBrand {
+  name: string;
+  sub: string;
+  logoUrl: string;
 }

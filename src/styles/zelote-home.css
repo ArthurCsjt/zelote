@@ -36,6 +36,16 @@
   .slots-grid {
     grid-template-columns: repeat(9, minmax(0, 1fr));
   }
+
+  /* Bandeja de equipamentos soltos: limita a altura no mobile para não alongar a página */
+  .slots-grid.tray-scroll {
+    max-height: 168px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 2px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
 }
 
 .slot-tile {
@@ -264,8 +274,8 @@
 }
 
 .stitch-dot-canvas {
-  background-color: #F3F3F8;
-  background-image: radial-gradient(#C2C6D0 1.25px, transparent 1.25px);
+  background-color: #F4F6FB;
+  background-image: radial-gradient(#CBD5E3 1.25px, transparent 1.25px);
   background-size: 20px 20px;
 }
 
@@ -273,4 +283,311 @@
   background-color: #16181C;
   background-image: radial-gradient(#383C44 1.25px, transparent 1.25px);
   background-size: 20px 20px;
+}
+
+/* Tactile Finish & Inner Top Highlights */
+#fleet {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 6px rgba(15, 24, 41, 0.04);
+  transition:
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 160ms ease,
+    border-color 160ms ease;
+}
+.dark #fleet {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+/* Multi-select toggle animation */
+@keyframes multiPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(27, 62, 207, 0.35);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(27, 62, 207, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(27, 62, 207, 0);
+  }
+}
+#btn-multi-toggle {
+  transition:
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+#btn-multi-toggle:active {
+  transform: scale(0.95);
+}
+#btn-multi-toggle[aria-pressed="true"] {
+  animation: multiPulse 1.8s ease-out infinite;
+}
+#btn-multi-toggle[aria-pressed="true"] .material-symbols-outlined {
+  transform: scale(1.12);
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Tema Azul Marinho Profundo (Azul) */
+html[data-theme="azul"] .stitch-dot-canvas {
+  background-color: #0E1729;
+  background-image: radial-gradient(#2A3E63 1.25px, transparent 1.25px);
+  background-size: 20px 20px;
+}
+html[data-theme="azul"] .st-free {
+  background: linear-gradient(#3A4B6B, #2C3A55);
+  color: #E8EDF8;
+  border: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+html[data-theme="azul"] .st-loose {
+  background: linear-gradient(#23909A, #1A6F7A);
+  color: #ECFEFF;
+  border: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+html[data-theme="azul"] .st-use {
+  background: rgba(76, 111, 245, 0.14);
+  color: #A5C0FF;
+  border: 1.5px dashed #4C6FF5;
+}
+html[data-theme="azul"] .st-warn {
+  background: rgba(242, 178, 76, 0.28);
+  color: #FEF3C7;
+  border: 2px solid #F2B24C;
+}
+html[data-theme="azul"] .st-crit {
+  background: rgba(255, 130, 114, 0.28);
+  color: #FEE2E2;
+  border: 2px solid #FF8272;
+}
+html[data-theme="azul"] .st-maint {
+  background: repeating-linear-gradient(45deg, #3E4E6E 0 2px, transparent 2px 5px);
+  color: #E8EDF8;
+  border: 1px solid #3E4E6E;
+}
+html[data-theme="azul"] .st-vago {
+  background: transparent;
+  color: transparent;
+  border: 1.5px dotted #3E4E6E;
+}
+html[data-theme="azul"] [data-space-box] {
+  background-color: #141F36;
+  border-color: #2E4268;
+}
+html[data-theme="azul"] .room-chip {
+  background-color: #1D2E4F;
+  border-color: #3A5585;
+}
+html[data-theme="azul"] [data-room-cb] {
+  background-color: #162847;
+  border-color: #2E7D5B;
+  color: #ECFDF5;
+}
+html[data-theme="azul"] [data-room-cb].room-cb-warn {
+  background-color: #4A2E0B;
+  border-color: #F2B24C;
+  color: #FEF3C7;
+}
+html[data-theme="azul"] [data-room-cb].room-cb-crit {
+  background-color: #5C1A1C;
+  border-color: #FF8272;
+  color: #FEE2E2;
+}
+html[data-theme="azul"] [data-room-cb].room-cb-loan {
+  background-color: #16336B;
+  border-color: #4C6FF5;
+  color: #DBEAFE;
+}
+
+/* Tema Preto Puro (Black) */
+html[data-theme="black"] .stitch-dot-canvas {
+  background-color: #090A0D;
+  background-image: radial-gradient(#262932 1.25px, transparent 1.25px);
+  background-size: 20px 20px;
+}
+
+/* Acabamento tátil nos cartões principais */
+section[aria-label="Boas-vindas e marca da instituição"],
+aside > section,
+#building-map {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 6px rgba(15, 24, 41, 0.04);
+  transition:
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 160ms ease,
+    border-color 160ms ease;
+}
+.dark section[aria-label="Boas-vindas e marca da instituição"],
+.dark aside > section,
+.dark #building-map {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 4px 14px rgba(0, 0, 0, 0.35);
+}
+/* Refino do tema claro: cartões brancos com gradiente sutil sobre página azul-acinzentada */
+html:not(.dark) section[aria-label="Boas-vindas e marca da instituição"],
+html:not(.dark) #fleet,
+html:not(.dark) aside > section,
+html:not(.dark) #building-map {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FAFBFE 100%);
+  border-color: #D5DEEB;
+  box-shadow:
+    inset 0 1px 0 #FFFFFF,
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 10px 28px -20px rgba(15, 23, 42, 0.22);
+}
+html[data-theme="azul"] section[aria-label="Boas-vindas e marca da instituição"],
+html[data-theme="azul"] #fleet,
+html[data-theme="azul"] aside > section,
+html[data-theme="azul"] #building-map {
+  background: linear-gradient(180deg, #17223A 0%, #131C2D 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 4px 16px rgba(4, 8, 16, 0.42);
+}
+html[data-theme="black"] section[aria-label="Boas-vindas e marca da instituição"],
+html[data-theme="black"] #fleet,
+html[data-theme="black"] aside > section,
+html[data-theme="black"] #building-map {
+  background: linear-gradient(180deg, #17191F 0%, #121419 100%);
+  border-color: #2A2E38;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 4px 18px rgba(0, 0, 0, 0.5);
+}
+
+/* Animação e acabamento dos modais */
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.modal-animate-in {
+  animation: modalIn 180ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes zeloteSheen {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+.zelote-wordmark {
+  background: linear-gradient(110deg, #0F1829 35%, #1B3ECF 50%, #0F1829 65%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: zeloteSheen 7s ease-in-out infinite;
+  transition: letter-spacing 200ms ease;
+}
+.dark .zelote-wordmark {
+  background: linear-gradient(110deg, #E8EDF8 35%, #7C9BFF 50%, #E8EDF8 65%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes multiBarIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+.multi-bar-animate {
+  animation: multiBarIn 180ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+/* Acabamento dos modais e campos de formulário */
+#modal-box {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 24px 48px -12px rgba(15, 24, 41, 0.24),
+    0 8px 16px -4px rgba(15, 24, 41, 0.08);
+}
+.dark #modal-box {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 28px 56px -12px rgba(0, 0, 0, 0.65);
+}
+#modal-body input:not([type="checkbox"]):not([type="radio"]),
+#modal-body select,
+#modal-body textarea {
+  border-radius: 10px;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+#modal-body input:not([type="checkbox"]):not([type="radio"]):focus,
+#modal-body select:focus,
+#modal-body textarea:focus {
+  outline: none;
+  border-color: #1B3ECF;
+  box-shadow: 0 0 0 3px rgba(27, 62, 207, 0.14);
+}
+.dark #modal-body input:not([type="checkbox"]):not([type="radio"]):focus,
+.dark #modal-body select:focus,
+.dark #modal-body textarea:focus {
+  border-color: #4C6FF5;
+  box-shadow: 0 0 0 3px rgba(76, 111, 245, 0.22);
+}
+#modal-ok {
+  background: linear-gradient(180deg, #274CE0 0%, #1B3ECF 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 2px 6px rgba(27, 62, 207, 0.25);
+  transition: transform 120ms ease, filter 140ms ease, box-shadow 140ms ease;
+}
+#modal-ok:hover {
+  filter: brightness(1.07);
+}
+#modal-ok:active {
+  transform: translateY(1px);
+}
+.dark #modal-ok {
+  background: linear-gradient(180deg, #5C7CFF 0%, #4C6FF5 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 2px 10px rgba(76, 111, 245, 0.3);
+}
+
+/* Fundo da página nos temas Azul e Preto */
+html[data-theme="azul"] body,
+html[data-theme="azul"] .min-h-screen {
+  background-color: #0C1320 !important;
+}
+html[data-theme="black"] body,
+html[data-theme="black"] .min-h-screen {
+  background-color: #000000 !important;
+}
+
+/* Tema Azul para ChangelogTimeline (Atividade recente) */
+html[data-theme="azul"] [data-slot="changelog-timeline"] {
+  background: linear-gradient(180deg, #17223A 0%, #131C2D 100%) !important;
+  border-color: #2B3D5E !important;
+}
+html[data-theme="azul"] [data-slot="changelog-timeline"] [data-live-status] {
+  background-color: #0F1727 !important;
+  border-color: #2B3D5E !important;
 }

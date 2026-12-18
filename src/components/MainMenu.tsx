@@ -1,25 +1,51 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { fetchCartsWithSlots } from '@/services/cartService';
-import { useDatabase } from '@/hooks/useDatabase';
-import type { CartsFleetSnapshot } from '@/types/carts';
-import type { ActivityFeedItem, BuildingRoom } from '@/types/zelote-home';
-import { FloatingPillRail, type HomeModuleTarget } from './home/FloatingPillRail';
+import { getLoanHistory } from '@/services/loanService';
+import type { CartsSnapshot } from '@/types/carts';
+import type { LoanHistoryItem } from '@/types/database';
+import type { ActivityFeedItem } from '@/types/zelote-home';
+import type { HomeModuleTarget } from './home/FloatingPillRail';
 import { HeroBanner } from './home/HeroBanner';
 import { FleetSection } from './home/FleetSection';
 import { RecentActivityCard } from './home/RecentActivityCard';
 import { BuildingMapSection } from './home/BuildingMapSection';
+import { LiquidGlassTabBar, type LiquidGlassTabItem } from '@/components/ui/liquid-glass-tab-bar';
+import { toast } from 'sonner';
 import '@/styles/zelote-home.css';
+import '@/styles/liquid-glass-nav.css';
+
+const HOME_DOCK_ITEMS: { target: HomeModuleTarget; label: string; icon: string }[] = [
+  { target: 'loan', label: 'Retirar', icon: 'qr_code_scanner' },
+  { target: 'return', label: 'Devolver', icon: 'assignment_return' },
+  { target: 'scheduling', label: 'Agenda', icon: 'calendar_month' },
+  { target: 'inventory', label: 'Estoque', icon: 'laptop_chromebook' },
+  { target: 'dashboard', label: 'Painel', icon: 'analytics' },
+];
+
+const DockGlyph: React.FC<{ name: string }> = React.memo(({ name }) => (
+  <span
+    className="material-symbols-outlined leading-none"
+    style={{
+      fontSize: '21px',
+      lineHeight: 1,
+      fontVariationSettings: "'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24",
+    }}
+    aria-hidden="true"
+  >
+    {name}
+  </span>
+));
+DockGlyph.displayName = 'DockGlyph';
 
 interface MainMenuProps {
   onNavigate: (view: HomeModuleTarget) => void;
 }
 
-const EMPTY_SNAPSHOT: CartsFleetSnapshot = {
+const EMPTY_SNAPSHOT: CartsSnapshot = {
   carts: [],
-  looseEquipments: [],
-  totalSlots: 0,
-  occupiedSlots: 0,
+  looseItems: [],
   counts: {
     free: 0,
     loose: 0,
@@ -28,6 +54,9 @@ const EMPTY_SNAPSHOT: CartsFleetSnapshot = {
     crit: 0,
     maint: 0,
     vago: 0,
+    totalCarts: 0,
+    totalSlots: 0,
+    occupiedSlots: 0,
   },
 };
 
@@ -41,140 +70,191 @@ function formatRelativeTime(isoDate: string): string {
   return `${Math.floor(hrs / 24)}d atrás`;
 }
 
+function formatTimestamp(isoDate: string): string {
+  return new Date(isoDate).toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+/**
+ * Monta o feed a partir do histórico real: um evento de retirada na data do
+ * empréstimo e, quando devolvido, um evento de devolução na data da devolução.
+ */
+export function buildActivityFeed(history: LoanHistoryItem[]): ActivityFeedItem[] {
+  const items: ActivityFeedItem[] = [];
+
+  history.forEach((loan) => {
+    const base = {
+      chromebookId: loan.chromebook_id,
+      borrowerName: loan.student_name,
+      borrowerRole: loan.user_type,
+    };
+
+    if (loan.loan_date) {
+      items.push({
+        id: `${loan.id}:retirada`,
+        kind: 'retirada',
+        ...base,
+        isoDate: loan.loan_date,
+        timestamp: formatTimestamp(loan.loan_date),
+        relativeTime: formatRelativeTime(loan.loan_date),
+      });
+    }
+
+    if (loan.return_date) {
+      items.push({
+        id: `${loan.id}:devolucao`,
+        kind: 'devolucao',
+        ...base,
+        isoDate: loan.return_date,
+        timestamp: formatTimestamp(loan.return_date),
+        relativeTime: formatRelativeTime(loan.return_date),
+      });
+    }
+  });
+
+  items.sort((a, b) => new Date(b.isoDate).getTime() - new Date(a.isoDate).getTime());
+  return items.slice(0, 20);
+}
+
 export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
   const navigate = useNavigate();
-  const { getLoanHistory, getChromebooks } = useDatabase();
 
-  const [snapshot, setSnapshot] = useState<CartsFleetSnapshot>(EMPTY_SNAPSHOT);
+  const [snapshot, setSnapshot] = useState<CartsSnapshot>(EMPTY_SNAPSHOT);
   const [fleetLoading, setFleetLoading] = useState(true);
+  const [fleetError, setFleetError] = useState<string | null>(null);
   const [activities, setActivities] = useState<ActivityFeedItem[]>([]);
-  const [rooms, setRooms] = useState<BuildingRoom[]>([]);
+  const [activityLoading, setActivityLoading] = useState(true);
+  const [activityError, setActivityError] = useState<string | null>(null);
 
-  const loadData = useCallback(async () => {
+  const loadFleet = useCallback(async () => {
     setFleetLoading(true);
+    setFleetError(null);
     try {
-      const [fleetRes, historyRes, chromebooksRes] = await Promise.all([
-        fetchCartsWithSlots(),
-        getLoanHistory(),
-        getChromebooks(),
-      ]);
-
+      const fleetRes = await fetchCartsWithSlots();
       setSnapshot(fleetRes);
-
-      if (Array.isArray(historyRes)) {
-        const mapped: ActivityFeedItem[] = historyRes.slice(0, 20).map((loan: any) => {
-          const isReturned = Boolean(loan.return_date);
-          const refDate = (isReturned ? loan.return_date : loan.loan_date) || loan.created_at;
-          return {
-            id: loan.id,
-            kind: isReturned ? 'devolucao' : 'retirada',
-            chromebookId: loan.chromebook_id || 'CHR',
-            borrowerName: loan.borrower_name || 'Usuário',
-            timestamp: new Date(refDate).toLocaleString('pt-BR', {
-              day: '2-digit',
-              month: '2-digit',
-              hour: '2-digit',
-              minute: '2-digit',
-            }),
-            relativeTime: formatRelativeTime(refDate),
-          };
-        });
-        setActivities(mapped);
-      }
-
-      if (Array.isArray(chromebooksRes)) {
-        const roomMap = new Map<string, BuildingRoom>();
-        chromebooksRes.forEach((cb: any) => {
-          if (!cb.location || cb.location === 'Carrinho') return;
-          const roomName = String(cb.location);
-          if (!roomMap.has(roomName)) {
-            roomMap.set(roomName, {
-              id: roomName,
-              name: roomName,
-              floor: roomName.toLowerCase().includes('2')
-                ? '2Andar'
-                : roomName.toLowerCase().includes('1')
-                ? '1Andar'
-                : 'Terreo',
-              equipments: [],
-            });
-          }
-          roomMap.get(roomName)!.equipments.push({
-            id: cb.id,
-            chromebookId: cb.chromebook_id,
-            status: cb.status === 'manutencao' ? 'maint' : cb.status === 'emprestado' ? 'use' : 'free',
-          });
-        });
-        setRooms(Array.from(roomMap.values()));
-      }
+    } catch (err: any) {
+      const message = err?.message || 'Não foi possível carregar os carrinhos.';
+      setSnapshot(EMPTY_SNAPSHOT);
+      setFleetError(message);
+      toast.error('Falha ao carregar os carrinhos', { description: message });
     } finally {
       setFleetLoading(false);
     }
-  }, [getChromebooks, getLoanHistory]);
+  }, []);
+
+  const loadActivities = useCallback(async () => {
+    setActivityLoading(true);
+    setActivityError(null);
+    try {
+      const history = await getLoanHistory();
+      setActivities(buildActivityFeed(history || []));
+    } catch (err: any) {
+      const message = err?.message || 'Não foi possível carregar o histórico.';
+      setActivities([]);
+      setActivityError(message);
+      toast.error('Falha ao carregar a atividade recente', { description: message });
+    } finally {
+      setActivityLoading(false);
+    }
+  }, []);
+
+  const refreshFleet = useCallback(async () => {
+    await loadFleet();
+    await loadActivities();
+  }, [loadFleet, loadActivities]);
 
   useEffect(() => {
-    void loadData();
-  }, [loadData]);
+    void loadFleet();
+    void loadActivities();
+  }, [loadFleet, loadActivities]);
 
   const totalActiveLoans =
     (snapshot.counts.use || 0) +
     (snapshot.counts.warn || 0) +
     (snapshot.counts.crit || 0);
+  const overdueCount = (snapshot.counts.warn || 0) + (snapshot.counts.crit || 0);
+
+  const [dockMounted, setDockMounted] = useState(false);
+  useEffect(() => {
+    setDockMounted(true);
+  }, []);
+
+  const dockItems = useMemo<LiquidGlassTabItem[]>(
+    () =>
+      HOME_DOCK_ITEMS.map((item) => ({
+        id: item.target,
+        label: item.label,
+        icon: <DockGlyph name={item.icon} />,
+      })),
+    []
+  );
+
+  const handleDockChange = useCallback(
+    (id: string) => {
+      try {
+        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+          navigator.vibrate(8);
+        }
+      } catch {
+        // Ignore unsupported browsers
+      }
+      const item = HOME_DOCK_ITEMS.find((entry) => entry.target === id);
+      if (item) onNavigate(item.target);
+    },
+    [onNavigate]
+  );
 
   return (
-    <div className="zl-home-root min-h-screen pb-24 lg:pb-10 lg:pl-16">
-      <FloatingPillRail onNavigate={onNavigate} />
-
-      <div className="mx-auto max-w-[1280px] space-y-5">
+    <div className="zl-home-root min-h-screen pb-[calc(96px+env(safe-area-inset-bottom,0px))] lg:pb-8">
+      <main className="flex-1 w-full max-w-none px-0 pt-0 pb-2 lg:pl-6 lg:pr-0 flex flex-col gap-4 sm:gap-5">
         <HeroBanner
           totalInCarts={snapshot.counts.free || 0}
           totalActiveLoans={totalActiveLoans}
-          criticalCount={snapshot.counts.crit || 0}
-          onQuickLoan={() => onNavigate('loan')}
-          onQuickReturn={() => onNavigate('return')}
+          criticalCount={overdueCount}
         />
 
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-5 items-start">
-          <FleetSection
-            snapshot={snapshot}
-            loading={fleetLoading}
-            onRefresh={loadData}
-          />
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+          <div className="xl:col-span-8 flex flex-col min-w-0">
+            <FleetSection
+              snapshot={snapshot}
+              loading={fleetLoading}
+              error={fleetError}
+              onRefresh={refreshFleet}
+            />
+          </div>
 
-          <RecentActivityCard
-            items={activities}
-            onViewAll={() => navigate('/historico')}
-          />
+          <aside className="xl:col-span-4 flex flex-col min-w-0">
+            <RecentActivityCard
+              items={activities}
+              loading={activityLoading}
+              error={activityError}
+              onRetry={() => void loadActivities()}
+              onViewAll={() => navigate('/historico')}
+            />
+          </aside>
         </div>
 
-        <BuildingMapSection rooms={rooms} />
-      </div>
+        <BuildingMapSection />
+      </main>
 
-      {/* Mobile Bottom Dock */}
-      <nav
-        aria-label="Atalhos rápidos"
-        className="lg:hidden fixed bottom-3 left-3 right-3 z-40 flex items-center justify-around rounded-2xl border border-[#C2C6D0] dark:border-[#3A3A42] bg-white/90 dark:bg-[#1A1C1F]/90 backdrop-blur-md py-2 px-2 shadow-xl"
-      >
-        {(
-          [
-            { target: 'loan', label: 'Retirar', icon: 'qr_code_scanner' },
-            { target: 'return', label: 'Devolver', icon: 'assignment_return' },
-            { target: 'scheduling', label: 'Agenda', icon: 'calendar_month' },
-            { target: 'inventory', label: 'Estoque', icon: 'laptop_chromebook' },
-            { target: 'dashboard', label: 'Painel', icon: 'analytics' },
-          ] as { target: HomeModuleTarget; label: string; icon: string }[]
-        ).map((item) => (
-          <button
-            key={item.target}
-            type="button"
-            onClick={() => onNavigate(item.target)}
-            className="flex flex-col items-center gap-0.5 px-2 py-1 text-[#42474F] dark:text-[#C2C6D0] hover:text-[#1B3ECF] dark:hover:text-[#A1C9FE]"
-          >
-            <span className="material-symbols-outlined text-[20px]">{item.icon}</span>
-            <span className="text-[10px] font-semibold">{item.label}</span>
-          </button>
-        ))}
-      </nav>
+      {/* Mobile Bottom Dock — Liquid Glass, em portal para ficar sempre fixo na viewport */}
+      {dockMounted &&
+        createPortal(
+          <div className="lg-nav-portal lg:hidden fixed left-0 right-0 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 flex justify-center px-3 pointer-events-none">
+            <LiquidGlassTabBar
+              items={dockItems}
+              value=""
+              onChange={handleDockChange}
+              ariaLabel="Atalhos rápidos"
+              className="pointer-events-auto"
+            />
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

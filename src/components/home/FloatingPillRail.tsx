@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { cn } from '@/lib/utils';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { LiquidGlassSidebar, type LiquidGlassSidebarItem } from '@/components/ui/liquid-glass-sidebar';
 
 export type HomeModuleTarget =
   | 'loan'
@@ -11,100 +12,220 @@ export type HomeModuleTarget =
   | 'dashboard';
 
 interface FloatingPillRailProps {
-  onNavigate: (view: HomeModuleTarget) => void;
+  onNavigate?: (view: HomeModuleTarget) => void;
 }
 
-const SECTION_ITEMS = [
+const ANCHOR_ITEMS = [
   { id: 'hero-banner', label: 'Início', icon: 'home' },
-  { id: 'fleet', label: 'Carrinhos', icon: 'charging_station' },
-  { id: 'recent-activity', label: 'Atividade', icon: 'history' },
-  { id: 'building-map', label: 'Salas', icon: 'apartment' },
+  { id: 'building-map', label: 'Chromes fixos', icon: 'map' },
 ];
 
-const MODULE_ITEMS: { target: HomeModuleTarget; label: string; icon: string }[] = [
-  { target: 'loan', label: 'Empréstimo', icon: 'qr_code_scanner' },
-  { target: 'return', label: 'Devolução', icon: 'assignment_return' },
-  { target: 'scheduling', label: 'Agendamento', icon: 'calendar_month' },
-  { target: 'inventory', label: 'Inventário', icon: 'laptop_chromebook' },
-  { target: 'registration', label: 'Cadastros', icon: 'group_add' },
-  { target: 'audit', label: 'Contagem', icon: 'fact_check' },
-  { target: 'dashboard', label: 'Dashboard', icon: 'analytics' },
+interface RailModuleItem {
+  key: string;
+  label: string;
+  ariaLabel?: string;
+  icon: string;
+  paths: string[];
+  target?: HomeModuleTarget;
+  route?: string;
+}
+
+const MODULE_GROUPS: RailModuleItem[][] = [
+  [
+    { key: 'loan', label: 'Empréstimo', icon: 'qr_code_scanner', paths: ['/emprestimos'], target: 'loan' },
+    {
+      key: 'return',
+      label: 'Devolução',
+      icon: 'assignment_return',
+      paths: ['/devolucao', '/devolucoes'],
+      target: 'return',
+    },
+    {
+      key: 'scheduling',
+      label: 'Agendamento',
+      icon: 'calendar_month',
+      paths: ['/agendamento'],
+      target: 'scheduling',
+    },
+    {
+      key: 'inventory',
+      label: 'Inventário',
+      icon: 'laptop_chromebook',
+      paths: ['/inventario'],
+      target: 'inventory',
+    },
+    {
+      key: 'historico',
+      label: 'Histórico',
+      ariaLabel: 'Histórico e auditoria',
+      icon: 'history',
+      paths: ['/historico'],
+      route: '/historico',
+    },
+  ],
+  [
+    {
+      key: 'registration',
+      label: 'Cadastros',
+      icon: 'group',
+      paths: ['/cadastros'],
+      target: 'registration',
+    },
+    {
+      key: 'audit',
+      label: 'Contagem',
+      icon: 'fact_check',
+      paths: ['/contagem', '/auditoria'],
+      target: 'audit',
+    },
+    {
+      key: 'dashboard',
+      label: 'Dashboard',
+      icon: 'bar_chart',
+      paths: ['/dashboard'],
+      target: 'dashboard',
+    },
+  ],
 ];
+
+type RailEntry =
+  | { kind: 'anchor'; id: string; label: string; icon: string }
+  | ({ kind: 'module' } & RailModuleItem);
+
+const RAIL_ENTRIES: RailEntry[] = [
+  ...ANCHOR_ITEMS.map((item) => ({ kind: 'anchor' as const, ...item })),
+  ...MODULE_GROUPS.flat().map((item) => ({ kind: 'module' as const, ...item })),
+];
+
+/** Ícones preenchidos (Material Symbols FILL 1) no mesmo padrão visual da barra Liquid Glass do Agendamento */
+const RailGlyph: React.FC<{ name: string }> = React.memo(({ name }) => (
+  <span
+    className="material-symbols-outlined leading-none"
+    style={{
+      fontSize: '22px',
+      lineHeight: 1,
+      fontVariationSettings: "'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24",
+    }}
+    aria-hidden="true"
+  >
+    {name}
+  </span>
+));
+RailGlyph.displayName = 'RailGlyph';
 
 export const FloatingPillRail: React.FC<FloatingPillRailProps> = ({ onNavigate }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [activeSection, setActiveSection] = useState<string>('hero-banner');
 
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setActiveSection(entry.target.id);
-          }
-        }
-      },
-      { rootMargin: '-20% 0px -60% 0px', threshold: 0.05 }
+  const currentView = new URLSearchParams(location.search).get('view');
+  const isHome = location.pathname === '/' && !currentView;
+
+  const activeModule = useMemo(() => {
+    if (isHome) return null;
+    const found = RAIL_ENTRIES.find(
+      (entry): entry is Extract<RailEntry, { kind: 'module' }> =>
+        entry.kind === 'module' && entry.paths.includes(location.pathname)
     );
+    return found?.key ?? null;
+  }, [isHome, location.pathname]);
 
-    SECTION_ITEMS.forEach((item) => {
-      const el = document.getElementById(item.id);
-      if (el) observer.observe(el);
-    });
+  const activeId = isHome ? activeSection : activeModule;
 
-    return () => observer.disconnect();
-  }, []);
+  useEffect(() => {
+    const syncScroll = () => {
+      if (!isHome) return;
+      const mapEl = document.getElementById('building-map');
+      const y = window.scrollY || 0;
+      if (mapEl && y + 180 >= mapEl.offsetTop) {
+        setActiveSection('building-map');
+      } else {
+        setActiveSection('hero-banner');
+      }
+    };
+    window.addEventListener('scroll', syncScroll, { passive: true });
+    syncScroll();
+    return () => window.removeEventListener('scroll', syncScroll);
+  }, [isHome]);
 
-  const scrollToSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
+  const items = useMemo<LiquidGlassSidebarItem[]>(
+    () =>
+      RAIL_ENTRIES.map((entry) => {
+        const id = entry.kind === 'anchor' ? entry.id : entry.key;
+        return {
+          id,
+          label: entry.label,
+          ariaLabel: entry.kind === 'module' ? entry.ariaLabel || entry.label : entry.label,
+          icon: <RailGlyph name={entry.icon} />,
+        };
+      }),
+    []
+  );
+
+  const handleRailChange = useCallback(
+    (id: string) => {
+      try {
+        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+          navigator.vibrate(8);
+        }
+      } catch {
+        // Ignore unsupported browsers
+      }
+
+      const entry = RAIL_ENTRIES.find((e) => (e.kind === 'anchor' ? e.id : e.key) === id);
+      if (!entry) return;
+
+      if (entry.kind === 'anchor') {
+        if (!isHome) {
+          window.location.assign(entry.id === 'hero-banner' ? '/' : `/#${entry.id}`);
+          return;
+        }
+        setActiveSection(entry.id);
+        if (entry.id === 'hero-banner') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          const el = document.getElementById(entry.id);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        return;
+      }
+
+      if (entry.route) {
+        navigate(entry.route);
+        return;
+      }
+      if (!entry.target) return;
+
+      if (onNavigate) {
+        onNavigate(entry.target);
+        return;
+      }
+      const routeMap: Record<HomeModuleTarget, string> = {
+        loan: '/emprestimos',
+        return: '/devolucao',
+        scheduling: '/agendamento',
+        inventory: '/inventario',
+        registration: '/cadastros',
+        audit: '/contagem',
+        dashboard: '/dashboard',
+      };
+      navigate(routeMap[entry.target]);
+    },
+    [isHome, navigate, onNavigate]
+  );
 
   return (
-    <aside
-      aria-label="Navegação rápida do balcão"
-      className="hidden lg:flex fixed left-4 top-24 z-30 flex-col items-center gap-2 rounded-full border border-[#C2C6D0] dark:border-[#3A3A42] bg-white/85 dark:bg-[#1A1C1F]/85 backdrop-blur-md p-1.5 shadow-lg"
+    <nav
+      id="floating-pill-rail"
+      aria-label="Navegação rápida"
+      className="lg-sidebar-portal fixed left-2 top-[68px] z-40 hidden lg:block"
     >
-      {SECTION_ITEMS.map((item) => {
-        const isActive = activeSection === item.id;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => scrollToSection(item.id)}
-            title={item.label}
-            className={cn(
-              'group relative flex h-10 w-10 items-center justify-center rounded-full transition-all',
-              isActive
-                ? 'bg-[#1B3ECF] text-white shadow-sm'
-                : 'text-[#42474F] dark:text-[#C2C6D0] hover:bg-[#EEEDF2] dark:hover:bg-[#282A2D]'
-            )}
-          >
-            <span className="material-symbols-outlined text-[20px]">{item.icon}</span>
-            <span className="pointer-events-none absolute left-12 whitespace-nowrap rounded-md bg-[#1A1C1F] px-2.5 py-1 text-xs font-semibold text-white opacity-0 shadow-md transition-opacity group-hover:opacity-100">
-              {item.label}
-            </span>
-          </button>
-        );
-      })}
-
-      <div className="my-1 h-px w-6 bg-[#C2C6D0] dark:bg-[#3A3A42]" />
-
-      {MODULE_ITEMS.map((mod) => (
-        <button
-          key={mod.target}
-          type="button"
-          onClick={() => onNavigate(mod.target)}
-          title={mod.label}
-          className="group relative flex h-9 w-9 items-center justify-center rounded-full text-[#42474F] dark:text-[#C2C6D0] hover:bg-[#EEEDF2] dark:hover:bg-[#282A2D] hover:text-[#1B3ECF] dark:hover:text-[#A1C9FE] transition-colors"
-        >
-          <span className="material-symbols-outlined text-[19px]">{mod.icon}</span>
-          <span className="pointer-events-none absolute left-12 whitespace-nowrap rounded-md bg-[#1A1C1F] px-2.5 py-1 text-xs font-semibold text-white opacity-0 shadow-md transition-opacity group-hover:opacity-100">
-            {mod.label}
-          </span>
-        </button>
-      ))}
-    </aside>
+      <LiquidGlassSidebar
+        items={items}
+        value={activeId ?? ''}
+        onChange={handleRailChange}
+        ariaLabel="Navegação rápida"
+      />
+    </nav>
   );
 };

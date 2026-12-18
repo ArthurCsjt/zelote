@@ -1,45 +1,139 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { useCanvasViewport } from '@/hooks/useCanvasViewport';
 import { useProfileRole } from '@/hooks/use-profile-role';
 import {
   assignChromebookToSlot,
   removeChromebookToTray,
+  saveCartsPlan,
 } from '@/services/cartService';
-import type { CartsFleetSnapshot, CartSlotItem } from '@/types/carts';
+import { bulkCreateLoans } from '@/services/loanService';
+import { useAuth } from '@/contexts/AuthContext';
+import type {
+  CartsSnapshot,
+  CartChromebookItem,
+  CartSlotItem,
+  CartWithSlots,
+} from '@/types/carts';
 import type { FleetFilter, FleetSlotStatus } from '@/types/zelote-home';
 import { StitchZoomToolbar } from './StitchZoomToolbar';
 import { SlotTile } from './SlotTile';
+import { CartsEditorModal, type EditableCart } from './CartsEditorModal';
+import { CartBulkLoanModal, type BulkLoanFormValues } from './CartBulkLoanModal';
+import { CartQrModal } from './CartQrModal';
 import { toast } from 'sonner';
 
 interface FleetSectionProps {
-  snapshot: CartsFleetSnapshot;
+  snapshot: CartsSnapshot;
   loading: boolean;
+  error?: string | null;
   onRefresh: () => Promise<void>;
 }
 
-const LEGEND_ITEMS: { key: FleetSlotStatus; label: string; swatchClass: string }[] = [
-  { key: 'free', label: 'no carrinho', swatchClass: 'st-free' },
-  { key: 'loose', label: 'fora do carrinho', swatchClass: 'st-loose' },
-  { key: 'use', label: 'emprestado', swatchClass: 'st-use' },
-  { key: 'warn', label: 'atraso 24–48 h', swatchClass: 'st-warn' },
-  { key: 'crit', label: 'atraso +48 h', swatchClass: 'st-crit' },
-  { key: 'maint', label: 'manutenção', swatchClass: 'st-maint' },
-  { key: 'vago', label: 'vago', swatchClass: 'st-vago' },
+interface BulkTarget {
+  cart?: CartWithSlots;
+  items?: CartChromebookItem[];
+  initialSelectedIds?: string[];
+}
+
+const LEGEND_ITEMS: {
+  key: FleetSlotStatus;
+  label: string;
+  swatchClass: string;
+  barClass: string;
+}[] = [
+  { key: 'free', label: 'No carrinho', swatchClass: 'st-free', barClass: 'bg-light-outline-variant dark:bg-dark-outline' },
+  { key: 'loose', label: 'Fora do carrinho', swatchClass: 'st-loose', barClass: 'bg-loose' },
+  { key: 'use', label: 'Emprestado', swatchClass: 'st-use', barClass: 'bg-light-primary dark:bg-dark-primary' },
+  { key: 'warn', label: 'Atraso 24–48h', swatchClass: 'st-warn', barClass: 'bg-warning' },
+  { key: 'crit', label: 'Atraso +48h', swatchClass: 'st-crit', barClass: 'bg-light-error dark:bg-dark-error' },
+  { key: 'maint', label: 'Manutenção', swatchClass: 'st-maint', barClass: 'bg-light-outline dark:bg-dark-outline-variant' },
+  { key: 'vago', label: 'Vago', swatchClass: 'st-vago', barClass: 'bg-light-surface-container-highest dark:bg-dark-surface-container-highest' },
 ];
 
 export const FleetSection: React.FC<FleetSectionProps> = ({
   snapshot,
   loading,
+  error = null,
   onRefresh,
 }) => {
   const { isAdmin } = useProfileRole();
+  const { user } = useAuth();
   const [filter, setFilter] = useState<FleetFilter>('all');
   const [selectedSlot, setSelectedSlot] = useState<CartSlotItem | null>(null);
   const [movingId, setMovingId] = useState<string | null>(null);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverKey, setDragOverKey] = useState<string | null>(null);
+  const [landedId, setLandedId] = useState<string | null>(null);
+  const [localSnapshot, setLocalSnapshot] = useState<CartsSnapshot>(snapshot);
+  const [bootAnim, setBootAnim] = useState(true);
+
+  useEffect(() => {
+    setLocalSnapshot(snapshot);
+  }, [snapshot]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [editCartsOpen, setEditCartsOpen] = useState(false);
+  const [bulkTarget, setBulkTarget] = useState<BulkTarget | null>(null);
+  const [qrModal, setQrModal] = useState<{ mode: 'all' | 'single'; cart?: CartWithSlots } | null>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [tooltip, setTooltip] = useState<{ id: string; desc: string; left: number; top: number } | null>(null);
+  const [collapsedCarts, setCollapsedCarts] = useState<Set<string>>(new Set());
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const menuRef = useRef<HTMLDivElement>(null);
+  const ttTimerRef = useRef<number | null>(null);
+
+  const toggleSelection = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleCartCollapsed = (cartId: string) => {
+    setCollapsedCarts((prev) => {
+      const next = new Set(prev);
+      if (next.has(cartId)) next.delete(cartId);
+      else next.add(cartId);
+      return next;
+    });
+  };
+
+  const exitSelectionMode = () => {
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+  };
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setBootAnim(false), 320);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setFullscreen(false);
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('click', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('click', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, []);
 
   const {
+    viewportRef,
     zoom,
+    setZoom,
     pan,
     tool,
     setTool,
@@ -51,24 +145,67 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
     canvasHandlers,
   } = useCanvasViewport();
 
-  const counts = snapshot.counts;
-  const totalSlots = Math.max(1, snapshot.totalSlots);
+  const counts = localSnapshot.counts;
+  const looseItems = localSnapshot.looseItems || [];
+  const totalSlots = counts.totalSlots || localSnapshot.carts.reduce((acc, c) => acc + c.shelves * c.per_shelf, 0);
 
   const handleAssign = useCallback(
     async (chromebookId: string, cartId: string, slotIndex: number) => {
       if (!isAdmin) return;
       setMovingId(chromebookId);
-      try {
-        const res = await assignChromebookToSlot(chromebookId, cartId, slotIndex);
-        if (!res.success) {
-          toast.error(res.error || 'Erro ao mover equipamento');
-        } else {
-          toast.success('Equipamento posicionado no nicho');
-          await onRefresh();
+      setDraggedId(null);
+      setDragOverKey(null);
+      setSelectedSlot(null);
+
+      // Atualização otimista instantânea
+      setLocalSnapshot((prev) => {
+        let movedItem = prev.looseItems.find((i) => i.id === chromebookId);
+        const nextLoose = prev.looseItems.filter((i) => i.id !== chromebookId);
+        const nextCarts = prev.carts.map((c) => {
+          const nextSlots = c.slots.map((s) => {
+            if (s && s.id === chromebookId) {
+              movedItem = s;
+              return null;
+            }
+            return s;
+          });
+          return { ...c, slots: nextSlots };
+        });
+
+        if (movedItem) {
+          const updatedItem = { ...movedItem, cart_id: cartId, cart_slot: slotIndex, state: 'free' as const };
+          const targetCart = nextCarts.find((c) => c.id === cartId);
+          if (targetCart) {
+            targetCart.slots[slotIndex] = updatedItem;
+          }
         }
+
+        const wasLoose = prev.looseItems.some((i) => i.id === chromebookId);
+        return {
+          ...prev,
+          carts: nextCarts,
+          looseItems: nextLoose,
+          counts: {
+            ...prev.counts,
+            free: wasLoose ? prev.counts.free + 1 : prev.counts.free,
+            loose: wasLoose ? Math.max(0, prev.counts.loose - 1) : prev.counts.loose,
+            vago: wasLoose ? Math.max(0, prev.counts.vago - 1) : prev.counts.vago,
+          },
+        };
+      });
+
+      setLandedId(chromebookId);
+      window.setTimeout(() => setLandedId((curr) => (curr === chromebookId ? null : curr)), 600);
+
+      try {
+        await assignChromebookToSlot(chromebookId, cartId, slotIndex);
+        toast.success('Equipamento posicionado no nicho');
+        await onRefresh();
+      } catch (err: any) {
+        toast.error(err?.message || 'Erro ao mover equipamento');
+        await onRefresh();
       } finally {
         setMovingId(null);
-        setSelectedSlot(null);
       }
     },
     [isAdmin, onRefresh]
@@ -78,17 +215,56 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
     async (chromebookId: string) => {
       if (!isAdmin) return;
       setMovingId(chromebookId);
+      setDraggedId(null);
+      setDragOverKey(null);
+      setSelectedSlot(null);
+
+      // Atualização otimista instantânea
+      setLocalSnapshot((prev) => {
+        let movedItem = prev.looseItems.find((i) => i.id === chromebookId);
+        let wasInCart = false;
+        const nextCarts = prev.carts.map((c) => {
+          const nextSlots = c.slots.map((s) => {
+            if (s && s.id === chromebookId) {
+              movedItem = s;
+              wasInCart = true;
+              return null;
+            }
+            return s;
+          });
+          return { ...c, slots: nextSlots };
+        });
+
+        const nextLoose =
+          movedItem && wasInCart
+            ? [...prev.looseItems, { ...movedItem, cart_id: null, cart_slot: null, state: 'loose' as const }]
+            : prev.looseItems;
+
+        return {
+          ...prev,
+          carts: nextCarts,
+          looseItems: nextLoose,
+          counts: {
+            ...prev.counts,
+            free: wasInCart ? Math.max(0, prev.counts.free - 1) : prev.counts.free,
+            loose: wasInCart ? prev.counts.loose + 1 : prev.counts.loose,
+            vago: wasInCart ? prev.counts.vago + 1 : prev.counts.vago,
+          },
+        };
+      });
+
+      setLandedId(chromebookId);
+      window.setTimeout(() => setLandedId((curr) => (curr === chromebookId ? null : curr)), 600);
+
       try {
-        const res = await removeChromebookToTray(chromebookId);
-        if (!res.success) {
-          toast.error(res.error || 'Erro ao remover do carrinho');
-        } else {
-          toast.success('Equipamento movido para fora dos carrinhos');
-          await onRefresh();
-        }
+        await removeChromebookToTray(chromebookId);
+        toast.success('Equipamento movido para fora dos carrinhos');
+        await onRefresh();
+      } catch (err: any) {
+        toast.error(err?.message || 'Erro ao remover do carrinho');
+        await onRefresh();
       } finally {
         setMovingId(null);
-        setSelectedSlot(null);
       }
     },
     [isAdmin, onRefresh]
@@ -96,6 +272,13 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
 
   const handleSlotClick = (slot: CartSlotItem, cartId?: string, slotIndex?: number) => {
     if (!isAdmin) return;
+
+    if (selectionMode) {
+      if (slot.chromebook && (slot.status === 'free' || slot.status === 'loose')) {
+        toggleSelection(slot.chromebook.id);
+      }
+      return;
+    }
 
     if (slot.status === 'vago' && selectedSlot?.chromebook && cartId && slotIndex !== undefined) {
       void handleAssign(selectedSlot.chromebook.id, cartId, slotIndex);
@@ -111,60 +294,292 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
     }
   };
 
+  const openBulkFromSelection = () => {
+    const byId = new Map<string, CartChromebookItem>();
+    localSnapshot.carts.forEach((c) => {
+      c.slots.forEach((s) => {
+        if (s) byId.set(s.id, s);
+      });
+    });
+    localSnapshot.looseItems.forEach((i) => byId.set(i.id, i));
+    const items = Array.from(selectedIds)
+      .map((id) => byId.get(id))
+      .filter((i): i is CartChromebookItem => Boolean(i));
+    if (items.length === 0) {
+      toast.error('Nenhum equipamento selecionado.');
+      return;
+    }
+    setBulkTarget({
+      items,
+      initialSelectedIds: items.map((i) => i.id),
+    });
+  };
+
+  const handleBulkConfirm = async (items: CartChromebookItem[], form: BulkLoanFormValues) => {
+    if (!user?.id) throw new Error('Usuário não autenticado.');
+    if (items.length === 0) throw new Error('Nenhum equipamento selecionado.');
+
+    const result = await bulkCreateLoans(
+      items.map((item) => ({
+        chromebookId: item.chromebook_id,
+        studentName: form.studentName,
+        email: form.email,
+        ra: form.ra,
+        purpose: form.purpose,
+        userType: form.userType,
+        loanType: items.length > 1 ? 'lote' : 'individual',
+        expectedReturnDate: form.expectedReturnDate,
+      })),
+      user.id
+    );
+
+    if (result.successCount === 0) {
+      throw new Error(
+        result.errorCount > 0
+          ? `Nenhum empréstimo foi registrado (${result.errorCount} equipamento(s) indisponível(is)).`
+          : 'Nenhum empréstimo foi registrado.'
+      );
+    }
+
+    if (result.errorCount > 0) {
+      toast.warning(
+        `${result.successCount} equipamento(s) retirados para ${form.studentName}; ${result.errorCount} não puderam ser retirados.`
+      );
+    } else {
+      toast.success(`${result.successCount} equipamento(s) retirados em lote para ${form.studentName}.`);
+    }
+    setBulkTarget(null);
+    exitSelectionMode();
+    await onRefresh();
+  };
+
+  const handleSaveCarts = async (updated: EditableCart[]) => {
+    await saveCartsPlan(
+      updated.map((c) => ({
+        id: c.id,
+        name: c.name,
+        code: c.code,
+        shelves: c.shelves,
+        per_shelf: c.per_shelf,
+      })),
+      snapshot.carts
+    );
+    toast.success('Carrinhos atualizados!');
+    await onRefresh();
+  };
+
   return (
     <section
       id="fleet"
-      data-filter={filter}
+      data-filter={filter === 'all' ? '' : filter}
+      aria-labelledby="fleet-title"
       className={cn(
-        'rounded-xl border border-[#C2C6D0] dark:border-[#3A3A42] bg-white dark:bg-[#1A1C1F] shadow-sm overflow-hidden',
+        'flex-1 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-2xl shadow-sm flex flex-col',
+        bootAnim && 'boot',
+        fullscreen && 'fixed inset-4 z-50 shadow-2xl',
         isSemanticDetail && 'fleet-detail'
       )}
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-2">
-        <div className="flex items-baseline gap-3 flex-wrap">
-          <h2 className="font-headline text-[18px] font-bold text-[#1A1C1F] dark:text-[#E2E2E6]">
-            Carrinhos agora
-          </h2>
-          <span className="text-xs font-medium text-[#42474F] dark:text-[#9AA7BF]">
-            {snapshot.carts.length} carrinhos, {snapshot.occupiedSlots} de {snapshot.totalSlots} espaços ocupados
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {selectedSlot?.chromebook && (
-            <div className="flex items-center gap-2 rounded-lg bg-[#1B3ECF]/10 px-2.5 py-1 text-xs font-semibold text-[#1B3ECF] dark:text-[#A1C9FE]">
-              <span>Selecionado: {selectedSlot.chromebook.chromebook_id}</span>
+      <div className="px-4 sm:px-5 pt-3.5 pb-3 flex flex-col gap-2.5">
+        <div className="flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-0.5 sm:gap-x-2.5 sm:gap-y-1 min-w-0">
+            <h2
+              id="fleet-title"
+              className="font-headline text-[17px] sm:text-[18px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface whitespace-nowrap"
+            >
+              Carrinhos agora
+            </h2>
+            <p
+              id="fleet-sub"
+              className="font-body text-[11.5px] sm:text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate sm:whitespace-nowrap"
+            >
+              {totalSlots} espaços em {snapshot.carts.length} carrinhos
+            </p>
+            {filter !== 'all' && (
               <button
                 type="button"
-                onClick={() => setSelectedSlot(null)}
-                className="hover:underline"
+                onClick={() => setFilter('all')}
+                title="Limpar filtro"
+                className="inline-flex items-center gap-1 h-6 px-2 rounded-md bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary font-label text-[11.5px] font-medium hover:bg-light-primary/15 transition-colors"
               >
-                Cancelar
+                <span>{LEGEND_ITEMS.find((i) => i.key === filter)?.label}</span>
+                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
               </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {selectedSlot?.chromebook && (
+              <div className="inline-flex items-center gap-1.5 h-6 px-2 rounded-md bg-light-primary/10 dark:bg-dark-primary/15 font-label text-[11.5px] font-medium text-light-primary dark:text-dark-primary max-w-[120px] sm:max-w-none">
+                <span className="tabular-nums truncate">Selecionado: {selectedSlot.chromebook.chromebook_id}</span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedSlot(null)}
+                  aria-label="Cancelar seleção do equipamento"
+                  className="grid place-items-center rounded-sm hover:bg-light-primary/15"
+                >
+                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+                </button>
+              </div>
+            )}
+
+            <div className="inline-flex items-center rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container">
+              {isAdmin && (
+                <button
+                  type="button"
+                  aria-pressed={selectionMode}
+                  onClick={() => {
+                    if (selectionMode) {
+                      exitSelectionMode();
+                    } else {
+                      setSelectedSlot(null);
+                      setSelectionMode(true);
+                    }
+                  }}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-l-lg font-label text-[12px] font-medium transition-colors border-r border-light-outline-variant/60 dark:border-dark-outline-variant/60',
+                    selectionMode
+                      ? 'bg-light-primary/10 text-light-primary dark:text-dark-primary'
+                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  )}
+                >
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">checklist</span>
+                  <span className="hidden sm:inline">{selectionMode ? 'Cancelar seleção' : 'Selecionar vários'}</span>
+                  {selectionMode && selectedIds.size > 0 && (
+                    <span className="tabular-nums font-semibold">({selectedIds.size})</span>
+                  )}
+                </button>
+              )}
+
+              <div ref={menuRef} className="relative">
+                <button
+                  id="btn-fleet-menu"
+                  type="button"
+                  aria-label="Mais ações dos carrinhos"
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setMenuOpen((v) => !v);
+                  }}
+                  className={cn(
+                    'w-8 h-8 grid place-items-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors',
+                    isAdmin ? 'rounded-r-lg' : 'rounded-lg'
+                  )}
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">more_vert</span>
+                </button>
+            {menuOpen && (
+              <div
+                id="fleet-menu-pop"
+                role="menu"
+                className="absolute right-0 top-full mt-1.5 w-60 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-md shadow-xl p-1.5 z-40"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    if (localSnapshot.carts[0]) setBulkTarget({ cart: localSnapshot.carts[0] });
+                  }}
+                  className="w-full px-3 py-2 rounded-sm flex items-center gap-2.5 text-left font-label text-label-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
+                >
+                  <span className="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary" aria-hidden="true">qr_code_scanner</span>
+                  Retirada em lote (por carrinho)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setQrModal({ mode: 'all' });
+                  }}
+                  className="w-full px-3 py-2 rounded-sm flex items-center gap-2.5 text-left font-label text-label-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
+                >
+                  <span className="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary" aria-hidden="true">qr_code_2</span>
+                  Etiquetas QR de todos os carrinhos
+                </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setEditCartsOpen(true);
+                    }}
+                    className="w-full px-3 py-2 rounded-sm flex items-center gap-2.5 text-left font-label text-label-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
+                  >
+                    <span className="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary" aria-hidden="true">tune</span>
+                    Editar carrinhos e andares
+                  </button>
+                )}
+              </div>
+            )}
+              </div>
             </div>
-          )}
-          <StitchZoomToolbar
-            zoom={zoom}
-            tool={tool}
-            onToolChange={setTool}
-            onZoomIn={zoomIn}
-            onZoomOut={zoomOut}
-            onReset={resetView}
-          />
+          </div>
         </div>
       </div>
 
+      {selectionMode && (
+        <div className="mx-5 mb-3 px-3 py-2 rounded-lg border border-light-primary/30 bg-light-primary/5 dark:bg-dark-primary/10 flex flex-wrap items-center justify-between gap-2">
+          <span className="font-body text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Modo seleção: clique nos equipamentos disponíveis (dentro ou fora dos carrinhos).
+            <b className="ml-1.5 tabular-nums text-light-on-surface dark:text-dark-on-surface">
+              {selectedIds.size} selecionado(s)
+            </b>
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={selectedIds.size === 0}
+              onClick={openBulkFromSelection}
+              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[12px] font-medium disabled:opacity-40 transition-opacity"
+            >
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">qr_code_scanner</span>
+              Retirar selecionados ({selectedIds.size})
+            </button>
+            <button
+              type="button"
+              onClick={exitSelectionMode}
+              className="h-7 px-2.5 rounded-md font-label text-[12px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          className="mx-5 mb-3 px-3 py-2 rounded-md border border-light-error/50 bg-light-error-container/40 flex flex-wrap items-center justify-between gap-2"
+        >
+          <span className="font-body text-body-sm text-light-on-error-container dark:text-dark-error">
+            Não foi possível carregar os carrinhos: {error}
+          </span>
+          <button
+            type="button"
+            onClick={() => void onRefresh()}
+            className="h-7 px-3 rounded-full border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm"
+          >
+            Tentar novamente
+          </button>
+        </div>
+      )}
+
       {/* Proportional bar */}
-      <div className="mx-5 my-2 flex h-2 gap-0.5 overflow-hidden rounded-full bg-[#EEEDF2] dark:bg-[#282A2D]">
+      <div
+        id="pbar"
+        className="mx-4 sm:mx-5 mb-2.5 h-1.5 flex gap-px rounded-full overflow-hidden bg-light-surface-container dark:bg-dark-surface-container-high"
+        aria-hidden="true"
+      >
         {LEGEND_ITEMS.map((item) => {
           const val = counts[item.key] || 0;
           if (val === 0) return null;
           return (
-            <div
+            <i
               key={item.key}
-              style={{ width: `${(val / totalSlots) * 100}%` }}
-              className={cn('h-full transition-all duration-500', item.swatchClass)}
+              style={{ flexGrow: val }}
+              className={cn('transition-all duration-300', item.barClass)}
               title={`${val} ${item.label}`}
             />
           );
@@ -172,7 +587,12 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
       </div>
 
       {/* 7-state legend */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1 px-4 pb-3 border-b border-[#E2E2E6] dark:border-[#282A2D]">
+      <div
+        id="legend"
+        role="group"
+        aria-label="Filtrar o mapa por estado"
+        className="flex items-center gap-1 px-4 sm:px-5 pb-3 border-b border-light-outline-variant dark:border-dark-outline-variant overflow-x-auto no-scrollbar flex-nowrap sm:flex-wrap sm:overflow-visible"
+      >
         {LEGEND_ITEMS.map((item) => {
           const isPressed = filter === item.key;
           return (
@@ -180,23 +600,23 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
               key={item.key}
               type="button"
               aria-pressed={isPressed}
+              title={`${counts[item.key] || 0} · ${item.label}`}
               onClick={() => setFilter(isPressed ? 'all' : item.key)}
               className={cn(
-                'flex flex-col items-start rounded-lg px-2.5 py-1.5 text-left transition-colors',
+                'inline-flex items-center gap-1.5 h-7 sm:h-6 px-2.5 sm:px-2 rounded-md font-label text-[11.5px] font-medium transition-colors shrink-0 whitespace-nowrap',
                 isPressed
-                  ? 'bg-[#EEEDF2] dark:bg-[#282A2D] ring-1 ring-[#93A1B8]'
-                  : 'hover:bg-[#F3F3F8] dark:hover:bg-[#282A2D]/60'
+                  ? 'bg-light-surface-container text-light-on-surface dark:bg-dark-surface-container dark:text-dark-on-surface ring-1 ring-light-outline-variant/70 dark:ring-dark-outline-variant/70'
+                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container/70 dark:hover:bg-dark-surface-container/70 hover:text-light-on-surface dark:hover:text-dark-on-surface'
               )}
             >
-              <div className="flex items-center gap-1.5">
-                <span className={cn('h-3 w-3 rounded-[3px] inline-block', item.swatchClass)} />
-                <span className="text-base font-bold leading-none text-[#1A1C1F] dark:text-[#E2E2E6] tabular-nums">
-                  {counts[item.key] || 0}
-                </span>
-              </div>
-              <span className="mt-1 text-[11px] text-[#42474F] dark:text-[#9AA7BF] leading-tight">
-                {item.label}
-              </span>
+              <i
+                className={cn(
+                  'w-2.5 h-2.5 rounded-[3px] inline-block shrink-0 ring-1 ring-inset ring-black/10 dark:ring-white/15',
+                  item.swatchClass
+                )}
+              />
+              <span className="tabular-nums font-semibold">{counts[item.key] || 0}</span>
+              <span className="font-normal opacity-80 whitespace-nowrap">{item.label}</span>
             </button>
           );
         })}
@@ -204,108 +624,215 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
 
       {/* Dot-grid Canvas */}
       <div
+        ref={viewportRef}
+        id="fleet-viewport"
         {...canvasHandlers}
+        style={{ touchAction: tool === 'pan' ? 'none' : 'pan-y' }}
         className={cn(
-          'stitch-dot-canvas relative overflow-hidden p-4 sm:p-5',
+          'relative flex-1 stitch-dot-canvas overflow-hidden min-h-[380px] select-none',
+          draggedId && 'dragging',
           tool === 'pan' ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
         )}
       >
+        <div className="pointer-events-none absolute top-2.5 left-3.5 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-surface-container-lowest/85 dark:bg-dark-surface-container-low/85 backdrop-blur-sm border border-light-outline-variant/70 dark:border-dark-outline-variant/70 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">open_with</span>
+          <span className="sm:hidden">Pinça para zoom · Mover: use a barra</span>
+          <span className="hidden sm:inline">Arraste o fundo para mover · Ctrl + Scroll para zoom</span>
+        </div>
+
         <div
+          id="fleet-stage"
           style={{
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
             transformOrigin: 'top left',
           }}
-          className="transition-transform duration-150 ease-out space-y-4"
+          className="pt-11 pb-14 px-4 sm:px-5 flex flex-col gap-5 transition-transform duration-150 ease-out origin-top-left"
         >
-          {loading && snapshot.carts.length === 0 ? (
-            <div className="py-12 text-center text-sm text-[#42474F] dark:text-[#9AA7BF]">
+          {loading && localSnapshot.carts.length === 0 ? (
+            <div className="py-12 text-center font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
               Carregando mapa dos carrinhos...
             </div>
+          ) : localSnapshot.carts.length === 0 ? (
+            <div className="py-12 text-center font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Nenhum carrinho cadastrado no banco de dados.
+              {isAdmin && ' Use o menu ⋮ → "Editar carrinhos e andares" para cadastrar o primeiro.'}
+            </div>
           ) : (
-            snapshot.carts.map((cart) => {
-              const rows: CartSlotItem[][] = [];
+            localSnapshot.carts.map((cart) => {
+              const rows: (CartChromebookItem | null)[][] = [];
               for (let s = 0; s < cart.shelves; s++) {
-                rows.push(
-                  cart.slots.slice(s * cart.per_shelf, (s + 1) * cart.per_shelf)
-                );
+                rows.push(cart.slots.slice(s * cart.per_shelf, (s + 1) * cart.per_shelf));
               }
-              const availCount = cart.slots.filter((sl) => sl.status === 'free').length;
+              const availCount = cart.slots.filter((sl) => sl?.state === 'free').length;
+              const cap = cart.shelves * cart.per_shelf;
+              const isCollapsed = collapsedCarts.has(cart.id);
 
               return (
-                <div
-                  key={cart.id}
-                  className="grid grid-cols-1 md:grid-cols-[120px_1fr] gap-3 items-center rounded-lg bg-white/80 dark:bg-[#1E2023]/80 p-3 border border-[#C2C6D0]/70 dark:border-[#3A3A42]/70"
-                >
-                  <div>
-                    <div className="font-bold text-sm text-[#1A1C1F] dark:text-[#E2E2E6]">
-                      {cart.name}
+                <div key={cart.id} className="grid grid-cols-1 sm:grid-cols-[164px_1fr] gap-3 items-center">
+                  <div className="w-full max-w-[156px] space-y-1.5">
+                    <button
+                      type="button"
+                      aria-expanded={!isCollapsed}
+                      onClick={() => toggleCartCollapsed(cart.id)}
+                      className="group inline-flex items-center gap-1 max-w-full font-headline text-[15px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface"
+                    >
+                      <span className="truncate">{cart.name}</span>
+                      <span
+                        className={cn(
+                          'material-symbols-outlined text-[16px] text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80 transition-transform group-hover:text-light-on-surface dark:group-hover:text-dark-on-surface',
+                          isCollapsed && '-rotate-90'
+                        )}
+                        aria-hidden="true"
+                      >
+                        expand_more
+                      </span>
+                    </button>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="font-mono text-[10.5px] tracking-wide text-light-on-surface-variant/85 dark:text-dark-on-surface-variant/85"
+                        title="Código do carrinho"
+                      >
+                        {cart.code}
+                      </span>
+                      <span
+                        className="font-body text-[11.5px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap"
+                        title="Disponíveis / capacidade total"
+                      >
+                        <b className="font-semibold text-light-on-surface dark:text-dark-on-surface">{availCount}</b>
+                        <span className="opacity-60">/{cap}</span>
+                      </span>
                     </div>
-                    <div className="text-xs text-[#42474F] dark:text-[#9AA7BF]">
-                      {availCount} disponíveis
+
+                    <div className="h-1 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-light-primary/80 dark:bg-dark-primary/80 transition-[width] duration-300"
+                        style={{ width: `${Math.min(100, (availCount / Math.max(1, cap)) * 100)}%` }}
+                      />
+                    </div>
+
+                    <div className="inline-flex items-center rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container overflow-hidden">
+                      <button
+                        type="button"
+                        title="Baixar etiqueta QR do carrinho"
+                        aria-label={`Baixar etiqueta QR do ${cart.name}`}
+                        onClick={() => setQrModal({ mode: 'single', cart })}
+                        className="inline-flex items-center gap-1 h-7 px-2.5 border-r border-light-outline-variant/60 dark:border-dark-outline-variant/60 font-label text-[11.5px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[14px]" aria-hidden="true">qr_code_2</span>
+                        QR
+                      </button>
+                      <button
+                        type="button"
+                        title="Retirada em lote deste carrinho"
+                        aria-label={`Retirada em lote do ${cart.name}`}
+                        onClick={() => setBulkTarget({ cart })}
+                        className="inline-flex items-center gap-1 h-7 px-2.5 font-label text-[11.5px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[14px]" aria-hidden="true">qr_code_scanner</span>
+                        Lote
+                      </button>
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
+                  <div className={cn('space-y-1.5', isCollapsed && 'hidden')}>
                     {rows.map((rowSlots, shelfIdx) => (
-                      <div key={shelfIdx} className="grid grid-cols-[14px_1fr] gap-2 items-center">
-                        <span className="font-mono text-[10.5px] font-semibold text-[#737780] text-center">
+                      <div key={shelfIdx} className="grid grid-cols-[18px_1fr] gap-2 items-center">
+                        <span className="font-mono text-mono-xs text-light-on-surface-variant dark:text-dark-on-surface-variant text-center">
                           {shelfIdx + 1}
                         </span>
-                        <div
-                          className="slots-grid"
-                          style={{ '--cols': cart.per_shelf } as React.CSSProperties}
-                        >
-                          {rowSlots.map((slot) => {
-                            const code = slot.chromebook?.chromebook_id?.replace(/\D/g, '') || '';
+                        <div className="slots-grid" style={{ '--cols': cart.per_shelf } as React.CSSProperties}>
+                          {rowSlots.map((rawSlot, colIdx) => {
+                            const slotIndex = shelfIdx * cart.per_shelf + colIdx;
+                            const slotState: FleetSlotStatus = rawSlot ? (rawSlot.state as FleetSlotStatus) : 'vago';
+                            const code = rawSlot?.chromebook_id?.replace(/\D/g, '') || '';
                             const label = code.slice(-3).padStart(3, '0') || '---';
                             const subLabel = isSemanticDetail
-                              ? slot.activeLoan?.borrower_name?.split(' ')[0] ||
-                                (slot.status === 'free' ? 'Livre' : undefined)
+                              ? rawSlot?.borrower_name?.split(' ')[0] ||
+                                (slotState === 'free' ? 'Livre' : undefined)
                               : undefined;
+
+                            const slotKey = `cart:${cart.id}:${slotIndex}`;
+                            const isDragSrc = Boolean(rawSlot && draggedId === rawSlot.id);
+                            const isDragOver = dragOverKey === slotKey;
+                            const isLanded = Boolean(rawSlot && landedId === rawSlot.id);
 
                             return (
                               <SlotTile
-                                key={`${cart.id}-${slot.slotIndex}`}
+                                key={`${cart.id}-${slotIndex}`}
                                 label={label}
                                 subLabel={subLabel}
-                                status={slot.status as FleetSlotStatus}
-                                selected={
-                                  Boolean(
-                                    selectedSlot?.chromebook &&
-                                      selectedSlot.chromebook.id === slot.chromebook?.id
-                                  )
-                                }
+                                status={slotState}
+                                selected={Boolean(
+                                  (selectedSlot?.chromebook && selectedSlot.chromebook.id === rawSlot?.id) ||
+                                    (rawSlot && selectedIds.has(rawSlot.id))
+                                )}
                                 draggable={
                                   isAdmin &&
+                                  !selectionMode &&
                                   !movingId &&
-                                  (slot.status === 'free' || slot.status === 'loose')
+                                  (slotState === 'free' || slotState === 'loose')
                                 }
-                                title={
-                                  slot.chromebook
-                                    ? `${slot.chromebook.chromebook_id}${
-                                        slot.activeLoan
-                                          ? ` · ${slot.activeLoan.borrower_name}`
-                                          : ''
-                                      }`
-                                    : `Nicho ${slot.slotIndex + 1} (Vago)`
+                                className={cn(
+                                  isDragSrc && 'drag-src',
+                                  isDragOver && 'drag-over-ok',
+                                  isLanded && 'land'
+                                )}
+                                onClick={() =>
+                                  handleSlotClick(
+                                    {
+                                      cartId: cart.id,
+                                      slotIndex,
+                                      status: slotState,
+                                      chromebook: rawSlot ?? undefined,
+                                    },
+                                    cart.id,
+                                    slotIndex
+                                  )
                                 }
-                                onClick={() => handleSlotClick(slot, cart.id, slot.slotIndex)}
+                                onMouseEnter={(e) => {
+                                  if (!rawSlot) return;
+                                  const rect = e.currentTarget.getBoundingClientRect();
+                                  const shelfNum = shelfIdx + 1;
+                                  const posNum = colIdx + 1;
+                                  const desc =
+                                    slotState === 'maint'
+                                      ? 'Em manutenção'
+                                      : rawSlot.borrower_name
+                                        ? `${rawSlot.borrower_name}${rawSlot.hours_out ? ` · ${rawSlot.hours_out}h` : ''}`
+                                        : `${cart.name} · Andar ${shelfNum} (${posNum}) · Disponível`;
+                                  setTooltip({
+                                    id: rawSlot.chromebook_id,
+                                    desc,
+                                    left: Math.min(window.innerWidth - 250, Math.max(12, rect.left)),
+                                    top: Math.max(12, rect.top - 6),
+                                  });
+                                }}
+                                onMouseLeave={() => setTooltip(null)}
                                 onDragStart={(e) => {
-                                  if (slot.chromebook) {
-                                    e.dataTransfer.setData('text/plain', slot.chromebook.id);
+                                  if (rawSlot) {
+                                    e.dataTransfer.setData('text/plain', rawSlot.id);
+                                    setDraggedId(rawSlot.id);
                                   }
                                 }}
+                                onDragEnd={() => {
+                                  setDraggedId(null);
+                                  setDragOverKey(null);
+                                }}
                                 onDragOver={(e) => {
-                                  if (isAdmin && slot.status === 'vago') {
+                                  if (isAdmin && slotState === 'vago') {
                                     e.preventDefault();
+                                    setDragOverKey(slotKey);
                                   }
+                                }}
+                                onDragLeave={() => {
+                                  if (dragOverKey === slotKey) setDragOverKey(null);
                                 }}
                                 onDrop={(e) => {
                                   e.preventDefault();
+                                  setDragOverKey(null);
                                   const cbId = e.dataTransfer.getData('text/plain');
-                                  if (cbId && slot.status === 'vago') {
-                                    void handleAssign(cbId, cart.id, slot.slotIndex);
-                                  }
+                                  if (cbId && slotState === 'vago') void handleAssign(cbId, cart.id, slotIndex);
                                 }}
                               />
                             );
@@ -319,64 +846,149 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
             })
           )}
 
-          {/* Loose tray */}
+          {/* Tray */}
           <div
-            onDragOver={(e) => {
-              if (isAdmin) e.preventDefault();
-            }}
+            onDragOver={(e) => { if (isAdmin) e.preventDefault(); }}
             onDrop={(e) => {
               e.preventDefault();
               const cbId = e.dataTransfer.getData('text/plain');
               if (cbId) void handleRemoveToTray(cbId);
             }}
-            className="grid grid-cols-1 md:grid-cols-[120px_1fr] gap-3 items-center rounded-lg border-2 border-dashed border-[#93A1B8] dark:border-[#3A3A42] bg-white/50 dark:bg-[#1E2023]/50 p-3"
+            className="pt-4 border-t border-dashed border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-1 sm:grid-cols-[164px_1fr] gap-3 items-center"
           >
             <div>
-              <div className="font-bold text-sm text-[#1A1C1F] dark:text-[#E2E2E6]">
+              <div className="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface">
                 Fora dos carrinhos
               </div>
-              <div className="text-xs text-[#42474F] dark:text-[#9AA7BF]">
-                {snapshot.looseEquipments.length} soltos
+              <div className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {looseItems.length} equipamentos
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              {snapshot.looseEquipments.length === 0 ? (
-                <span className="text-xs text-[#737780] dark:text-[#9AA7BF] py-1">
-                  Nenhum equipamento solto no momento.
+            <div
+              className={cn(
+                'border border-dashed rounded-md p-3 transition-colors bg-light-surface-container-low/55 dark:bg-dark-surface-container/55',
+                dragOverKey === 'loose'
+                  ? 'drag-over-ok border-success'
+                  : 'border-light-outline-variant dark:border-dark-outline-variant'
+              )}
+            >
+              {looseItems.length === 0 ? (
+                <span className="inline-flex items-center gap-1.5 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">drag_indicator</span>
+                  Nenhum equipamento solto · Arraste blocos aqui ou solte em qualquer espaço vago nos carrinhos
                 </span>
               ) : (
-                snapshot.looseEquipments.map((slot) => {
-                  const code = slot.chromebook?.chromebook_id?.replace(/\D/g, '') || '';
-                  const label = code.slice(-3).padStart(3, '0') || '---';
-                  return (
-                    <div key={slot.chromebook?.id} className="w-8">
+                <div className="slots-grid tray-scroll w-full" style={{ '--cols': 18 } as React.CSSProperties}>
+                  {looseItems.map((cb) => {
+                    const code = cb.chromebook_id?.replace(/\D/g, '') || '';
+                    const label = code.slice(-3).padStart(3, '0') || '---';
+                    const slot: CartSlotItem = {
+                      cartId: '',
+                      slotIndex: -1,
+                      status: 'loose',
+                      chromebook: cb,
+                    };
+                    return (
                       <SlotTile
+                        key={cb.id}
                         label={label}
-                        status={slot.status as FleetSlotStatus}
-                        selected={
-                          Boolean(
-                            selectedSlot?.chromebook &&
-                              selectedSlot.chromebook.id === slot.chromebook?.id
-                          )
-                        }
-                        draggable={isAdmin && !movingId}
-                        title={slot.chromebook?.chromebook_id}
+                        status={cb.state as FleetSlotStatus}
+                        selected={Boolean(
+                          (selectedSlot?.chromebook && selectedSlot.chromebook.id === cb.id) ||
+                            selectedIds.has(cb.id)
+                        )}
+                        draggable={isAdmin && !selectionMode && !movingId && cb.state === 'loose'}
+                        className={cn(
+                          draggedId === cb.id && 'drag-src',
+                          landedId === cb.id && 'land'
+                        )}
                         onClick={() => handleSlotClick(slot)}
+                        onMouseEnter={(e) => {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          const desc =
+                            cb.state === 'maint'
+                              ? 'Em manutenção'
+                              : cb.borrower_name
+                                ? `${cb.borrower_name}${cb.hours_out ? ` · ${cb.hours_out}h` : ''}`
+                                : 'Fora dos carrinhos · Disponível';
+                          setTooltip({
+                            id: cb.chromebook_id,
+                            desc,
+                            left: Math.min(window.innerWidth - 250, Math.max(12, rect.left)),
+                            top: Math.max(12, rect.top - 6),
+                          });
+                        }}
+                        onMouseLeave={() => setTooltip(null)}
                         onDragStart={(e) => {
-                          if (slot.chromebook) {
-                            e.dataTransfer.setData('text/plain', slot.chromebook.id);
-                          }
+                          e.dataTransfer.setData('text/plain', cb.id);
+                          setDraggedId(cb.id);
+                        }}
+                        onDragEnd={() => {
+                          setDraggedId(null);
+                          setDragOverKey(null);
                         }}
                       />
-                    </div>
-                  );
-                })
+                    );
+                  })}
+                </div>
               )}
             </div>
           </div>
         </div>
+
+        <div className="absolute bottom-3 right-3 z-20">
+          <StitchZoomToolbar
+            zoom={zoom}
+            tool={tool}
+            fullscreen={fullscreen}
+            onToolChange={setTool}
+            onZoomIn={zoomIn}
+            onZoomOut={zoomOut}
+            onReset={resetView}
+            onSetZoom={setZoom}
+            onToggleFullscreen={() => setFullscreen((v) => !v)}
+          />
+        </div>
       </div>
+
+      {tooltip &&
+        createPortal(
+          <div
+            id="slot-tooltip"
+            role="tooltip"
+            style={{ left: tooltip.left, top: tooltip.top }}
+            className="fixed pointer-events-none z-50 -translate-y-full px-3 py-2 rounded-sm bg-light-inverse-surface dark:bg-dark-inverse-surface text-light-inverse-on-surface dark:text-dark-inverse-on-surface shadow-lg whitespace-nowrap"
+          >
+            <div className="font-mono text-mono-md">{tooltip.id}</div>
+            <div className="font-body text-body-sm opacity-90">{tooltip.desc}</div>
+          </div>,
+          document.body
+        )}
+      <CartsEditorModal
+        open={editCartsOpen}
+        carts={snapshot.carts}
+        onClose={() => setEditCartsOpen(false)}
+        onSave={handleSaveCarts}
+      />
+
+      {bulkTarget && (
+        <CartBulkLoanModal
+          cart={bulkTarget.cart}
+          items={bulkTarget.items}
+          initialSelectedIds={bulkTarget.initialSelectedIds}
+          onClose={() => setBulkTarget(null)}
+          onConfirm={handleBulkConfirm}
+        />
+      )}
+
+      {qrModal && (
+        <CartQrModal
+          carts={localSnapshot.carts}
+          singleCart={qrModal.mode === 'single' ? qrModal.cart : null}
+          onClose={() => setQrModal(null)}
+        />
+      )}
     </section>
   );
 };

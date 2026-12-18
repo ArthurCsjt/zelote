@@ -30,6 +30,7 @@ export interface Organization {
   slug: string;
   allowed_domains: string[];
   logo_url?: string | null;
+  brand_subtitle?: string | null;
   primary_color?: string | null;
   equipment_prefix: string;
   is_active: boolean;
@@ -48,15 +49,20 @@ export interface Organization {
   settings?: Partial<OrganizationSettings>;
 }
 
-const DEFAULT_ORG: Organization & { settings: OrganizationSettings } = {
-  id: 'default-saojudas',
-  name: 'Colégio São Judas',
-  slug: 'saojudas',
-  allowed_domains: ['colegiosaojudas.com.br', 'sj.pro.br'],
+/**
+ * Estado neutro quando a organização ainda não foi carregada ou a consulta
+ * falhou. Não usar dados fictícios de uma escola específica.
+ */
+const EMPTY_ORG: Organization & { settings: OrganizationSettings } = {
+  id: '',
+  name: '',
+  slug: '',
+  allowed_domains: [],
   logo_url: null,
-  primary_color: '#2f6bf0',
-  equipment_prefix: 'CHR',
-  is_active: true,
+  brand_subtitle: null,
+  primary_color: null,
+  equipment_prefix: '',
+  is_active: false,
   settings: DEFAULT_ORG_SETTINGS,
 };
 
@@ -71,12 +77,12 @@ const OrganizationContext = createContext<OrganizationContextType | undefined>(u
 
 export const OrganizationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
-  const [organization, setOrganization] = useState<Organization>(DEFAULT_ORG);
+  const [organization, setOrganization] = useState<Organization>(EMPTY_ORG);
   const [loading, setLoading] = useState<boolean>(false);
 
   const fetchOrganization = useCallback(async () => {
     if (!user?.id) {
-      setOrganization(DEFAULT_ORG);
+      setOrganization(EMPTY_ORG);
       return;
     }
 
@@ -84,7 +90,7 @@ export const OrganizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     try {
       const { data: orgId, error: rpcError } = await (supabase.rpc as any)('get_my_organization_id');
       if (rpcError || !orgId) {
-        setOrganization(DEFAULT_ORG);
+        setOrganization(EMPTY_ORG);
         return;
       }
 
@@ -102,11 +108,11 @@ export const OrganizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           },
         });
       } else {
-        setOrganization(DEFAULT_ORG);
+        setOrganization(EMPTY_ORG);
       }
     } catch (err) {
-      logger.warn('Fallback para organização padrão (migration pendente ou offline):', err);
-      setOrganization(DEFAULT_ORG);
+      logger.warn('Não foi possível carregar a organização do usuário:', err);
+      setOrganization(EMPTY_ORG);
     } finally {
       setLoading(false);
     }
@@ -128,13 +134,8 @@ export const OrganizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       if (!error && Array.isArray(data) && data.length > 0) {
         return data[0] as Partial<Organization>;
       }
-    } catch {
-      // Fallback silencioso para domínios padrão se RPC ainda não existir
-    }
-
-    const domain = trimmed.split('@')[1];
-    if (DEFAULT_ORG.allowed_domains.includes(domain)) {
-      return DEFAULT_ORG;
+    } catch (err) {
+      logger.warn('Não foi possível resolver a organização pelo domínio do e-mail:', err);
     }
 
     return null;

@@ -1,27 +1,131 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { cn } from '@/lib/utils';
 import { useCanvasViewport } from '@/hooks/useCanvasViewport';
-import type { BuildingRoom, FloorTab } from '@/types/zelote-home';
+import { useProfileRole } from '@/hooks/use-profile-role';
+import type {
+  BuildingRoom,
+  FloorShape,
+  FloorShapeKind,
+  FloorTab,
+  RoomGeometry,
+} from '@/types/zelote-home';
 import { StitchZoomToolbar } from './StitchZoomToolbar';
+import { StructureEditorModal } from './StructureEditorModal';
+import {
+  fetchBuildingData,
+  saveBuildingPlan,
+  saveRoomsStructure,
+} from '@/services/roomService';
+import { toast } from 'sonner';
 
-interface BuildingMapSectionProps {
-  rooms: BuildingRoom[];
-}
+type RoomStatusFilter = 'all' | 'free' | 'use' | 'maint' | 'empty';
+
+type PlanDragState =
+  | { kind: 'space'; floorKey: Exclude<FloorTab, 'all'>; sx: number; sy: number; ow: number; oh: number }
+  | { kind: 'room-pos'; roomId: string; sx: number; sy: number; ox: number; oy: number }
+  | { kind: 'room-size'; roomId: string; sx: number; sy: number; ow: number; oh: number }
+  | { kind: 'shape-pos'; shapeId: string; sx: number; sy: number; ox: number; oy: number }
+  | { kind: 'shape-size'; shapeId: string; sx: number; sy: number; ow: number; oh: number }
+  | null;
+
+const snap10 = (v: number) => Math.round(v / 10) * 10;
 
 const FLOOR_TABS: { id: FloorTab; label: string }[] = [
   { id: 'all', label: 'Todos' },
+  { id: '2Andar', label: '2º' },
+  { id: '1Andar', label: '1º' },
   { id: 'Terreo', label: 'Térreo' },
-  { id: '1Andar', label: '1º Andar' },
-  { id: '2Andar', label: '2º Andar' },
   { id: 'Subsolo', label: 'Subsolo' },
 ];
 
-export const BuildingMapSection: React.FC<BuildingMapSectionProps> = ({ rooms }) => {
+const FLOOR_LABELS: Record<Exclude<FloorTab, 'all'>, string> = {
+  '2Andar': '2º Andar',
+  '1Andar': '1º Andar',
+  Terreo: 'Térreo',
+  Subsolo: 'Subsolo',
+};
+
+export const BuildingMapSection: React.FC = () => {
+  const { isAdmin } = useProfileRole();
   const [floor, setFloor] = useState<FloorTab>('all');
+  const [statusFilter, setStatusFilter] = useState<RoomStatusFilter>('all');
   const [search, setSearch] = useState('');
+  const [planEdit, setPlanEdit] = useState(false);
+  const [structOpen, setStructOpen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [localRooms, setLocalRooms] = useState<BuildingRoom[]>([]);
+  const [targetFloor, setTargetFloor] = useState<Exclude<FloorTab, 'all'>>('2Andar');
+  const [loadingBuilding, setLoadingBuilding] = useState(true);
+  const [buildingError, setBuildingError] = useState<string | null>(null);
+  const [savingPlan, setSavingPlan] = useState(false);
+
+  const [shapes, setShapes] = useState<FloorShape[]>([]);
+  const [roomGeo, setRoomGeo] = useState<Record<string, RoomGeometry>>({});
+  const [spaceGeo, setSpaceGeo] = useState<Record<string, { w: number; h: number }>>({});
+
+  const loadBuilding = useCallback(async () => {
+    setLoadingBuilding(true);
+    setBuildingError(null);
+    try {
+      const data = await fetchBuildingData();
+      const validIds = new Set(data.rooms.map((r) => r.id));
+      const prunedGeo: Record<string, RoomGeometry> = {};
+      Object.entries(data.plan.roomGeo).forEach(([roomId, geo]) => {
+        if (validIds.has(roomId)) prunedGeo[roomId] = geo;
+      });
+      setLocalRooms(data.rooms);
+      setShapes(data.plan.shapes);
+      setRoomGeo(prunedGeo);
+      setSpaceGeo(data.plan.spaceGeo as Record<string, { w: number; h: number }>);
+    } catch (err: any) {
+      const message =
+        err?.message || 'Não foi possível carregar as salas e a planta do banco de dados.';
+      setBuildingError(message);
+      setLocalRooms([]);
+      toast.error('Falha ao carregar as salas fixas', { description: message });
+    } finally {
+      setLoadingBuilding(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadBuilding();
+  }, [loadBuilding]);
+
+  const persistPlan = useCallback(async (): Promise<boolean> => {
+    if (savingPlan) return false;
+    setSavingPlan(true);
+    try {
+      await saveBuildingPlan({
+        shapes,
+        roomGeo,
+        spaceGeo,
+      });
+      return true;
+    } catch (err: any) {
+      toast.error('Não foi possível salvar a planta no banco de dados.', {
+        description: err?.message,
+      });
+      return false;
+    } finally {
+      setSavingPlan(false);
+    }
+  }, [shapes, roomGeo, spaceGeo, savingPlan]);
+
+  // Modais de forma
+  const [addShapeFloor, setAddShapeFloor] = useState<Exclude<FloorTab, 'all'> | null>(null);
+  const [newShapeLabel, setNewShapeLabel] = useState('Mesa / Bancada');
+  const [newShapeKind, setNewShapeKind] = useState<FloorShapeKind>('rect');
+  const [renameShape, setRenameShape] = useState<{ id: string; label: string } | null>(null);
+
+  const planDragRef = useRef<PlanDragState>(null);
 
   const {
+    viewportRef,
     zoom,
+    minZoom,
+    maxZoom,
+    setZoom,
     pan,
     tool,
     setTool,
@@ -32,140 +136,970 @@ export const BuildingMapSection: React.FC<BuildingMapSectionProps> = ({ rooms })
     canvasHandlers,
   } = useCanvasViewport();
 
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      const pd = planDragRef.current;
+      if (!pd) return;
+      const dx = (e.clientX - pd.sx) / zoom;
+      const dy = (e.clientY - pd.sy) / zoom;
+
+      if (pd.kind === 'space') {
+        setSpaceGeo((prev) => ({
+          ...prev,
+          [pd.floorKey]: {
+            w: Math.min(960, Math.max(260, snap10(pd.ow + dx))),
+            h: Math.min(720, Math.max(180, snap10(pd.oh + dy))),
+          },
+        }));
+      } else if (pd.kind === 'room-pos') {
+        setRoomGeo((prev) => ({
+          ...prev,
+          [pd.roomId]: {
+            ...(prev[pd.roomId] || { w: 164, h: 104 }),
+            x: Math.max(0, snap10(pd.ox + dx)),
+            y: Math.max(0, snap10(pd.oy + dy)),
+          },
+        }));
+      } else if (pd.kind === 'room-size') {
+        setRoomGeo((prev) => ({
+          ...prev,
+          [pd.roomId]: {
+            ...(prev[pd.roomId] || { x: 10, y: 10 }),
+            w: Math.min(360, Math.max(140, snap10(pd.ow + dx))),
+            h: Math.min(280, Math.max(96, snap10(pd.oh + dy))),
+          },
+        }));
+      } else if (pd.kind === 'shape-pos') {
+        setShapes((prev) =>
+          prev.map((sh) =>
+            sh.id === pd.shapeId
+              ? { ...sh, x: Math.max(0, snap10(pd.ox + dx)), y: Math.max(0, snap10(pd.oy + dy)) }
+              : sh
+          )
+        );
+      } else if (pd.kind === 'shape-size') {
+        setShapes((prev) =>
+          prev.map((sh) =>
+            sh.id === pd.shapeId
+              ? {
+                  ...sh,
+                  w: Math.min(600, Math.max(80, snap10(pd.ow + dx))),
+                  h: Math.min(400, Math.max(40, snap10(pd.oh + dy))),
+                }
+              : sh
+          )
+        );
+      }
+    };
+
+    const onUp = () => {
+      planDragRef.current = null;
+    };
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [zoom]);
+
+  const summary = useMemo(() => {
+    let inRoom = 0;
+    let outRoom = 0;
+    let maint = 0;
+    let emptyRooms = 0;
+    localRooms.forEach((r) => {
+      if (r.equipments.length === 0) emptyRooms += 1;
+      r.equipments.forEach((eq) => {
+        if (eq.status === 'free') inRoom += 1;
+        else if (eq.status === 'maint') maint += 1;
+        else outRoom += 1;
+      });
+    });
+    return { inRoom, outRoom, maint, emptyRooms };
+  }, [localRooms]);
+
   const filteredRooms = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return rooms.filter((room) => {
+    return localRooms.filter((room) => {
       if (floor !== 'all' && room.floor !== floor) return false;
+      if (statusFilter === 'free' && !room.equipments.some((e) => e.status === 'free')) return false;
+      if (statusFilter === 'use' && !room.equipments.some((e) => e.status === 'use' || e.status === 'warn' || e.status === 'crit')) return false;
+      if (statusFilter === 'maint' && !room.equipments.some((e) => e.status === 'maint')) return false;
+      if (statusFilter === 'empty' && room.equipments.length > 0) return false;
       if (!q) return true;
       return (
         room.name.toLowerCase().includes(q) ||
         room.equipments.some((eq) => eq.chromebookId.toLowerCase().includes(q))
       );
     });
-  }, [rooms, floor, search]);
+  }, [localRooms, floor, statusFilter, search]);
+
+  const groupedByFloor = useMemo(() => {
+    const map = new Map<Exclude<FloorTab, 'all'>, BuildingRoom[]>();
+    filteredRooms.forEach((room) => {
+      const list = map.get(room.floor) || [];
+      list.push(room);
+      map.set(room.floor, list);
+    });
+    return Array.from(map.entries());
+  }, [filteredRooms]);
+
+  const handleAddShape = (
+    label: string,
+    kind: FloorShapeKind,
+    w = 160,
+    h = 72,
+    floorOverride?: Exclude<FloorTab, 'all'>
+  ) => {
+    const fKey = floorOverride || targetFloor;
+    setShapes((prev) => [
+      ...prev,
+      {
+        id: `sh-${Date.now()}`,
+        floor: fKey,
+        label,
+        kind,
+        x: 20 + (prev.length % 4) * 20,
+        y: 20 + (prev.length % 4) * 20,
+        w,
+        h,
+      },
+    ]);
+    toast.success(`"${label}" adicionado em ${FLOOR_LABELS[fKey]}.`);
+  };
+
+  const handleCycleShapeKind = (shapeId: string) => {
+    const order: FloorShapeKind[] = ['rect', 'zone', 'accent'];
+    setShapes((prev) =>
+      prev.map((sh) =>
+        sh.id === shapeId
+          ? { ...sh, kind: order[(order.indexOf(sh.kind) + 1) % order.length] }
+          : sh
+      )
+    );
+  };
+
+  const handleDuplicateShape = (shapeId: string) => {
+    setShapes((prev) => {
+      const sh = prev.find((x) => x.id === shapeId);
+      if (!sh) return prev;
+      return [...prev, { ...sh, id: `sh-${Date.now()}`, x: sh.x + 20, y: sh.y + 20 }];
+    });
+  };
+
+  const handleOrganizeRooms = () => {
+    const next: Record<string, RoomGeometry> = { ...roomGeo };
+    const floorRooms = localRooms.filter((r) => r.floor === targetFloor);
+    const spW = spaceGeo[targetFloor]?.w || 580;
+    const cols = Math.max(1, Math.floor((spW - 20) / 180));
+    floorRooms.forEach((r, idx) => {
+      next[r.id] = {
+        x: 10 + (idx % cols) * 180,
+        y: 10 + Math.floor(idx / cols) * 124,
+        w: 164,
+        h: 112,
+      };
+    });
+    setRoomGeo(next);
+    toast.success(`Salas de ${FLOOR_LABELS[targetFloor]} alinhadas em grade.`);
+  };
 
   return (
     <section
       id="building-map"
-      className="rounded-xl border border-[#C2C6D0] dark:border-[#3A3A42] bg-white dark:bg-[#1A1C1F] shadow-sm overflow-hidden"
+      aria-labelledby="map-title"
+      className={cn(
+        'bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-2xl shadow-sm overflow-hidden flex flex-col',
+        fullscreen && 'fixed inset-4 z-50 shadow-2xl'
+      )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-[#E2E2E6] dark:border-[#282A2D]">
-        <div>
-          <h2 className="font-headline text-[18px] font-bold text-[#1A1C1F] dark:text-[#E2E2E6]">
-            Chromebooks fixos nas salas
-          </h2>
-          <p className="text-xs text-[#42474F] dark:text-[#9AA7BF]">
-            {rooms.length} espaços monitorados no prédio
-          </p>
+      {/* Header */}
+      <div className="px-4 sm:px-5 py-3 border-b border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2.5">
+        {/* Linha 1: título + indicadores à esquerda, ações de edição discretas à direita */}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
+            <h2
+              id="map-title"
+              className="font-headline text-[17px] sm:text-[18px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface whitespace-nowrap"
+            >
+              Chromebooks fixos nas salas
+            </h2>
+
+            <div
+              id="map-summary"
+              role="group"
+              aria-label="Filtrar salas por situação"
+              className="flex flex-wrap items-center gap-0.5"
+            >
+              {(
+                [
+                  {
+                    key: 'free' as const,
+                    count: summary.inRoom,
+                    label: 'na sala',
+                    dot: 'bg-success',
+                    active: 'bg-success-container text-on-success-container',
+                  },
+                  {
+                    key: 'use' as const,
+                    count: summary.outRoom,
+                    label: 'fora da sala',
+                    dot: 'bg-warning',
+                    active: 'bg-warning-container text-on-warning-container',
+                  },
+                  {
+                    key: 'maint' as const,
+                    count: summary.maint,
+                    label: 'manutenção',
+                    dot: 'bg-light-error dark:bg-dark-error',
+                    active: 'bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container',
+                  },
+                  {
+                    key: 'empty' as const,
+                    count: summary.emptyRooms,
+                    label: 'sem fixo',
+                    dot: 'bg-light-outline',
+                    active: 'bg-light-surface-container text-light-on-surface',
+                  },
+                ]
+              ).map((item) => {
+                const active = statusFilter === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setStatusFilter(active ? 'all' : item.key)}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 h-6 px-2 rounded-md font-label text-[11.5px] font-medium transition-colors',
+                      active
+                        ? item.active
+                        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                    )}
+                  >
+                    <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', item.dot)} aria-hidden="true" />
+                    <span className="tabular-nums font-semibold">{item.count}</span>
+                    <span className="font-normal opacity-80">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="inline-flex items-center rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container overflow-hidden shrink-0">
+            <button
+              id="btn-map-plan"
+              type="button"
+              aria-pressed={planEdit}
+              disabled={savingPlan}
+              onClick={() => {
+                if (!isAdmin) {
+                  toast.error('Apenas administradores podem editar a planta.');
+                  return;
+                }
+                const next = !planEdit;
+                if (!next) {
+                  void persistPlan().then((ok) => {
+                    if (ok) {
+                      setPlanEdit(false);
+                      toast.success('Planta salva no banco de dados.');
+                    }
+                  });
+                  return;
+                }
+                setPlanEdit(true);
+                toast.info('Planta virtual ativa: arraste salas e formas livremente ou redimensione pelas bordas.');
+              }}
+              className={cn(
+                'inline-flex items-center gap-1.5 h-8 px-2.5 font-label text-[12px] font-medium transition-colors disabled:opacity-50 border-r border-light-outline-variant/60 dark:border-dark-outline-variant/60',
+                planEdit
+                  ? 'bg-light-primary/10 text-light-primary dark:text-dark-primary'
+                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface'
+              )}
+            >
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">architecture</span>
+              {planEdit ? 'Editando planta' : 'Editar planta'}
+            </button>
+
+            <button
+              id="btn-map-menu"
+              type="button"
+              onClick={() => {
+                if (!isAdmin) {
+                  toast.error('Apenas administradores podem editar a estrutura de salas.');
+                  return;
+                }
+                setStructOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 font-label text-[12px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors"
+            >
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
+              Editar estrutura
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[16px] text-[#737780]">
+        {/* Linha 2: busca à esquerda, filtro de andar à direita */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="relative flex-1 min-w-0 sm:min-w-[180px] sm:max-w-[280px]">
+            <span
+              className="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            >
               search
             </span>
             <input
+              id="map-search"
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar sala ou ID..."
-              className="h-8 rounded-lg border border-[#C2C6D0] dark:border-[#3A3A42] bg-[#F3F3F8] dark:bg-[#282A2D] pl-8 pr-3 text-xs text-[#1A1C1F] dark:text-[#E2E2E6] focus:outline-none focus:ring-2 focus:ring-[#1B3ECF]"
+              placeholder="Filtrar sala ou CHR..."
+              aria-label="Filtrar sala ou Chromebook fixo"
+              className="w-full h-8 pl-8 pr-3 rounded-lg border border-transparent bg-light-surface-container/70 dark:bg-dark-surface-container/70 font-body text-[12px] text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/80 dark:placeholder:text-dark-on-surface-variant/70 focus:bg-light-surface-container-lowest dark:focus:bg-dark-surface focus:border-light-primary/60 focus:outline-none transition-colors"
             />
           </div>
 
-          <StitchZoomToolbar
-            zoom={zoom}
-            tool={tool}
-            onToolChange={setTool}
-            onZoomIn={zoomIn}
-            onZoomOut={zoomOut}
-            onReset={resetView}
-          />
+          <div
+            id="map-floor-tabs"
+            role="tablist"
+            aria-label="Filtrar por andar"
+            className="inline-flex w-full sm:w-auto items-center gap-0.5 p-0.5 rounded-lg bg-light-surface-container/70 dark:bg-dark-surface-container/70"
+          >
+            {FLOOR_TABS.map((tab) => {
+              const active = floor === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setFloor(tab.id)}
+                  className={cn(
+                    'h-7 flex-1 sm:flex-initial px-1.5 sm:px-2.5 rounded-md font-label text-[12px] transition-colors whitespace-nowrap',
+                    active
+                      ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-semibold shadow-xs'
+                      : 'text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80 hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      {/* Floor tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto px-5 py-2.5 border-b border-[#E2E2E6] dark:border-[#282A2D]">
-        {FLOOR_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setFloor(tab.id)}
-            className={cn(
-              'rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap transition-colors',
-              floor === tab.id
-                ? 'bg-[#1B3ECF] text-white'
-                : 'bg-[#F3F3F8] dark:bg-[#282A2D] text-[#42474F] dark:text-[#9AA7BF] hover:bg-[#E8E8EC]'
-            )}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      {/* Contextual Virtual Floor Plan Toolbar */}
+      {planEdit && (
+        <div
+          id="map-plan-bar"
+          className="px-5 py-2.5 bg-light-primary/5 dark:bg-dark-primary/10 border-b border-light-primary/25 flex flex-wrap items-center justify-between gap-2.5"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 font-label text-label-sm text-light-primary dark:text-dark-primary">
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">architecture</span>
+              Planta virtual:
+            </span>
+            <select
+              id="plan-target-space"
+              aria-label="Espaço alvo para inserir formas"
+              value={targetFloor}
+              onChange={(e) => setTargetFloor(e.target.value as Exclude<FloorTab, 'all'>)}
+              className="min-h-8 rounded-sm border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface px-2.5 font-label text-label-sm"
+            >
+              <option value="2Andar">2º Andar</option>
+              <option value="1Andar">1º Andar</option>
+              <option value="Terreo">Térreo</option>
+              <option value="Subsolo">Subsolo</option>
+            </select>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  ['Quadrado', 'rect', 140, 100, '+ Quadrado', false],
+                  ['Mesa', 'rect', 160, 68, '+ Mesa', false],
+                  ['Área comum', 'zone', 220, 90, '+ Área comum', true],
+                  ['Corredor', 'zone', 260, 50, '+ Corredor', false],
+                ] as const
+              ).map(([label, kind, w, h, btnText, highlight]) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => handleAddShape(label, kind, w, h)}
+                  className={cn(
+                    'inline-flex items-center gap-1 min-h-8 px-2.5 rounded-sm border bg-light-surface-container-lowest dark:bg-dark-surface hover:border-light-primary font-label text-label-sm',
+                    kind === 'zone'
+                      ? highlight
+                        ? 'border-dashed border-light-primary/60 text-light-primary dark:text-dark-primary'
+                        : 'border-dashed border-light-outline-variant'
+                      : 'border-light-outline-variant'
+                  )}
+                >
+                  {btnText}
+                </button>
+              ))}
+            </div>
+          </div>
 
-      {/* Dot-grid canvas */}
+          <div className="flex items-center gap-2">
+            <button
+              id="btn-plan-auto"
+              type="button"
+              onClick={handleOrganizeRooms}
+              className="inline-flex items-center gap-1 min-h-8 px-2.5 rounded-sm border border-light-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface hover:bg-light-surface-container font-label text-label-sm"
+            >
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">grid_view</span>
+              Organizar salas
+            </button>
+            <button
+              id="btn-plan-done"
+              type="button"
+              disabled={savingPlan}
+              onClick={() => {
+                void persistPlan().then((ok) => {
+                  if (!ok) return;
+                  setPlanEdit(false);
+                  toast.success('Planta salva no banco de dados.');
+                });
+              }}
+              className="inline-flex items-center gap-1 min-h-8 px-3 rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm disabled:opacity-50"
+            >
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">check</span>
+              {savingPlan ? 'Salvando...' : 'Concluir'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Spatial dot-grid canvas */}
       <div
+        ref={viewportRef}
+        id="map-viewport"
         {...canvasHandlers}
+        style={{ touchAction: tool === 'pan' ? 'none' : 'pan-y' }}
         className={cn(
-          'stitch-dot-canvas p-5 overflow-hidden',
+          'relative flex-1 stitch-dot-canvas overflow-hidden min-h-[320px] sm:min-h-[380px] select-none',
           tool === 'pan' ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
         )}
       >
+        <div className="pointer-events-none absolute top-3 left-3.5 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-surface-container-lowest/85 dark:bg-dark-surface-container-low/85 backdrop-blur-sm border border-light-outline-variant/70 dark:border-dark-outline-variant/70 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-[calc(100%-28px)]">
+          <span className="material-symbols-outlined text-[14px] shrink-0" aria-hidden="true">open_with</span>
+          <span className="sm:hidden">Pinça para zoom · Mover: use a barra</span>
+          <span className="hidden sm:inline">Arraste para mover · Ctrl + Scroll para zoom</span>
+        </div>
+
         <div
+          id="map-stage"
           style={{
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
             transformOrigin: 'top left',
           }}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 transition-transform duration-150 ease-out"
+          className="p-4 pt-10 pb-12 sm:p-6 sm:pt-12 sm:pb-16 transition-transform duration-150 ease-out origin-top-left"
         >
-          {filteredRooms.length === 0 ? (
-            <div className="col-span-full py-10 text-center text-sm text-[#737780] dark:text-[#9AA7BF]">
-              Nenhuma sala encontrada para este filtro.
-            </div>
-          ) : (
-            filteredRooms.map((room) => (
-              <div
-                key={room.id}
-                data-space-box="true"
-                className="room-chip rounded-xl border border-[#C2C6D0] dark:border-[#3A3A42] bg-white/90 dark:bg-[#1E2023]/90 p-3.5 shadow-sm"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-bold text-sm text-[#1A1C1F] dark:text-[#E2E2E6]">
-                    {room.name}
-                  </span>
-                  <span className="text-[11px] font-semibold text-[#737780] dark:text-[#9AA7BF]">
-                    {room.equipments.length} equip.
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {room.equipments.map((eq) => (
-                    <span
-                      key={eq.id}
-                      data-room-cb="true"
-                      className={cn(
-                        'rounded border px-2 py-0.5 font-mono text-[11px] font-semibold',
-                        eq.status === 'free' &&
-                          'border-[#146C3B]/40 bg-[#D8F3E2] text-[#0B4625]',
-                        eq.status === 'use' &&
-                          'border-[#1B3ECF]/40 bg-[#1B3ECF]/10 text-[#1B3ECF]',
-                        eq.status === 'warn' &&
-                          'border-[#EE9A0C] bg-[#FEF0D6] text-[#5C3500]',
-                        eq.status === 'crit' &&
-                          'border-[#BA1A1A] bg-[#FFDAD6] text-[#93000A]',
-                        eq.status === 'maint' &&
-                          'border-[#93A1B8] bg-[#EEEDF2] text-[#42474F]'
-                      )}
-                      title={eq.borrowerName ? `Em uso por ${eq.borrowerName}` : 'Disponível na sala'}
-                    >
-                      {eq.chromebookId}
-                    </span>
-                  ))}
-                </div>
+          <div id="building-floors" className="flex flex-wrap gap-x-8 gap-y-5 items-start">
+            {loadingBuilding ? (
+              <div className="w-full py-12 text-center font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Carregando salas e planta...
               </div>
-            ))
-          )}
+            ) : buildingError ? (
+              <div
+                role="alert"
+                className="w-full py-10 px-4 text-center rounded-lg border border-dashed border-light-error/50 flex flex-col items-center gap-2"
+              >
+                <span className="material-symbols-outlined text-[24px] text-light-error" aria-hidden="true">
+                  error
+                </span>
+                <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Não foi possível carregar as salas fixas.
+                </span>
+                <span className="font-body text-[12px] text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80">
+                  {buildingError}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void loadBuilding()}
+                  className="h-7 px-3 rounded-full border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm hover:border-light-primary"
+                >
+                  Tentar novamente
+                </button>
+              </div>
+            ) : groupedByFloor.length === 0 ? (
+              <div className="w-full py-12 text-center font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {localRooms.length === 0
+                  ? 'Nenhuma sala cadastrada no banco de dados. Use "Editar estrutura" para cadastrar as salas.'
+                  : 'Nenhuma sala encontrada para este filtro.'}
+              </div>
+            ) : (
+              groupedByFloor.map(([floorKey, floorRooms]) => {
+                const floorShapes = shapes.filter((sh) => sh.floor === floorKey);
+                const cols = Math.min(3, Math.max(1, floorRooms.length));
+                const defaultW = Math.max(380, cols * 185 + 24);
+                const defaultH = Math.max(240, Math.ceil(floorRooms.length / 3) * 130 + 60);
+                const spW = spaceGeo[floorKey]?.w || defaultW;
+                const spH = spaceGeo[floorKey]?.h || defaultH;
+
+                return (
+                  <div key={floorKey} className="space-y-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary" />
+                      <span className="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface">
+                        {FLOOR_LABELS[floorKey]}
+                      </span>
+                    </div>
+
+                    <div
+                      data-space-box={floorKey}
+                      style={{ width: `${spW}px`, minHeight: `${spH}px` }}
+                      className={cn(
+                        'relative flex flex-col bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-low/95 border rounded-md shadow-xs p-3.5 transition-shadow',
+                        planEdit
+                          ? 'border-light-primary/60 ring-1 ring-light-primary/15'
+                          : 'border-light-outline-variant dark:border-dark-outline-variant'
+                      )}
+                    >
+                      {/* Cabeçalho da caixa do espaço */}
+                      <div className="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface truncate">
+                            Ala {FLOOR_LABELS[floorKey]}
+                          </span>
+                          {planEdit && (
+                            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-xs bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                              {spW}×{spH}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {planEdit && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setNewShapeLabel('Mesa / Bancada');
+                                setNewShapeKind('rect');
+                                setAddShapeFloor(floorKey);
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-light-primary/10 text-light-primary dark:text-dark-primary font-label text-[11px] hover:bg-light-primary/20"
+                            >
+                              <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+                                crop_square
+                              </span>
+                              + Forma
+                            </button>
+                          )}
+                          <span className="font-mono text-mono-xs text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                            {floorRooms.length} salas
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Área interna com grade 20x20 */}
+                      <div
+                        className={cn(
+                          'relative flex-1 min-h-[150px]',
+                          planEdit &&
+                            'bg-[linear-gradient(to_right,rgba(148,163,184,0.14)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.14)_1px,transparent_1px)] bg-[size:20px_20px] rounded-sm'
+                        )}
+                      >
+                        {/* Formas da planta */}
+                        {floorShapes.map((sh) => {
+                          const shCls =
+                            sh.kind === 'zone'
+                              ? 'border-dashed border-light-primary/45 bg-light-primary/5 text-light-primary dark:text-dark-primary'
+                              : sh.kind === 'accent'
+                                ? 'border-light-primary/50 bg-light-primary/10 text-light-primary dark:text-dark-primary'
+                                : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container/75 dark:bg-dark-surface-container-high/75 text-light-on-surface-variant dark:text-dark-on-surface-variant';
+                          return (
+                            <div
+                              key={sh.id}
+                              data-no-pan="true"
+                              onMouseDown={(e) => {
+                                if (!planEdit) return;
+                                if ((e.target as HTMLElement).closest('button')) return;
+                                e.preventDefault();
+                                e.stopPropagation();
+                                planDragRef.current = {
+                                  kind: 'shape-pos',
+                                  shapeId: sh.id,
+                                  sx: e.clientX,
+                                  sy: e.clientY,
+                                  ox: sh.x,
+                                  oy: sh.y,
+                                };
+                              }}
+                              style={{ left: sh.x, top: sh.y, width: sh.w, height: sh.h }}
+                              className={cn(
+                                'absolute rounded-sm border p-2 flex flex-col justify-between select-none',
+                                shCls,
+                                planEdit
+                                  ? 'cursor-move hover:border-light-primary ring-1 ring-light-primary/15 z-20'
+                                  : 'z-0 pointer-events-none'
+                              )}
+                            >
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="font-label text-[11px] truncate">{sh.label}</span>
+                                {planEdit && (
+                                  <div className="flex items-center gap-0.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      title="Alterar estilo"
+                                      onClick={() => handleCycleShapeKind(sh.id)}
+                                      className="w-5 h-5 grid place-items-center rounded-xs hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest text-light-on-surface-variant"
+                                    >
+                                      <span className="material-symbols-outlined text-[12px]" aria-hidden="true">palette</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      title="Duplicar forma"
+                                      onClick={() => handleDuplicateShape(sh.id)}
+                                      className="w-5 h-5 grid place-items-center rounded-xs hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest text-light-on-surface-variant"
+                                    >
+                                      <span className="material-symbols-outlined text-[12px]" aria-hidden="true">content_copy</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      title="Renomear forma"
+                                      onClick={() => setRenameShape({ id: sh.id, label: sh.label })}
+                                      className="w-5 h-5 grid place-items-center rounded-xs hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest text-light-on-surface-variant"
+                                    >
+                                      <span className="material-symbols-outlined text-[12px]" aria-hidden="true">edit</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      title="Remover forma"
+                                      onClick={() => setShapes((prev) => prev.filter((s) => s.id !== sh.id))}
+                                      className="w-5 h-5 grid place-items-center rounded-xs hover:bg-light-error-container text-light-error"
+                                    >
+                                      <span className="material-symbols-outlined text-[12px]" aria-hidden="true">close</span>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                              {planEdit && (
+                                <>
+                                  <span className="font-mono text-[10px] opacity-70 tabular-nums">
+                                    {sh.w}×{sh.h}
+                                  </span>
+                                  <span
+                                    title="Redimensionar forma"
+                                    onMouseDown={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      planDragRef.current = {
+                                        kind: 'shape-size',
+                                        shapeId: sh.id,
+                                        sx: e.clientX,
+                                        sy: e.clientY,
+                                        ow: sh.w,
+                                        oh: sh.h,
+                                      };
+                                    }}
+                                    className="absolute right-0.5 bottom-0.5 w-4 h-4 grid place-items-center cursor-nwse-resize text-light-primary/80 hover:text-light-primary"
+                                  >
+                                    <span className="material-symbols-outlined text-[13px]" aria-hidden="true">south_east</span>
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          );
+                        })}
+
+                        {/* Salas */}
+                        {floorRooms.map((room, rIdx) => {
+                          const geo = roomGeo[room.id] || {
+                            x: 10 + (rIdx % 3) * 180,
+                            y: 10 + Math.floor(rIdx / 3) * 124,
+                            w: 164,
+                            h: 112,
+                          };
+                          return (
+                            <div
+                              key={room.id}
+                              data-no-pan="true"
+                              onMouseDown={(e) => {
+                                if (!planEdit) return;
+                                if ((e.target as HTMLElement).closest('[data-resize-room]')) return;
+                                e.preventDefault();
+                                e.stopPropagation();
+                                planDragRef.current = {
+                                  kind: 'room-pos',
+                                  roomId: room.id,
+                                  sx: e.clientX,
+                                  sy: e.clientY,
+                                  ox: geo.x,
+                                  oy: geo.y,
+                                };
+                              }}
+                              style={{ left: geo.x, top: geo.y, width: geo.w, minHeight: geo.h }}
+                              className={cn(
+                                'room-chip absolute z-10 flex flex-col justify-between rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/95 dark:bg-dark-surface-container-high/95 p-2.5 shadow-2xs transition-colors',
+                                planEdit ? 'cursor-move ring-1 ring-light-primary/15' : 'cursor-pointer hover:border-light-primary'
+                              )}
+                            >
+                              <div className="flex items-center justify-between gap-1.5 pb-1.5 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  {planEdit ? (
+                                    <span className="material-symbols-outlined text-[14px] text-light-primary/70 shrink-0" aria-hidden="true">
+                                      drag_indicator
+                                    </span>
+                                  ) : (
+                                    <span className="w-2 h-2 rounded-full bg-success shrink-0" />
+                                  )}
+                                  <span className="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface truncate">
+                                    {room.name}
+                                  </span>
+                                </div>
+                                <span className="font-mono text-mono-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                                  {room.equipments.length}
+                                </span>
+                              </div>
+
+                              <div className="flex flex-wrap gap-1.5 py-2 flex-1 content-start">
+                                {room.equipments.length === 0 ? (
+                                  <span className="font-body text-[11px] text-light-on-surface-variant/80 italic">
+                                    Sem Chromebook
+                                  </span>
+                                ) : (
+                                  room.equipments.map((eq) => (
+                                    <span
+                                      key={eq.id}
+                                      data-room-cb="true"
+                                      className={cn(
+                                        'inline-flex items-center gap-1 px-2 py-1 rounded-xs border font-mono text-mono-xs',
+                                        eq.status === 'free' &&
+                                          'border-success/50 bg-light-surface-container-lowest dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface',
+                                        eq.status === 'use' &&
+                                          'room-cb-loan border-light-primary/60 text-light-primary dark:text-dark-primary bg-light-primary/10',
+                                        eq.status === 'warn' &&
+                                          'room-cb-warn border-warning text-on-warning-container bg-warning-container/70',
+                                        eq.status === 'crit' &&
+                                          'room-cb-crit border-light-error text-light-on-error-container bg-light-error-container/60',
+                                        eq.status === 'maint' &&
+                                          'room-cb-crit border-light-error bg-light-error-container/60 text-light-on-error-container'
+                                      )}
+                                    >
+                                      <span className="w-1.5 h-1.5 rounded-full bg-success" />
+                                      {eq.chromebookId}
+                                    </span>
+                                  ))
+                                )}
+                              </div>
+
+                              {planEdit && (
+                                <span
+                                  data-resize-room={room.id}
+                                  title="Redimensionar sala"
+                                  onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    planDragRef.current = {
+                                      kind: 'room-size',
+                                      roomId: room.id,
+                                      sx: e.clientX,
+                                      sy: e.clientY,
+                                      ow: geo.w,
+                                      oh: geo.h,
+                                    };
+                                  }}
+                                  className="absolute right-0.5 bottom-0.5 w-4 h-4 grid place-items-center cursor-nwse-resize text-light-primary/80 hover:text-light-primary"
+                                >
+                                  <span className="material-symbols-outlined text-[13px]" aria-hidden="true">south_east</span>
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Alça de redimensionamento do espaço */}
+                      {planEdit && (
+                        <span
+                          data-resize-space={floorKey}
+                          title="Redimensionar espaço"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            planDragRef.current = {
+                              kind: 'space',
+                              floorKey,
+                              sx: e.clientX,
+                              sy: e.clientY,
+                              ow: spW,
+                              oh: spH,
+                            };
+                          }}
+                          className="absolute right-1 bottom-1 w-5 h-5 grid place-items-center cursor-nwse-resize rounded-xs bg-light-surface-container-lowest/90 border border-light-outline-variant text-light-primary shadow-2xs z-30"
+                        >
+                          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">south_east</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+
+        <div className="absolute bottom-3.5 right-3.5 z-20">
+          <StitchZoomToolbar
+            zoom={zoom}
+            tool={tool}
+            fullscreen={fullscreen}
+            onToolChange={setTool}
+            onZoomIn={zoomIn}
+            onZoomOut={zoomOut}
+            onReset={resetView}
+            onSetZoom={setZoom}
+            onToggleFullscreen={() => setFullscreen((v) => !v)}
+            minZoom={minZoom}
+            maxZoom={maxZoom}
+            presets={[
+              { v: 0.7, label: '70%' },
+              { v: 0.85, label: '85%' },
+              { v: 1, label: '100% (Padrão)' },
+              { v: 1.25, label: '125%' },
+              { v: 1.5, label: '150%' },
+            ]}
+          />
         </div>
       </div>
+
+      <StructureEditorModal
+        open={structOpen}
+        rooms={localRooms}
+        onClose={() => setStructOpen(false)}
+        onSave={async (updated) => {
+          await saveRoomsStructure(updated);
+          await loadBuilding();
+          toast.success('Estrutura do prédio salva no banco de dados!');
+        }}
+      />
+
+      {/* Modal: Adicionar Forma */}
+      {addShapeFloor && (
+        <div
+          onClick={() => setAddShapeFloor(null)}
+          className="fixed inset-0 z-50 bg-light-on-surface/50 dark:bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+            className="modal-animate-in w-full max-w-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-xl overflow-hidden shadow-2xl"
+          >
+            <header className="px-6 py-4 border-b border-light-outline-variant/80 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-light-primary/10 text-light-primary grid place-items-center">
+                  <span className="material-symbols-outlined text-[20px]">door_front</span>
+                </div>
+                <div>
+                  <h3 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                    Adicionar forma · Ala {FLOOR_LABELS[addShapeFloor]}
+                  </h3>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">
+                    Crie um bloco visual na planta deste espaço.
+                  </p>
+                </div>
+              </div>
+              <button type="button" onClick={() => setAddShapeFloor(null)} className="w-8 h-8 grid place-items-center rounded-full hover:bg-light-surface-container">
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
+            </header>
+            <div className="px-6 py-5 space-y-3">
+              <div>
+                <label className="block font-label text-label-sm text-light-on-surface-variant mb-1">Nome / Rótulo</label>
+                <input
+                  type="text"
+                  value={newShapeLabel}
+                  onChange={(e) => setNewShapeLabel(e.target.value)}
+                  className="w-full min-h-10 rounded-lg border border-light-outline-variant bg-light-surface dark:bg-dark-surface px-3 font-body text-body-md"
+                />
+              </div>
+              <div>
+                <label className="block font-label text-label-sm text-light-on-surface-variant mb-1">Tipo de forma</label>
+                <select
+                  value={newShapeKind}
+                  onChange={(e) => setNewShapeKind(e.target.value as FloorShapeKind)}
+                  className="w-full min-h-10 rounded-lg border border-light-outline-variant bg-light-surface dark:bg-dark-surface px-3 font-body text-body-md"
+                >
+                  <option value="rect">Quadrado / Mobiliário (borda sólida)</option>
+                  <option value="zone">Zona / Área comum (borda tracejada)</option>
+                </select>
+              </div>
+            </div>
+            <footer className="px-6 py-3.5 border-t border-light-outline-variant/80 flex justify-end gap-2">
+              <button type="button" onClick={() => setAddShapeFloor(null)} className="h-9 px-4 rounded-full border border-light-outline-variant font-label text-label-lg">
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleAddShape(newShapeLabel.trim() || 'Forma', newShapeKind, 160, 72, addShapeFloor);
+                  setAddShapeFloor(null);
+                }}
+                className="h-9 px-5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg"
+              >
+                Adicionar forma
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Renomear Forma */}
+      {renameShape && (
+        <div
+          onClick={() => setRenameShape(null)}
+          className="fixed inset-0 z-50 bg-light-on-surface/50 dark:bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+            className="modal-animate-in w-full max-w-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-xl overflow-hidden shadow-2xl"
+          >
+            <header className="px-6 py-4 border-b border-light-outline-variant/80 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-light-primary/10 text-light-primary grid place-items-center">
+                  <span className="material-symbols-outlined text-[20px]">door_front</span>
+                </div>
+                <h3 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                  Renomear forma
+                </h3>
+              </div>
+              <button type="button" onClick={() => setRenameShape(null)} className="w-8 h-8 grid place-items-center rounded-full hover:bg-light-surface-container">
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
+            </header>
+            <div className="px-6 py-5">
+              <input
+                type="text"
+                value={renameShape.label}
+                onChange={(e) => setRenameShape({ ...renameShape, label: e.target.value })}
+                className="w-full min-h-10 rounded-lg border border-light-outline-variant bg-light-surface dark:bg-dark-surface px-3 font-body text-body-md"
+              />
+            </div>
+            <footer className="px-6 py-3.5 border-t border-light-outline-variant/80 flex justify-end gap-2">
+              <button type="button" onClick={() => setRenameShape(null)} className="h-9 px-4 rounded-full border border-light-outline-variant font-label text-label-lg">
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const v = renameShape.label.trim();
+                  if (!v) return;
+                  setShapes((prev) => prev.map((s) => (s.id === renameShape.id ? { ...s, label: v } : s)));
+                  setRenameShape(null);
+                }}
+                className="h-9 px-5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg"
+              >
+                Salvar
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
     </section>
   );
 };
