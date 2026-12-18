@@ -16,28 +16,89 @@ import { toast } from 'sonner';
 import '@/styles/zelote-home.css';
 import '@/styles/liquid-glass-nav.css';
 
-const HOME_DOCK_ITEMS: { target: HomeModuleTarget; label: string; icon: string }[] = [
-  { target: 'loan', label: 'Retirar', icon: 'qr_code_scanner' },
-  { target: 'return', label: 'Devolver', icon: 'assignment_return' },
-  { target: 'scheduling', label: 'Agenda', icon: 'calendar_month' },
-  { target: 'inventory', label: 'Estoque', icon: 'laptop_chromebook' },
-  { target: 'dashboard', label: 'Painel', icon: 'analytics' },
+const HOME_DOCK_ITEMS: { target: HomeModuleTarget; label: string }[] = [
+  { target: 'loan', label: 'Retirar' },
+  { target: 'return', label: 'Devolver' },
+  { target: 'scheduling', label: 'Agenda' },
+  { target: 'inventory', label: 'Estoque' },
+  { target: 'dashboard', label: 'Painel' },
 ];
 
-const DockGlyph: React.FC<{ name: string }> = React.memo(({ name }) => (
-  <span
-    className="material-symbols-outlined leading-none"
-    style={{
-      fontSize: '21px',
-      lineHeight: 1,
-      fontVariationSettings: "'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24",
-    }}
-    aria-hidden="true"
-  >
-    {name}
-  </span>
-));
-DockGlyph.displayName = 'DockGlyph';
+/* Ícones vetoriais autorais do dock mobile (traço uniforme e cantos suaves) */
+const DockIcon: React.FC<{ target: HomeModuleTarget }> = React.memo(({ target }) => {
+  const common = {
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    'aria-hidden': true,
+    className: 'h-[22px] w-[22px]',
+  } as const;
+
+  switch (target) {
+    case 'loan':
+      return (
+        <svg {...common}>
+          <path
+            d="M4 8.2V6.6A2.6 2.6 0 0 1 6.6 4h1.6M15.8 4h1.6A2.6 2.6 0 0 1 20 6.6v1.6M20 15.8v1.6a2.6 2.6 0 0 1-2.6 2.6h-1.6M8.2 20H6.6A2.6 2.6 0 0 1 4 17.4v-1.6"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+          />
+          <rect x="7.6" y="7.6" width="3.6" height="3.6" rx="1.1" fill="currentColor" />
+          <rect x="12.8" y="7.6" width="3.6" height="3.6" rx="1.1" fill="currentColor" opacity="0.55" />
+          <rect x="7.6" y="12.8" width="3.6" height="3.6" rx="1.1" fill="currentColor" opacity="0.55" />
+          <rect x="12.8" y="12.8" width="3.6" height="3.6" rx="1.1" fill="currentColor" />
+        </svg>
+      );
+    case 'return':
+      return (
+        <svg {...common}>
+          <path d="M12 4.2v9.6" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+          <path
+            d="M8.4 10.6 12 14.2l3.6-3.6"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M4.6 14.6v2.1a2.7 2.7 0 0 0 2.7 2.7h9.4a2.7 2.7 0 0 0 2.7-2.7v-2.1"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case 'scheduling':
+      return (
+        <svg {...common}>
+          <rect x="4" y="5.4" width="16" height="14.2" rx="3.2" stroke="currentColor" strokeWidth="1.9" />
+          <path d="M4.4 10.2h15.2" stroke="currentColor" strokeWidth="1.9" />
+          <path d="M8.4 3.4v3M15.6 3.4v3" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+          <rect x="8.2" y="13" width="3.4" height="3.4" rx="1" fill="currentColor" />
+          <circle cx="15.2" cy="14.7" r="1" fill="currentColor" opacity="0.5" />
+        </svg>
+      );
+    case 'inventory':
+      return (
+        <svg {...common}>
+          <rect x="4.1" y="4.5" width="15.8" height="10.6" rx="2.5" stroke="currentColor" strokeWidth="1.9" />
+          <path d="M2.4 18.4h19.2" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+          <path d="M9.6 18.4h4.8" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" opacity="0.4" />
+        </svg>
+      );
+    case 'dashboard':
+      return (
+        <svg {...common}>
+          <rect x="4" y="13" width="3.8" height="7" rx="1.7" fill="currentColor" opacity="0.5" />
+          <rect x="10.1" y="7" width="3.8" height="13" rx="1.7" fill="currentColor" />
+          <rect x="16.2" y="10.4" width="3.8" height="9.6" rx="1.7" fill="currentColor" opacity="0.75" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+});
+DockIcon.displayName = 'DockIcon';
 
 interface MainMenuProps {
   onNavigate: (view: HomeModuleTarget) => void;
@@ -188,7 +249,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
       HOME_DOCK_ITEMS.map((item) => ({
         id: item.target,
         label: item.label,
-        icon: <DockGlyph name={item.icon} />,
+        icon: <DockIcon target={item.target} />,
       })),
     []
   );
@@ -250,7 +311,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
               value=""
               onChange={handleDockChange}
               ariaLabel="Atalhos rápidos"
-              className="pointer-events-auto"
+              className="pointer-events-auto lg-home-dock"
             />
           </div>,
           document.body
