@@ -151,6 +151,7 @@ export function ReturnForm({ onReturnSuccess, initialChromebookId, initialDevice
           email: b.email,
           ra: b.ra || '',
           type: b.userType,
+          searchable: `${b.name} ${b.email} ${b.ra || ''} ${b.userType}`.toLowerCase(),
         });
         setReturnData(prev => ({
           ...prev,
@@ -170,6 +171,7 @@ export function ReturnForm({ onReturnSuccess, initialChromebookId, initialDevice
           email: 'multiplos@sistema',
           ra: '',
           type: 'professor',
+          searchable: 'lote multi-turma',
         });
         setReturnData(prev => ({
           ...prev,
@@ -569,6 +571,7 @@ export function ReturnForm({ onReturnSuccess, initialChromebookId, initialDevice
                             email: b.email,
                             ra: b.ra || '',
                             type: b.userType,
+                            searchable: `${b.name} ${b.email} ${b.ra || ''} ${b.userType}`.toLowerCase(),
                           });
                         }}
                         className={cn(
@@ -593,6 +596,7 @@ export function ReturnForm({ onReturnSuccess, initialChromebookId, initialDevice
                           email: 'multiplos@sistema',
                           ra: '',
                           type: 'professor',
+                          searchable: 'lote conjunto',
                         });
                         setReturnData(prev => ({
                           ...prev,

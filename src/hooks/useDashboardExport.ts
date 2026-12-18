@@ -1,7 +1,8 @@
 import jsPDF from "jspdf";
 import { format } from "date-fns";
 import { toast } from "@/hooks/use-toast";
-import type { LoanHistoryItem, DashboardStats } from "@/types/database";
+import type { LoanHistoryItem } from "@/types/database";
+import type { DashboardStats } from "@/hooks/useDashboardData";
 import logger from '@/utils/logger';
 
 interface ExportData {

@@ -2,7 +2,7 @@ import * as React from "react"
 import { toast as sonnerToast } from 'sonner';
 
 // Tipos simplificados para compatibilidade
-type ToastVariant = 'default' | 'destructive' | 'success' | 'info';
+type ToastVariant = 'default' | 'destructive' | 'success' | 'info' | 'warning';
 
 type ToastProps = {
   title?: React.ReactNode;
@@ -31,6 +31,9 @@ function toast({ title, description, variant = 'default', duration = 4000, id }:
     case 'info':
       // Usamos sonnerToast.info para info (Sonner usa a cor azul/info)
       return sonnerToast.info(title, options);
+    case 'warning':
+      // Usamos sonnerToast.warning para avisos que não são erros
+      return sonnerToast.warning(title, options);
     case 'default':
     default:
       // Usamos sonnerToast para default (Sonner usa a cor padrão/neutra)

@@ -73,7 +73,7 @@ const Index = () => {
 
   const { data: history = [], isLoading: historyLoading } = useQuery({
     queryKey: ['loan-history'],
-    queryFn: getLoanHistory,
+    queryFn: () => getLoanHistory(),
     enabled: currentView === 'history' && canSeeHistory
   });
 

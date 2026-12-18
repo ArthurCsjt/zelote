@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import type { Database } from '@/integrations/supabase/types';
 import type { Chromebook, ChromebookData } from '@/types/database';
 import logger from '@/utils/logger';
 import { handleSupabaseError, retryWithBackoff } from '@/utils/networkErrors';
@@ -55,7 +56,7 @@ export const createChromebook = async (data: ChromebookData, userId: string): Pr
 
   const { data: result, error } = await supabase
     .from('chromebooks')
-    .insert(payload)
+    .insert(payload as Database['public']['Tables']['chromebooks']['Insert'])
     .select()
     .single();
 

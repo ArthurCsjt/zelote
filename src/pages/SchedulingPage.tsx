@@ -321,7 +321,7 @@ const SchedulingPage = () => {
 
           {/* Week Selector + Year/Month Selector (Visível apenas em Semanal e Histórico) */}
           <AnimatePresence initial={false}>
-            {viewMode !== 'my_reservations' && (
+            {(viewMode === 'weekly' || viewMode === 'monthly') && (
               <motion.div
                 key="period-bar"
                 initial={{ opacity: 0, height: 0 }}

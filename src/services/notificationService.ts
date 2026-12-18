@@ -9,14 +9,15 @@ export const triggerPushNotification = async (title: string, body: string, url: 
       if ('serviceWorker' in navigator) {
         const swPromise = navigator.serviceWorker.ready.then(reg => {
           if (reg && reg.showNotification) {
-            return reg.showNotification(title, {
+            const options: NotificationOptions & { vibrate?: number[] } = {
               body,
               icon: '/icons/icon.svg',
               badge: '/icons/icon.svg',
               vibrate: [100, 50, 100],
               data: { url },
               tag: `zelote-${Date.now()}`
-            });
+            };
+            return reg.showNotification(title, options);
           }
         });
 

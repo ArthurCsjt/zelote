@@ -69,7 +69,7 @@ export const SpacesManagement: React.FC = () => {
       const data = await getSpaces();
       setSpaces(data);
     } catch (e) {
-      logger.error(e);
+      logger.error('Erro ao carregar espaços', e);
     } finally {
       setLoading(false);
     }
