@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
+import { ChevronRight, X } from 'lucide-react';
 import { fetchCartsWithSlots } from '@/services/cartService';
 import { getLoanHistory } from '@/services/loanService';
 import type { CartsSnapshot } from '@/types/carts';
@@ -12,20 +13,36 @@ import { FleetSection } from './home/FleetSection';
 import { RecentActivityCard } from './home/RecentActivityCard';
 import { BuildingMapSection } from './home/BuildingMapSection';
 import { LiquidGlassTabBar, type LiquidGlassTabItem } from '@/components/ui/liquid-glass-tab-bar';
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { toast } from 'sonner';
 import '@/styles/zelote-home.css';
 import '@/styles/liquid-glass-nav.css';
 
-const HOME_DOCK_ITEMS: { target: HomeModuleTarget; label: string }[] = [
-  { target: 'loan', label: 'Retirar' },
-  { target: 'return', label: 'Devolver' },
+type HomeDockTarget = HomeModuleTarget | 'more';
+
+const HOME_DOCK_ITEMS: { target: HomeDockTarget; label: string }[] = [
+  { target: 'loan', label: 'Empréstimos' },
+  { target: 'return', label: 'Devolução' },
   { target: 'scheduling', label: 'Agenda' },
-  { target: 'inventory', label: 'Estoque' },
-  { target: 'dashboard', label: 'Painel' },
+  { target: 'inventory', label: 'Inventário' },
+  { target: 'dashboard', label: 'Dashboard' },
+  { target: 'more', label: 'Mais' },
+];
+
+type MoreMenuItemId = 'registration' | 'audit' | 'history';
+
+const MORE_MENU_ITEMS: {
+  id: MoreMenuItemId;
+  label: string;
+  description: string;
+}[] = [
+  { id: 'registration', label: 'Cadastros', description: 'Alunos, professores e equipamentos' },
+  { id: 'audit', label: 'Contagem', description: 'Auditoria e contagem física' },
+  { id: 'history', label: 'Histórico', description: 'Empréstimos, devoluções e registros' },
 ];
 
 /* Ícones preenchidos autorais no estilo SF Symbols — mesmo padrão da barra do Agendamento */
-const DockIcon: React.FC<{ target: HomeModuleTarget }> = React.memo(({ target }) => {
+const DockIcon: React.FC<{ target: HomeDockTarget }> = React.memo(({ target }) => {
   const common = {
     viewBox: '0 0 24 24',
     fill: 'currentColor',
@@ -80,11 +97,63 @@ const DockIcon: React.FC<{ target: HomeModuleTarget }> = React.memo(({ target })
           <rect x="16" y="10" width="4.5" height="10.5" rx="2" />
         </svg>
       );
+    case 'more':
+      return (
+        <svg {...common}>
+          <circle cx="5.5" cy="12" r="1.9" />
+          <circle cx="12" cy="12" r="1.9" />
+          <circle cx="18.5" cy="12" r="1.9" />
+        </svg>
+      );
     default:
       return null;
   }
 });
 DockIcon.displayName = 'DockIcon';
+
+/* Ícones preenchidos do menu "Mais" no mesmo estilo SF Symbols */
+const MoreMenuIcon: React.FC<{ id: MoreMenuItemId }> = React.memo(({ id }) => {
+  const common = {
+    viewBox: '0 0 24 24',
+    fill: 'currentColor',
+    'aria-hidden': true,
+    className: 'h-[21px] w-[21px]',
+  } as const;
+
+  switch (id) {
+    case 'registration':
+      return (
+        <svg {...common}>
+          <circle cx="9" cy="8" r="3.1" />
+          <path d="M2.75 18.2c0-2.9 2.8-4.95 6.25-4.95s6.25 2.05 6.25 4.95c0 .72-.58 1.3-1.3 1.3H4.05c-.72 0-1.3-.58-1.3-1.3Z" />
+          <path d="M16.2 7.4a1 1 0 0 1 1.2-.72 2.9 2.9 0 0 1 0 5.64 1 1 0 1 1-.46-1.95 0.9 0.9 0 0 0 0-1.74 1 1 0 0 1-.74-1.23Z" />
+          <path d="M17.55 14.65c2.08.42 3.7 1.7 3.7 3.55v.3a1 1 0 0 1-2 0v-.3c0-.72-.85-1.37-2.12-1.62a1 1 0 0 1 .42-1.93Z" />
+        </svg>
+      );
+    case 'audit':
+      return (
+        <svg {...common}>
+          <path
+            fillRule="evenodd"
+            clipRule="evenodd"
+            d="M6.25 2.75h11.5A3.25 3.25 0 0 1 21 6v12a3.25 3.25 0 0 1-3.25 3.25H6.25A3.25 3.25 0 0 1 3 18V6a3.25 3.25 0 0 1 3.25-3.25Zm0 2.1c-.63 0-1.15.52-1.15 1.15v12c0 .63.52 1.15 1.15 1.15h11.5c.63 0 1.15-.52 1.15-1.15V6c0-.63-.52-1.15-1.15-1.15H6.25Z"
+          />
+          <path d="M7 8.2a1.05 1.05 0 0 1 1.05-1.05h2.1a1.05 1.05 0 1 1 0 2.1h-2.1A1.05 1.05 0 0 1 7 8.2Zm5.8 0a1.05 1.05 0 0 1 1.05-1.05h2.1a1.05 1.05 0 1 1 0 2.1h-2.1A1.05 1.05 0 0 1 12.8 8.2Zm-1.9 7.35-2.3-2.3a1.05 1.05 0 0 0-1.49 1.49l3.1 3.1a1.05 1.05 0 0 0 1.48 0l4.6-4.6a1.05 1.05 0 0 0-1.48-1.48l-3.91 3.79Z" />
+        </svg>
+      );
+    case 'history':
+      return (
+        <svg {...common}>
+          <path d="M12.05 3.25a8.75 8.75 0 1 1-7.85 12.6 1.05 1.05 0 1 1 1.88-.94 6.65 6.65 0 1 0 .18-5.54 1.05 1.05 0 0 1-.98-1.86A8.75 8.75 0 0 1 12.05 3.25Z" />
+          <path d="M4.35 3.5a1.05 1.05 0 0 1 1.05 1.05v2.1h2.1a1.05 1.05 0 1 1 0 2.1H4.35A1.05 1.05 0 0 1 3.3 7.7V4.55A1.05 1.05 0 0 1 4.35 3.5Z" />
+          <path d="M12 7.5a1 1 0 0 1 1 1v3.2l2.1 1.4a1 1 0 1 1-1.1 1.67l-2.55-1.7a1 1 0 0 1-.45-.84V8.5a1 1 0 0 1 1-1Z" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+});
+MoreMenuIcon.displayName = 'MoreMenuIcon';
 
 interface MainMenuProps {
   onNavigate: (view: HomeModuleTarget) => void;
@@ -226,6 +295,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
   const overdueCount = (snapshot.counts.warn || 0) + (snapshot.counts.crit || 0);
 
   const [dockMounted, setDockMounted] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   useEffect(() => {
     setDockMounted(true);
   }, []);
@@ -250,9 +320,26 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
         // Ignore unsupported browsers
       }
       const item = HOME_DOCK_ITEMS.find((entry) => entry.target === id);
-      if (item) onNavigate(item.target);
+      if (!item) return;
+      if (item.target === 'more') {
+        setMoreOpen(true);
+        return;
+      }
+      onNavigate(item.target);
     },
     [onNavigate]
+  );
+
+  const handleMoreNavigate = useCallback(
+    (id: MoreMenuItemId) => {
+      setMoreOpen(false);
+      if (id === 'history') {
+        navigate('/historico');
+        return;
+      }
+      onNavigate(id);
+    },
+    [navigate, onNavigate]
   );
 
   return (
@@ -297,11 +384,74 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
               value=""
               onChange={handleDockChange}
               ariaLabel="Atalhos rápidos"
-              className="pointer-events-auto"
+              className="pointer-events-auto lg-home-dock"
             />
           </div>,
           document.body
         )}
+
+      {/* Menu "Mais" — módulos que não cabem no dock */}
+      <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+        <SheetContent
+          side="bottom"
+          hideCloseButton
+          className="border-0 bg-transparent p-0 shadow-none"
+        >
+          <div className="mx-auto w-full max-w-md px-3 pb-[calc(14px+env(safe-area-inset-bottom,0px))] pt-2">
+            <div className="overflow-hidden rounded-[28px] border border-light-outline-variant/70 bg-light-surface-container-lowest/95 shadow-[0_24px_64px_-16px_rgba(15,23,42,0.5)] backdrop-blur-2xl dark:border-dark-outline-variant/70 dark:bg-dark-surface-container-low/95">
+              <div
+                className="mx-auto mt-2 h-1 w-10 rounded-full bg-light-outline-variant dark:bg-dark-outline-variant"
+                aria-hidden="true"
+              />
+              <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-3">
+                <div className="min-w-0">
+                  <SheetTitle className="font-headline text-[15px] font-semibold leading-tight text-light-on-surface dark:text-dark-on-surface">
+                    Mais opções
+                  </SheetTitle>
+                  <SheetDescription className="mt-0.5 font-body text-[11.5px] leading-4 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Acesse os módulos restantes do Zelote
+                  </SheetDescription>
+                </div>
+                <SheetClose asChild>
+                  <button
+                    type="button"
+                    aria-label="Fechar"
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-light-surface-container text-light-on-surface-variant transition-colors hover:bg-light-surface-container-high dark:bg-dark-surface-container dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-high"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </SheetClose>
+              </div>
+              <div className="space-y-1 px-2.5 pb-3">
+                {MORE_MENU_ITEMS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleMoreNavigate(item.id)}
+                    className="flex w-full items-center gap-3 rounded-2xl px-2.5 py-2.5 text-left transition-colors hover:bg-light-surface-container active:bg-light-surface-container-high dark:hover:bg-dark-surface-container dark:active:bg-dark-surface-container-high"
+                  >
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-light-primary/10 text-light-primary dark:bg-dark-primary/15 dark:text-dark-primary">
+                      <MoreMenuIcon id={item.id} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-headline text-[13.5px] font-semibold leading-tight text-light-on-surface dark:text-dark-on-surface">
+                        {item.label}
+                      </span>
+                      <span className="mt-0.5 block font-body text-[11px] leading-4 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {item.description}
+                      </span>
+                    </span>
+                    <ChevronRight
+                      className="h-4 w-4 shrink-0 text-light-outline dark:text-dark-outline"
+                      aria-hidden="true"
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 };
