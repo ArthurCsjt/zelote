@@ -1278,7 +1278,11 @@ export type Database = {
           nome_completo: string
         }[]
       }
-      generate_new_chromebook_id: { Args: never; Returns: string }
+      execute_sql: { Args: { query: string }; Returns: Json }
+      generate_new_chromebook_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_all_users: {
         Args: Record<PropertyKey, never>
         Returns: {
