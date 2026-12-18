@@ -1,51 +1,8 @@
-<svg width="164" height="44" viewBox="0 0 164 44" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Zelote">
-  <defs>
-    <linearGradient id="zl-plate" x1="7" y1="5" x2="37" y2="41" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#FFFFFF"/>
-      <stop offset="0.55" stop-color="#F3F8FF"/>
-      <stop offset="1" stop-color="#D8E7FF"/>
-    </linearGradient>
-    <linearGradient id="zl-z" x1="17" y1="13" x2="28" y2="31" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#3B82F6"/>
-      <stop offset="1" stop-color="#1D4ED8"/>
-    </linearGradient>
-    <linearGradient id="zl-sheen" x1="8" y1="6" x2="32" y2="22" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#FFFFFF" stop-opacity="0.9"/>
-      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="zl-word" x1="52" y1="12" x2="152" y2="32" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#FFFFFF"/>
-      <stop offset="1" stop-color="#E4EEFF"/>
-    </linearGradient>
-    <filter id="zl-drop" x="-30%" y="-30%" width="160%" height="170%">
-      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#0B2A6B" flood-opacity="0.32"/>
-    </filter>
-  </defs>
-
-  <!-- Marca: placa de vidro suave com o Z da Zelote -->
-  <g filter="url(#zl-drop)">
-    <rect x="4" y="4" width="36" height="36" rx="11.5" fill="url(#zl-plate)"/>
-    <rect x="4.75" y="4.75" width="34.5" height="34.5" rx="10.75" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1.5"/>
-    <path d="M9.5 8.6C12.2 7 16 6.2 19.4 6.2C15.6 9.4 12 13.6 9.5 18.6C9 15.6 9 11.6 9.5 8.6Z" fill="url(#zl-sheen)" opacity="0.55"/>
-    <path d="M27.0 14.4H17.6L27.0 29.6H17.6" stroke="url(#zl-z)" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
-
-  <!-- Wordmark ZELOTE desenhado em vetor (sem dependência de fontes externas) -->
-  <g stroke="url(#zl-word)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <!-- Z -->
-    <path d="M54.2 14.5H64.8L54.2 29.5H64.8"/>
-    <!-- E -->
-    <path d="M84.2 14.5H74.4V29.5H84.2"/>
-    <path d="M74.4 22H83"/>
-    <!-- L -->
-    <path d="M93.8 14.5V29.5H103.8"/>
-    <!-- O -->
-    <rect x="113.4" y="14.5" width="15" height="15" rx="7.5"/>
-    <!-- T -->
-    <path d="M137.2 14.5H148.2"/>
-    <path d="M142.7 14.5V29.5"/>
-    <!-- E -->
-    <path d="M161.2 14.5H151.4V29.5H161.2"/>
-    <path d="M151.4 22H160"/>
-  </g>
+<svg width="160" height="44" viewBox="0 0 160 44" xmlns="http://www.w3.org/2000/svg">
+  <!-- Hard shadow offset -->
+  <rect x="3" y="3" width="154" height="38" fill="#000000"/>
+  <!-- White container -->
+  <rect x="0" y="0" width="154" height="38" fill="#ffffff" stroke="#000000" stroke-width="2.5"/>
+  <!-- Bold black text -->
+  <text x="77" y="27" font-family="Arial Black, Impact, Arial, sans-serif" font-weight="900" font-size="22" text-anchor="middle" fill="#000000" letter-spacing="3">ZELOTE</text>
 </svg>

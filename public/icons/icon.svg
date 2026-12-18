@@ -1,29 +1,10 @@
-<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Zelote">
-  <defs>
-    <linearGradient id="zl-icon-bg" x1="70" y1="40" x2="450" y2="480" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#4F93FF"/>
-      <stop offset="0.5" stop-color="#2563EB"/>
-      <stop offset="1" stop-color="#1E3A8A"/>
-    </linearGradient>
-    <radialGradient id="zl-icon-glow" cx="0.22" cy="0.14" r="0.85">
-      <stop stop-color="#BFDBFE" stop-opacity="0.55"/>
-      <stop offset="0.55" stop-color="#93C5FD" stop-opacity="0.12"/>
-      <stop offset="1" stop-color="#93C5FD" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="zl-icon-z" x1="160" y1="140" x2="352" y2="372" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#FFFFFF"/>
-      <stop offset="1" stop-color="#DCE9FF"/>
-    </linearGradient>
-    <filter id="zl-icon-shadow" x="-20%" y="-20%" width="140%" height="150%">
-      <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#0B2A6B" flood-opacity="0.35"/>
-    </filter>
-  </defs>
-
-  <rect width="512" height="512" fill="url(#zl-icon-bg)"/>
-  <rect width="512" height="512" fill="url(#zl-icon-glow)"/>
-  <rect x="30" y="30" width="452" height="452" rx="118" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="4"/>
-
-  <g filter="url(#zl-icon-shadow)">
-    <path d="M350 158H164L350 354H164" stroke="url(#zl-icon-z)" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Hard Shadow -->
+  <rect x="25" y="25" width="487" height="487" fill="#000000"/>
+  
+  <!-- Main Container -->
+  <rect x="0" y="0" width="487" height="487" fill="#0a84ff" stroke="#000000" stroke-width="15"/>
+  
+  <!-- Letter Z - Maximized -->
+  <text x="243" y="380" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="400" text-anchor="middle" fill="#ffffff">Z</text>
 </svg>
