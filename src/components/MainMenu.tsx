@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronRight, X } from 'lucide-react';
 import { fetchCartsWithSlots } from '@/services/cartService';
 import { getLoanHistory } from '@/services/loanService';
+import { supabase } from '@/integrations/supabase/client';
 import type { CartsSnapshot } from '@/types/carts';
 import type { LoanHistoryItem } from '@/types/database';
 import type { ActivityFeedItem } from '@/types/zelote-home';
@@ -287,6 +288,22 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
     void loadFleet();
     void loadActivities();
   }, [loadFleet, loadActivities]);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel('home-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'loans' }, () => {
+        void refreshFleet();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chromebooks' }, () => {
+        void loadFleet();
+      })
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [refreshFleet, loadFleet]);
 
   const totalActiveLoans =
     (snapshot.counts.use || 0) +

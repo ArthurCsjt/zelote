@@ -376,7 +376,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
       className={cn(
         'flex-1 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-2xl shadow-sm flex flex-col',
         bootAnim && 'boot',
-        fullscreen && 'fixed inset-4 z-50 shadow-2xl',
+        fullscreen && 'fixed inset-2 sm:inset-4 z-50 shadow-2xl',
         isSemanticDetail && 'fleet-detail'
       )}
     >
@@ -958,7 +958,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
             id="slot-tooltip"
             role="tooltip"
             style={{ left: tooltip.left, top: tooltip.top }}
-            className="fixed pointer-events-none z-50 -translate-y-full px-3 py-2 rounded-sm bg-light-inverse-surface dark:bg-dark-inverse-surface text-light-inverse-on-surface dark:text-dark-inverse-on-surface shadow-lg whitespace-nowrap"
+            className="fixed pointer-events-none z-50 -translate-y-full px-3 py-2 rounded-sm bg-light-inverse-surface dark:bg-dark-inverse-surface text-light-inverse-on-surface dark:text-dark-inverse-on-surface shadow-lg max-w-[calc(100vw-24px)] sm:whitespace-nowrap"
           >
             <div className="font-mono text-mono-md">{tooltip.id}</div>
             <div className="font-body text-body-sm opacity-90">{tooltip.desc}</div>

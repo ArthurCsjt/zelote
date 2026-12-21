@@ -223,8 +223,8 @@ const Layout: React.FC<LayoutProps> = ({
               <div className="flex flex-col">
                 <div className="flex items-center gap-3">
                   <img
-                    src={organization.logo_url || "/logo-header.svg"}
-                    alt={organization.name || "Zelote"}
+                    src="/logo-header.svg"
+                    alt="Zelote"
                     className="h-7 sm:h-10 w-auto object-contain neo-brutal-logo"
                   />
                   {organization.slug !== 'saojudas' && (

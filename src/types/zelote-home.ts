@@ -37,6 +37,7 @@ export interface ActivityFeedItem {
   /** Data/hora real do evento (ISO), usada para agrupamento e ordenação. */
   isoDate: string;
   timestamp: string;
+  isoDate?: string;
   relativeTime: string;
   isLate?: boolean;
 }

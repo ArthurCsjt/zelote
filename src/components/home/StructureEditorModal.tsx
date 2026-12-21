@@ -551,7 +551,7 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="Buscar sala..."
                       aria-label="Buscar sala ou Chromebook"
-                      className="w-40 h-8 pl-8 pr-2.5 rounded-lg border border-transparent bg-light-surface-container/70 dark:bg-dark-surface-container/70 font-body text-[12px] text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/80 dark:placeholder:text-dark-on-surface-variant/70 focus:bg-light-surface-container-lowest dark:focus:bg-dark-surface focus:border-light-primary/60 dark:focus:border-dark-primary/60 focus:outline-none transition-colors"
+                      className="w-full sm:w-40 h-8 pl-8 pr-2.5 rounded-lg border border-transparent bg-light-surface-container/70 dark:bg-dark-surface-container/70 font-body text-[12px] text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/80 dark:placeholder:text-dark-on-surface-variant/70 focus:bg-light-surface-container-lowest dark:focus:bg-dark-surface focus:border-light-primary/60 dark:focus:border-dark-primary/60 focus:outline-none transition-colors"
                     />
                   </div>
                 )}

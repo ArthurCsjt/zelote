@@ -243,8 +243,25 @@ export const BuildingMapSection: React.FC = () => {
       list.push(room);
       map.set(room.floor, list);
     });
+    // Também exibe andares que tenham formas da planta, mesmo sem salas ainda
+    if (!search.trim()) {
+      shapes.forEach((sh) => {
+        if (floor !== 'all' && sh.floor !== floor) return;
+        if (!map.has(sh.floor)) {
+          map.set(sh.floor, []);
+        }
+      });
+    }
     return Array.from(map.entries());
-  }, [filteredRooms]);
+  }, [filteredRooms, shapes, floor, search]);
+
+  useEffect(() => {
+    if (groupedByFloor.length === 0) return;
+    const exists = groupedByFloor.some(([fk]) => fk === targetFloor);
+    if (!exists) {
+      setTargetFloor(groupedByFloor[0][0]);
+    }
+  }, [groupedByFloor, targetFloor]);
 
   const handleAddShape = (
     label: string,
@@ -267,6 +284,9 @@ export const BuildingMapSection: React.FC = () => {
         h,
       },
     ]);
+    if (floor !== 'all' && floor !== fKey) {
+      setFloor(fKey);
+    }
     toast.success(`"${label}" adicionado em ${FLOOR_LABELS[fKey]}.`);
   };
 
@@ -312,7 +332,7 @@ export const BuildingMapSection: React.FC = () => {
       aria-labelledby="map-title"
       className={cn(
         'bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-2xl shadow-sm overflow-hidden flex flex-col',
-        fullscreen && 'fixed inset-4 z-50 shadow-2xl'
+        fullscreen && 'fixed inset-2 sm:inset-4 z-50 shadow-2xl'
       )}
     >
       {/* Header */}
