@@ -47,12 +47,14 @@ interface LoanFormData {
 interface LoanFormProps {
     onBack?: () => void;
     initialReservationData?: any;
+    /** Lista inicial de equipamentos (ex.: pré-carregada por carrinho no modal flutuante) */
+    initialDeviceIds?: string[];
 }
 
 /**
  * Componente de formulário para realizar novos empréstimos de Chromebooks
  */
-export function LoanForm({ onBack, initialReservationData }: LoanFormProps) {
+export function LoanForm({ onBack, initialReservationData, initialDeviceIds }: LoanFormProps) {
     // === ESTADOS (STATES) ===
 
     const { createLoan, bulkCreateLoans, loading } = useDatabase();
@@ -116,6 +118,7 @@ export function LoanForm({ onBack, initialReservationData }: LoanFormProps) {
     const [hasReturnDeadline, setHasReturnDeadline] = useState(false);
     const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
     const [deviceIds, setDeviceIds] = useState<string[]>(() => {
+        if (initialDeviceIds) return initialDeviceIds;
         try {
             const saved = sessionStorage.getItem('zelote_loan_device_ids');
             return saved ? JSON.parse(saved) : [];
@@ -124,12 +127,20 @@ export function LoanForm({ onBack, initialReservationData }: LoanFormProps) {
         }
     }); // Lista de IDs de dispositivos
 
+    // Sincroniza quando o modal flutuante troca de carrinho
+    useEffect(() => {
+        if (initialDeviceIds !== undefined) {
+            setDeviceIds(initialDeviceIds);
+        }
+    }, [initialDeviceIds]);
+
     // Salva continuamente a lista de IDs para evitar perda em re-renders ou eventos de background
     useEffect(() => {
+        if (initialDeviceIds !== undefined) return;
         try {
             sessionStorage.setItem('zelote_loan_device_ids', JSON.stringify(deviceIds));
         } catch {}
-    }, [deviceIds]);
+    }, [deviceIds, initialDeviceIds]);
 
     // NOVO ESTADO: Confirmação manual da finalidade
     const [isPurposeConfirmed, setIsPurposeConfirmed] = useState(false);

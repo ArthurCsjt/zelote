@@ -975,6 +975,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
       {bulkTarget && (
         <CartBulkLoanModal
           cart={bulkTarget.cart}
+          carts={localSnapshot.carts}
           items={bulkTarget.items}
           initialSelectedIds={bulkTarget.initialSelectedIds}
           onClose={() => setBulkTarget(null)}
