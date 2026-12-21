@@ -31,7 +31,24 @@
 </head>
 
 <body>
-  <div id="root"></div>
+  <div id="root">
+    <div id="boot-fallback" style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;font-family:system-ui,sans-serif;background:#E9EFF7;color:#0F1829">
+      <strong style="font-size:15px">Carregando o Zelote...</strong>
+      <button id="boot-reload" type="button" hidden onclick="location.reload()" style="padding:10px 18px;border:2px solid #0F1829;background:#2F6BF0;color:#fff;font-weight:700;cursor:pointer">Recarregar</button>
+      <span id="boot-hint" hidden style="font-size:12px;color:#52607A">Não foi possível carregar o aplicativo. Verifique a conexão e toque em recarregar.</span>
+    </div>
+    <script>
+      (function () {
+        setTimeout(function () {
+          if (window.__ZELOTE_BOOTED__) return;
+          var b = document.getElementById('boot-reload');
+          var h = document.getElementById('boot-hint');
+          if (b) b.hidden = false;
+          if (h) h.hidden = false;
+        }, 6000);
+      })();
+    </script>
+  </div>
 
   <script src="https://cdn.gpteng.co/gptengineer.js" type="module"></script>
   <script type="module" src="/src/main.tsx"></script>

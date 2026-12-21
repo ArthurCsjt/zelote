@@ -1,19 +1,37 @@
 /// <reference lib="webworker" />
-import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching';
+import { precacheAndRoute, cleanupOutdatedCaches, matchPrecache } from 'workbox-precaching';
+import type { PrecacheEntry } from 'workbox-precaching';
 
 declare let self: ServiceWorkerGlobalScope;
 
 // Ativa a limpeza de caches antigos
 cleanupOutdatedCaches();
 
-// Injeção do manifesto de precache do Vite
-precacheAndRoute(self.__WB_MANIFEST);
+// O index.html precisa ficar FORA do precache. O Workbox resolve "/" para
+// "index.html" (directoryIndex) e passaria a servir o HTML do cache (cache-first),
+// enquanto as demais rotas vão para a rede. Um HTML antigo cacheado aponta para
+// assets que já não existem e deixa a tela branca só na rota inicial "/".
+const isIndexHtml = (entry: string | PrecacheEntry) => {
+    const url = typeof entry === 'string' ? entry : entry.url;
+    return /(^|\/)index\.html(\?|$)/i.test(url);
+};
 
-const CACHE_NAME = 'zelote-cache-v8';
+const precacheManifest = (self.__WB_MANIFEST || []).filter((entry) => !isIndexHtml(entry));
+
+// Injeção do manifesto de precache do Vite (sem index.html)
+precacheAndRoute(precacheManifest);
+
+const CACHE_NAME = 'zelote-cache-v9';
 const OFFLINE_URL = '/offline.html';
 
 // Tipos de recursos que queremos cachear agressivamente (Cache First)
 const cacheFirstTypes = ['font', 'image'];
+
+// Assume o controle o quanto antes: evita que um SW antigo (com HTML antigo em
+// cache) continue ativo no PWA instalado por tempo indeterminado.
+self.addEventListener('install', () => {
+    void self.skipWaiting();
+});
 
 // Ativação e limpeza de cache manual (preserva caches do Workbox precache)
 self.addEventListener('activate', (event) => {
@@ -61,10 +79,18 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Para navegação, se falhar o network, serve o offline.html
+    // Navegação é sempre Network-First (inclusive "/"): o HTML nunca vem do
+    // precache, só da rede; offline cai no offline.html.
     if (request.mode === 'navigate') {
         event.respondWith(
-            fetch(request).catch(() => caches.match(OFFLINE_URL).then(res => res || new Response('Offline')))
+            fetch(request).catch(async () => {
+                const offline = await matchPrecache(OFFLINE_URL)
+                    || await caches.match(OFFLINE_URL);
+                return offline || new Response(
+                    '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Zelote</title><body style="font-family:system-ui;display:grid;place-items:center;min-height:100vh"><p>Sem conexão. Tente novamente.</p></body></html>',
+                    { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+                );
+            })
         );
         return;
     }

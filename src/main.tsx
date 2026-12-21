@@ -22,6 +22,7 @@ if (!rootElement) {
     createRoot(rootElement).render(
       <App />
     );
+    (window as any).__ZELOTE_BOOTED__ = true;
   } catch (error) {
     logger.error('Fatal Error: Failed to mount application', error);
   }

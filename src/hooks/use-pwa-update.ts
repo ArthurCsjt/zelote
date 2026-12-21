@@ -12,7 +12,7 @@ export function usePWAUpdate() {
 
     useEffect(() => {
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('/service-worker.js').then((registration) => {
+            navigator.serviceWorker.register('/sw.js').then((registration) => {
                 logger.info('ServiceWorker registrado:', { scope: registration.scope });
 
                 // 1. Verificar se já existe um worker esperando

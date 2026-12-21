@@ -10,7 +10,8 @@ export default defineConfig({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
-      registerType: 'prompt',
+      // autoUpdate + skipWaiting no SW: evita ficar preso a um precache antigo
+      registerType: 'autoUpdate',
       injectRegister: 'auto',
       manifest: {
         name: 'Zelote - Sistema de Controle de Empréstimos',
@@ -61,6 +62,11 @@ export default defineConfig({
       },
       injectManifest: {
         maximumFileSizeToCacheInBytes: 4000000,
+        // index.html NUNCA vai para o precache: navegações (incluindo "/") devem
+        // sempre buscar o HTML atual na rede, senão um HTML antigo em cache
+        // aponta para assets que não existem mais e deixa a tela branca.
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest,woff2}'],
+        globIgnores: ['**/index.html', '**/sw.js', '**/sw.mjs'],
       }
     })
   ],
