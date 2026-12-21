@@ -439,15 +439,15 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
                   </button>
                 </SheetClose>
               </div>
-              <div className="space-y-1 px-2.5 pb-3">
+              <div className="space-y-1 border-t border-light-outline-variant/50 px-2.5 pb-3 pt-2.5 dark:border-dark-outline-variant/50">
                 {MORE_MENU_ITEMS.map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => handleMoreNavigate(item.id)}
-                    className="flex w-full items-center gap-3 rounded-2xl px-2.5 py-2.5 text-left transition-colors hover:bg-light-surface-container active:bg-light-surface-container-high dark:hover:bg-dark-surface-container dark:active:bg-dark-surface-container-high"
+                    className="flex w-full items-center gap-3 rounded-2xl border border-transparent px-2.5 py-2.5 text-left transition-all duration-150 hover:border-light-outline-variant/50 hover:bg-light-surface-container active:scale-[0.98] active:bg-light-surface-container-high dark:hover:border-dark-outline-variant/50 dark:hover:bg-dark-surface-container dark:active:bg-dark-surface-container-high"
                   >
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-light-primary/10 text-light-primary dark:bg-dark-primary/15 dark:text-dark-primary">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-light-primary/15 bg-light-primary/10 text-light-primary dark:border-dark-primary/20 dark:bg-dark-primary/15 dark:text-dark-primary">
                       <MoreMenuIcon id={item.id} />
                     </span>
                     <span className="min-w-0 flex-1">

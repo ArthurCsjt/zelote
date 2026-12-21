@@ -154,38 +154,59 @@ export const CartsEditorModal: React.FC<CartsEditorModalProps> = ({
               {error}
             </div>
           )}
-          {draft.map((cart) => (
+          {draft.map((cart, index) => {
+            const totalCap = Math.max(1, cart.shelves * cart.per_shelf);
+            const pct = Math.min(100, Math.round((cart.occupiedCount / totalCap) * 100));
+            return (
             <div
               key={cart.id}
-              className="rounded-2xl border border-light-outline-variant/70 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 space-y-3 shadow-xs"
+              className="rounded-2xl border border-light-outline-variant/80 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 space-y-3 shadow-sm transition-shadow duration-150 hover:shadow-md"
             >
-              <div className="grid grid-cols-1 sm:grid-cols-[1fr_110px_76px_84px_36px] gap-2.5 items-end">
+              <div className="flex items-center justify-between gap-2 pb-1 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-light-primary/10 dark:bg-dark-primary/15 font-mono text-[11px] font-bold text-light-primary dark:text-dark-primary shrink-0">
+                    {index + 1}
+                  </span>
+                  <span className="font-headline text-[13.5px] font-bold text-light-on-surface dark:text-dark-on-surface truncate">
+                    {cart.name || 'Sem nome'}
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant/50 dark:border-dark-outline-variant/50 font-mono text-[10px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {cart.code || 'SEM-QR'}
+                  </span>
+                </div>
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant/50 dark:border-dark-outline-variant/50 font-label text-[11px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums shrink-0">
+                  <span className={`w-1.5 h-1.5 rounded-full ${cart.occupiedCount > 0 ? 'bg-light-primary dark:bg-dark-primary' : 'bg-light-outline'}`} aria-hidden="true" />
+                  {cart.occupiedCount}/{totalCap} ocupados
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-[1fr_116px_80px_88px_36px] gap-2.5 items-end">
                 <div>
-                  <label className="block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1">
+                  <label className="block font-label text-[11px] font-medium uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1">
                     Nome do carrinho
                   </label>
                   <input
                     type="text"
                     value={cart.name}
                     onChange={(e) => handleUpdate(cart.id, { name: e.target.value })}
-                    className="w-full min-h-9 px-3 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface font-body text-[13px] text-light-on-surface dark:text-dark-on-surface"
+                    className="w-full min-h-9 px-3 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface font-body text-[13px] text-light-on-surface dark:text-dark-on-surface shadow-sm focus:border-light-primary/70 dark:focus:border-dark-primary/70 focus:ring-2 focus:ring-light-primary/15 dark:focus:ring-dark-primary/20 focus:outline-none transition-all"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1">
+                  <label className="block font-label text-[11px] font-medium uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1">
                     Código QR
                   </label>
                   <input
                     type="text"
                     value={cart.code}
                     onChange={(e) => handleUpdate(cart.id, { code: e.target.value.toUpperCase() })}
-                    className="w-full min-h-9 px-2.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface font-mono text-[12px] text-light-on-surface dark:text-dark-on-surface"
+                    className="w-full min-h-9 px-2.5 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface font-mono text-[12px] text-light-on-surface dark:text-dark-on-surface shadow-sm focus:border-light-primary/70 dark:focus:border-dark-primary/70 focus:ring-2 focus:ring-light-primary/15 dark:focus:ring-dark-primary/20 focus:outline-none transition-all"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1">
+                  <label className="block font-label text-[11px] font-medium uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1">
                     Andares
                   </label>
                   <input
@@ -198,12 +219,12 @@ export const CartsEditorModal: React.FC<CartsEditorModalProps> = ({
                         shelves: Math.max(1, Math.min(4, Number(e.target.value) || 1)),
                       })
                     }
-                    className="w-full min-h-9 px-2.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface font-mono text-[12px] text-center"
+                    className="w-full min-h-9 px-2.5 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface font-mono text-[12px] text-center shadow-sm focus:border-light-primary/70 dark:focus:border-dark-primary/70 focus:ring-2 focus:ring-light-primary/15 dark:focus:ring-dark-primary/20 focus:outline-none transition-all"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1">
+                  <label className="block font-label text-[11px] font-medium uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1">
                     Por andar
                   </label>
                   <input
@@ -216,7 +237,7 @@ export const CartsEditorModal: React.FC<CartsEditorModalProps> = ({
                         per_shelf: Math.max(1, Math.min(40, Number(e.target.value) || 1)),
                       })
                     }
-                    className="w-full min-h-9 px-2.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface font-mono text-[12px] text-center"
+                    className="w-full min-h-9 px-2.5 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface font-mono text-[12px] text-center shadow-sm focus:border-light-primary/70 dark:focus:border-dark-primary/70 focus:ring-2 focus:ring-light-primary/15 dark:focus:ring-dark-primary/20 focus:outline-none transition-all"
                   />
                 </div>
 
@@ -229,7 +250,7 @@ export const CartsEditorModal: React.FC<CartsEditorModalProps> = ({
                       ? 'Remova os equipamentos do carrinho antes de excluí-lo'
                       : 'Remover carrinho'
                   }
-                  className="w-9 h-9 grid place-items-center rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-light-error hover:bg-light-error-container/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="w-9 h-9 grid place-items-center rounded-lg border border-light-outline-variant/80 dark:border-dark-outline-variant/75 text-light-error hover:bg-light-error-container/50 hover:border-light-error/40 transition-all disabled:opacity-35 disabled:cursor-not-allowed"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     delete
@@ -237,17 +258,26 @@ export const CartsEditorModal: React.FC<CartsEditorModalProps> = ({
                 </button>
               </div>
 
-              <div className="flex items-center justify-between text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                <span>
-                  Capacidade:{' '}
-                  <strong className="font-mono text-light-on-surface dark:text-dark-on-surface">
-                    {cart.shelves} × {cart.per_shelf} = {cart.shelves * cart.per_shelf} espaços
-                  </strong>
-                </span>
-                <span className="font-mono text-[11px]">{cart.occupiedCount} ocupados</span>
+              <div className="space-y-1.5 pt-1">
+                <div className="h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-light-primary to-light-primary/75 dark:from-dark-primary dark:to-dark-primary/75 transition-[width] duration-300"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[11.5px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                  <span>
+                    Capacidade:{' '}
+                    <strong className="font-mono font-semibold text-light-on-surface dark:text-dark-on-surface">
+                      {cart.shelves} × {cart.per_shelf} = {cart.shelves * cart.per_shelf} espaços
+                    </strong>
+                  </span>
+                  <span className="font-mono text-[11px] font-medium">{pct}% preenchido</span>
+                </div>
               </div>
             </div>
-          ))}
+            );
+          })}
 
           <button
             type="button"

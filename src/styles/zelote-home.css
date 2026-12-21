@@ -50,14 +50,29 @@
 
 .slot-tile {
   aspect-ratio: 1;
-  border-radius: 4px;
+  border-radius: 5px;
   position: relative;
   display: grid;
   place-items: center;
   font-weight: 600;
+  overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
-  transition: opacity 200ms ease, box-shadow 120ms ease, background 150ms ease, transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: opacity 200ms ease, box-shadow 180ms ease, background 260ms ease, border-color 260ms ease, color 220ms ease, transform 190ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Textura removida de ::before por desempenho em listas grandes; mantém apenas o gradiente sutil */
+.slot-tile:not(.st-vago)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, transparent 48%);
+  opacity: 0.6;
+}
+.dark .slot-tile:not(.st-vago)::before {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, transparent 48%);
+  opacity: 0.5;
 }
 
 .boot .slot-tile {
@@ -67,10 +82,15 @@
 
 .slot-tile:hover,
 .slot-tile:focus-visible {
-  transform: translateY(-1px) scale(1.1);
+  transform: translateY(-1px) scale(1.08);
   z-index: 10;
   box-shadow: 0 0 0 2px #0F1829;
   outline: none;
+}
+
+.slot-tile:active {
+  transform: translateY(0) scale(0.96);
+  transition-duration: 90ms;
 }
 
 .dark .slot-tile:hover,
@@ -212,12 +232,13 @@
 .room-chip.drag-over-ok {
   outline: 2px solid #12733F;
   outline-offset: 1px;
-  transform: scale(1.14);
-  z-index: 3;
+  transform: translateY(-2px) scale(1.16);
+  box-shadow: 0 6px 14px -4px rgba(18, 115, 63, 0.45);
+  z-index: 5;
 }
 
 .slot-tile.land {
-  animation: zl-land 550ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: zl-land 520ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .slot-tile.sel-src {
@@ -274,15 +295,15 @@
 }
 
 .stitch-dot-canvas {
-  background-color: #F4F6FB;
-  background-image: radial-gradient(#CBD5E3 1.25px, transparent 1.25px);
-  background-size: 20px 20px;
+  background-color: #EEF3F9;
+  background-image: radial-gradient(rgba(100, 116, 139, 0.30) 1px, transparent 1px);
+  background-size: 22px 22px;
 }
 
 .dark .stitch-dot-canvas {
-  background-color: #16181C;
-  background-image: radial-gradient(#383C44 1.25px, transparent 1.25px);
-  background-size: 20px 20px;
+  background-color: #15171C;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.20) 1px, transparent 1px);
+  background-size: 22px 22px;
 }
 
 /* Tactile Finish & Inner Top Highlights */
@@ -344,8 +365,8 @@
 /* Tema Azul Marinho Profundo (Azul) */
 html[data-theme="azul"] .stitch-dot-canvas {
   background-color: #0E1729;
-  background-image: radial-gradient(#2A3E63 1.25px, transparent 1.25px);
-  background-size: 20px 20px;
+  background-image: radial-gradient(rgba(147, 197, 253, 0.22) 1px, transparent 1px);
+  background-size: 22px 22px;
 }
 html[data-theme="azul"] .st-free {
   background: linear-gradient(#3A4B6B, #2C3A55);
@@ -416,8 +437,8 @@ html[data-theme="azul"] [data-room-cb].room-cb-loan {
 /* Tema Preto Puro (Black) */
 html[data-theme="black"] .stitch-dot-canvas {
   background-color: #090A0D;
-  background-image: radial-gradient(#262932 1.25px, transparent 1.25px);
-  background-size: 20px 20px;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+  background-size: 22px 22px;
 }
 
 /* Acabamento tátil nos cartões principais */
@@ -439,17 +460,24 @@ aside > section,
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 4px 14px rgba(0, 0, 0, 0.35);
 }
-/* Refino do tema claro: cartões brancos com gradiente sutil sobre página azul-acinzentada */
+/* Refino do tema claro: contraste profissional entre fundo, cartões e canvas */
+html:not(.dark) body,
+html:not(.dark) .min-h-screen,
+html:not(.dark) .zl-home-root {
+  background-color: #E9EFF7 !important;
+  background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255, 255, 255, 0.72), transparent 70%);
+}
 html:not(.dark) section[aria-label="Boas-vindas e marca da instituição"],
 html:not(.dark) #fleet,
 html:not(.dark) aside > section,
-html:not(.dark) #building-map {
-  background: linear-gradient(180deg, #FFFFFF 0%, #FAFBFE 100%);
-  border-color: #D5DEEB;
+html:not(.dark) #building-map,
+html:not(.dark) [data-slot="changelog-timeline"] {
+  background: #FFFFFF;
+  border-color: #C9D4E4;
   box-shadow:
-    inset 0 1px 0 #FFFFFF,
-    0 1px 2px rgba(15, 23, 42, 0.04),
-    0 10px 28px -20px rgba(15, 23, 42, 0.22);
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 8px 24px -16px rgba(15, 23, 42, 0.22);
 }
 html[data-theme="azul"] section[aria-label="Boas-vindas e marca da instituição"],
 html[data-theme="azul"] #fleet,
@@ -592,17 +620,23 @@ html[data-theme="azul"] [data-slot="changelog-timeline"] [data-live-status] {
   border-color: #2B3D5E !important;
 }
 
-/* Dock mobile da Home com 6 atalhos: ajusta só o rótulo para caber sem alterar o visual do Agendamento */
-.lg-home-dock [role="tab"] > span:last-child {
-  font-size: clamp(8.5px, 2.4vw, 10.5px);
-  letter-spacing: -0.01em;
-  transform: scaleX(0.92);
-  transform-origin: center;
+/* Dock mobile da Home com 6 atalhos: tipografia nítida sem distorção horizontal */
+.lg-home-dock [role="tab"] {
+  gap: 2px;
 }
 
-@media (max-width: 340px) {
+.lg-home-dock [role="tab"] > span:last-child {
+  font-size: clamp(9px, 2.35vw, 10.5px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+@media (max-width: 360px) {
   .lg-home-dock [role="tab"] > span:last-child {
-    font-size: 8px;
+    font-size: 8.5px;
+    letter-spacing: -0.03em;
   }
 }
 

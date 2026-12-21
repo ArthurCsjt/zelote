@@ -64,17 +64,17 @@ body:has(.ag-overlay) .lg-sidebar-portal {
 /* Estilos da LiquidGlassTabBar (21st.dev) com suporte Light & Dark */
 .lg-tab-bar-base {
   background: linear-gradient(180deg,
-      rgba(241, 245, 249, 0.72) 0%,
-      rgba(226, 232, 240, 0.58) 55%,
-      rgba(241, 245, 249, 0.68) 100%);
-  backdrop-filter: blur(22px) saturate(1.85);
-  -webkit-backdrop-filter: blur(22px) saturate(1.85);
+      rgba(248, 250, 252, 0.80) 0%,
+      rgba(241, 245, 249, 0.68) 55%,
+      rgba(248, 250, 252, 0.78) 100%);
+  backdrop-filter: blur(24px) saturate(1.9);
+  -webkit-backdrop-filter: blur(24px) saturate(1.9);
   box-shadow:
-    0 14px 34px -8px rgba(15, 23, 42, 0.24),
-    0 4px 12px rgba(15, 23, 42, 0.10),
-    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.94),
-    inset 0 -1.5px 2px rgba(255, 255, 255, 0.65),
-    0 0 0 1px rgba(15, 23, 42, 0.14);
+    0 16px 36px -10px rgba(15, 23, 42, 0.20),
+    0 4px 12px rgba(15, 23, 42, 0.08),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.96),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.70),
+    0 0 0 1px rgba(15, 23, 42, 0.11);
 }
 
 .dark .lg-tab-bar-base,

@@ -137,41 +137,46 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
       <section
         id="hero-banner"
         aria-label="Boas-vindas e marca da instituição"
-        className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-2xl shadow-sm px-4 sm:px-5 lg:px-6 py-3.5 sm:py-4 grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-x-3 sm:gap-x-4 gap-y-3"
+        className="relative overflow-hidden bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/80 dark:border-dark-outline-variant/80 rounded-2xl shadow-sm px-4 sm:px-6 py-4 sm:py-5 grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_auto] lg:grid-cols-[1.2fr_auto_1fr] items-center gap-x-4 sm:gap-x-6 gap-y-4 transition-shadow duration-200"
       >
-        <div className="col-span-2 md:col-span-1 min-w-0">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-24 h-56 w-56 rounded-full bg-light-primary/[0.04] dark:bg-dark-primary/[0.06] blur-3xl"
+        />
+
+        <div className="relative col-span-2 md:col-span-1 min-w-0">
           <h1
             id="hero-greeting"
-            className="font-headline text-[22px] sm:text-[28px] lg:text-[32px] leading-[1.12] font-bold text-light-on-surface dark:text-dark-on-surface tracking-tight"
+            className="font-headline text-[22px] sm:text-[26px] lg:text-[30px] leading-[1.12] font-bold text-light-on-surface dark:text-dark-on-surface tracking-tight"
           >
             {displayNameCapitalized ? `${greeting}, ${displayNameCapitalized}` : greeting}
           </h1>
 
           <div
             id="hero-summary"
-            className="mt-1.5 sm:mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-body text-[12px] sm:text-[12.5px] leading-5 text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums"
+            className="mt-2.5 flex flex-wrap items-center gap-2 font-body text-[12px] leading-5 text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums"
           >
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-light-surface-container-low/80 dark:bg-dark-surface-container/70 border border-light-outline-variant/50 dark:border-dark-outline-variant/50 whitespace-nowrap">
               <span className="w-1.5 h-1.5 rounded-full bg-success shrink-0" aria-hidden="true" />
               <span>
                 <b className="font-semibold text-light-on-surface dark:text-dark-on-surface">{totalInCarts}</b>{' '}
-                prontos nos carrinhos
+                prontos
               </span>
             </span>
-            <span className="text-light-outline-variant dark:text-dark-outline-variant" aria-hidden="true">
-              ·
-            </span>
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-light-surface-container-low/80 dark:bg-dark-surface-container/70 border border-light-outline-variant/50 dark:border-dark-outline-variant/50 whitespace-nowrap">
               <span className="w-1.5 h-1.5 rounded-full bg-light-primary dark:bg-dark-primary shrink-0" aria-hidden="true" />
               <span>
                 <b className="font-semibold text-light-on-surface dark:text-dark-on-surface">{totalActiveLoans}</b>{' '}
                 em uso
               </span>
             </span>
-            <span className="text-light-outline-variant dark:text-dark-outline-variant" aria-hidden="true">
-              ·
-            </span>
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border whitespace-nowrap ${
+                criticalCount > 0
+                  ? 'bg-light-error/8 dark:bg-dark-error/12 border-light-error/30 dark:border-dark-error/30 text-light-error dark:text-dark-error'
+                  : 'bg-light-surface-container-low/80 dark:bg-dark-surface-container/70 border-light-outline-variant/50 dark:border-dark-outline-variant/50'
+              }`}
+            >
               <span
                 className={
                   criticalCount > 0
@@ -180,7 +185,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                 }
                 aria-hidden="true"
               />
-              <span className={criticalCount > 0 ? 'text-light-on-surface-variant dark:text-dark-on-surface-variant' : ''}>
+              <span>
                 <b
                   className={
                     criticalCount > 0
@@ -196,17 +201,17 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
           </div>
         </div>
 
-        <div className="col-start-1 md:col-start-2 flex items-center min-w-0 lg:justify-center lg:border-x lg:border-light-outline-variant/50 dark:lg:border-dark-outline-variant/50 lg:px-8">
+        <div className="relative col-start-1 md:col-start-2 flex items-center min-w-0 lg:justify-center lg:border-x lg:border-light-outline-variant/50 dark:lg:border-dark-outline-variant/50 lg:px-7">
           <button
             id="btn-school-brand"
             type="button"
             onClick={handleOpenBrand}
             title="Configurar logo e nome do colégio"
-            className="group inline-flex items-center gap-2 sm:gap-2.5 px-1 sm:px-2 py-1 sm:py-1.5 rounded-xl hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors min-w-0 max-w-full"
+            className="group inline-flex items-center gap-2.5 sm:gap-3 px-2.5 py-2 rounded-xl border border-transparent hover:border-light-outline-variant/70 dark:hover:border-dark-outline-variant/70 hover:bg-light-surface-container-low/70 dark:hover:bg-dark-surface-container/70 transition-all duration-150 min-w-0 max-w-full"
           >
             <div
               id="school-logo-box"
-              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl border grid place-items-center overflow-hidden shrink-0 transition-colors ${
+              className={`w-12 h-12 sm:w-13 sm:h-13 rounded-xl border grid place-items-center overflow-hidden shrink-0 shadow-xs transition-all duration-150 group-hover:scale-[1.03] ${
                 brandLogo
                   ? 'border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-white dark:bg-dark-surface-container-high'
                   : 'border-light-primary/20 dark:border-dark-primary/20 bg-light-primary/10 dark:bg-dark-primary/10 group-hover:border-light-primary/40 dark:group-hover:border-dark-primary/40'
@@ -221,7 +226,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                 />
               ) : (
                 <span
-                  className="material-symbols-outlined text-[19px] sm:text-[20px] text-light-primary dark:text-dark-primary"
+                  className="material-symbols-outlined text-[24px] sm:text-[26px] text-light-primary dark:text-dark-primary"
                   aria-hidden="true"
                 >
                   school
@@ -241,27 +246,19 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
           </button>
         </div>
 
-        <div className="col-start-2 md:col-start-3 flex items-center justify-end min-w-0">
-          <div className="flex flex-col items-end gap-1 sm:gap-1.5 min-w-0">
+        <div className="relative col-start-2 md:col-start-3 flex items-center justify-end min-w-0">
+          <div className="inline-flex flex-col items-end gap-1 min-w-0 px-3 py-2 rounded-xl bg-light-surface-container-low/60 dark:bg-dark-surface-container/50 border border-light-outline-variant/50 dark:border-dark-outline-variant/50">
             <div
               id="hero-date"
-              className="inline-flex items-center gap-1.5 font-label text-[11.5px] sm:text-[12.5px] font-semibold text-light-on-surface dark:text-dark-on-surface whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 font-label text-[12px] sm:text-[12.5px] font-semibold text-light-on-surface dark:text-dark-on-surface whitespace-nowrap"
             >
               <span
-                className="material-symbols-outlined text-[14px] sm:text-[15px] text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80"
+                className="material-symbols-outlined text-[15px] text-light-primary dark:text-dark-primary"
                 aria-hidden="true"
               >
                 calendar_today
               </span>
               {dateFormatted}
-            </div>
-            <div className="inline-flex items-center gap-1.5 h-6 px-2 sm:px-2.5 rounded-full bg-light-surface-container/70 dark:bg-dark-surface-container/70 border border-light-outline-variant/60 dark:border-dark-outline-variant/60 font-body text-[11px] sm:text-[11.5px] text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap">
-              <span className="w-1.5 h-1.5 rounded-full bg-success shrink-0" aria-hidden="true" />
-              <span id="hero-shift">{shiftLabel}</span>
-              <span className="hidden sm:inline opacity-40" aria-hidden="true">
-                ·
-              </span>
-              <span className="hidden sm:inline">Em tempo real</span>
             </div>
           </div>
         </div>

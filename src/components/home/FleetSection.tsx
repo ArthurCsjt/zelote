@@ -374,16 +374,16 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
       data-filter={filter === 'all' ? '' : filter}
       aria-labelledby="fleet-title"
       className={cn(
-        'flex-1 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-2xl shadow-sm flex flex-col',
+        'flex-1 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/80 dark:border-dark-outline-variant/80 rounded-2xl shadow-sm flex flex-col overflow-hidden transition-shadow duration-200',
         bootAnim && 'boot',
         fullscreen && 'fixed inset-2 sm:inset-4 z-50 shadow-2xl',
         isSemanticDetail && 'fleet-detail'
       )}
     >
       {/* Header */}
-      <div className="px-4 sm:px-5 pt-3.5 pb-3 flex flex-col gap-2.5">
+      <div className="px-4 sm:px-5 pt-3.5 pb-3 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 bg-light-surface-container-low/25 dark:bg-dark-surface-container/20 flex flex-col gap-2.5">
         <div className="flex items-center justify-between gap-2 sm:gap-4">
-          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-0.5 sm:gap-x-2.5 sm:gap-y-1 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-1 sm:gap-x-2.5 sm:gap-y-1 min-w-0">
             <h2
               id="fleet-title"
               className="font-headline text-[17px] sm:text-[18px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface whitespace-nowrap"
@@ -392,7 +392,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
             </h2>
             <p
               id="fleet-sub"
-              className="font-body text-[11.5px] sm:text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate sm:whitespace-nowrap"
+              className="inline-flex items-center w-fit px-2 py-0.5 rounded-full bg-light-surface-container-low/90 dark:bg-dark-surface-container/80 border border-light-outline-variant/50 dark:border-dark-outline-variant/50 font-body text-[11px] sm:text-[11.5px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant truncate sm:whitespace-nowrap tabular-nums"
             >
               {totalSlots} espaços em {snapshot.carts.length} carrinhos
             </p>
@@ -634,10 +634,10 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
           tool === 'pan' ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
         )}
       >
-        <div className="pointer-events-none absolute top-2.5 left-3.5 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-surface-container-lowest/85 dark:bg-dark-surface-container-low/85 backdrop-blur-sm border border-light-outline-variant/70 dark:border-dark-outline-variant/70 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">open_with</span>
-          <span className="sm:hidden">Pinça para zoom · Mover: use a barra</span>
-          <span className="hidden sm:inline">Arraste o fundo para mover · Ctrl + Scroll para zoom</span>
+        <div className="pointer-events-none absolute top-2 left-3 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-surface-container-lowest/80 dark:bg-dark-surface-container-low/80 backdrop-blur-sm border border-light-outline-variant/60 dark:border-dark-outline-variant/60 font-label text-[10.5px] leading-4 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span className="material-symbols-outlined text-[12px]" aria-hidden="true">open_with</span>
+          <span className="sm:hidden">Pinça zoom · Barra move</span>
+          <span className="hidden sm:inline">Arrastar · Ctrl+Scroll zoom</span>
         </div>
 
         <div
@@ -668,18 +668,18 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
               const isCollapsed = collapsedCarts.has(cart.id);
 
               return (
-                <div key={cart.id} className="grid grid-cols-1 sm:grid-cols-[164px_1fr] gap-3 items-center">
-                  <div className="w-full max-w-[156px] space-y-1.5">
+                <div key={cart.id} className="grid grid-cols-1 sm:grid-cols-[172px_1fr] gap-3 items-center">
+                  <div className="w-full max-w-[168px] space-y-2 rounded-xl border border-light-outline-variant/75 dark:border-dark-outline-variant/60 bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-low/90 p-2.5 shadow-sm backdrop-blur-sm transition-shadow duration-150 hover:shadow-md">
                     <button
                       type="button"
                       aria-expanded={!isCollapsed}
                       onClick={() => toggleCartCollapsed(cart.id)}
-                      className="group inline-flex items-center gap-1 max-w-full font-headline text-[15px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface"
+                      className="group inline-flex items-center justify-between w-full gap-1 max-w-full font-headline text-[14.5px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface"
                     >
                       <span className="truncate">{cart.name}</span>
                       <span
                         className={cn(
-                          'material-symbols-outlined text-[16px] text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80 transition-transform group-hover:text-light-on-surface dark:group-hover:text-dark-on-surface',
+                          'material-symbols-outlined text-[16px] text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80 transition-transform group-hover:text-light-on-surface dark:group-hover:text-dark-on-surface shrink-0',
                           isCollapsed && '-rotate-90'
                         )}
                         aria-hidden="true"
@@ -690,7 +690,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
 
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className="font-mono text-[10.5px] tracking-wide text-light-on-surface-variant/85 dark:text-dark-on-surface-variant/85"
+                        className="px-1.5 py-0.5 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/50 dark:border-dark-outline-variant/50 font-mono text-[10px] font-medium tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant"
                         title="Código do carrinho"
                       >
                         {cart.code}
@@ -704,9 +704,9 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
                       </span>
                     </div>
 
-                    <div className="h-1 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+                    <div className="h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-light-primary/80 dark:bg-dark-primary/80 transition-[width] duration-300"
+                        className="h-full rounded-full bg-gradient-to-r from-light-primary to-light-primary/75 dark:from-dark-primary dark:to-dark-primary/75 transition-[width] duration-300"
                         style={{ width: `${Math.min(100, (availCount / Math.max(1, cap)) * 100)}%` }}
                       />
                     </div>
@@ -980,6 +980,9 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
           initialSelectedIds={bulkTarget.initialSelectedIds}
           onClose={() => setBulkTarget(null)}
           onConfirm={handleBulkConfirm}
+          onLoanSuccess={() => {
+            void onRefresh();
+          }}
         />
       )}
 

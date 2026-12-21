@@ -509,7 +509,11 @@ export function LiquidGlassSidebar({
                 role="tab"
                 aria-selected={idx === activeIndex}
                 aria-label={item.ariaLabel || item.label}
-                className="flex h-full min-h-0 flex-col items-center justify-center gap-[3px] text-zinc-900 dark:text-zinc-200"
+                className={`flex h-full min-h-0 flex-col items-center justify-center gap-[3px] transition-all duration-150 ${
+                  hovered?.index === idx && idx !== activeIndex
+                    ? "scale-110 text-zinc-950 dark:text-white"
+                    : "text-zinc-800/85 dark:text-zinc-300/90"
+                }`}
               >
                 <span className="relative flex items-center justify-center">
                   {item.icon}
@@ -599,7 +603,7 @@ export function LiquidGlassSidebar({
       {hovered && items[hovered.index] && (
         <div
           role="tooltip"
-          className="pointer-events-none absolute left-[calc(100%+12px)] z-50 -translate-y-1/2 whitespace-nowrap rounded-full bg-[#0F1829] px-2.5 py-1 text-[11px] font-semibold leading-[14px] text-[#F8FAFC] shadow-[0_6px_16px_rgba(15,24,41,0.22)] dark:bg-[#E8EDF8] dark:text-[#0F1829]"
+          className="pointer-events-none absolute left-[calc(100%+12px)] z-50 -translate-y-1/2 whitespace-nowrap rounded-lg border border-white/10 bg-[#0F1829] px-3 py-1.5 text-[11.5px] font-semibold leading-[14px] tracking-tight text-[#F8FAFC] shadow-[0_8px_24px_rgba(15,24,41,0.28)] dark:border-black/10 dark:bg-[#F1F5F9] dark:text-[#0F1829] dark:shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
           style={{ top: hovered.centerY, fontFamily: '"Manrope", sans-serif' }}
         >
           {items[hovered.index].label}

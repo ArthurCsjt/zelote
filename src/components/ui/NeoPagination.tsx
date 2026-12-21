@@ -48,36 +48,36 @@ export function NeoPagination({
     };
 
     return (
-        <nav className={cn("flex flex-wrap items-center justify-center gap-3 py-6 px-2", className)}>
+        <nav className={cn("flex items-center justify-center gap-1.5 py-2 px-1", className)}>
             <button
+                type="button"
                 onClick={() => onPageChange(currentPage - 1)}
                 disabled={currentPage === 1}
+                aria-label="Página anterior"
                 className={cn(
-                    "px-4 h-10 flex items-center gap-2 font-black uppercase text-[10px] tracking-wider border-[3px] border-black dark:border-white transition-all duration-200",
-                    "bg-white dark:bg-zinc-900 text-black dark:text-white",
-                    "disabled:opacity-30 disabled:cursor-not-allowed disabled:shadow-none",
-                    currentPage !== 1 && "shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-[3px_3px_0px_0px_rgba(255,255,255,0.2)] hover:shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 hover:-translate-x-0.5 active:translate-y-0 active:translate-x-0 active:shadow-none"
+                    "h-7 w-7 flex items-center justify-center rounded-md border border-zinc-200 dark:border-zinc-700 transition-colors",
+                    "bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200",
+                    "hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-35 disabled:cursor-not-allowed"
                 )}
             >
-                <ChevronLeft className="h-4 w-4" />
-                <span>Anterior</span>
+                <ChevronLeft className="h-3.5 w-3.5" />
             </button>
 
-            <div className="flex flex-wrap items-center justify-center gap-2">
-                {renderPageNumbers().map((pageButton, index) => {
-                    // Re-rendering with better styles
+            <div className="flex items-center justify-center gap-1">
+                {renderPageNumbers().map((pageButton) => {
                     const pageNum = (pageButton as React.ReactElement).key;
                     const isActive = currentPage === Number(pageNum);
 
                     return (
                         <button
+                            type="button"
                             key={pageNum}
                             onClick={() => onPageChange(Number(pageNum))}
                             className={cn(
-                                "w-10 h-10 flex items-center justify-center font-black text-xs transition-all duration-200 border-[3px] border-black dark:border-white",
+                                "h-7 min-w-[28px] px-1.5 flex items-center justify-center rounded-md font-semibold text-[11px] transition-colors border",
                                 isActive
-                                    ? "bg-black text-white dark:bg-white dark:text-black shadow-[3px_3px_0px_0px_rgba(59,130,246,0.5)] transform translate-x-0.5 translate-y-0.5"
-                                    : "bg-white text-black dark:bg-zinc-900 dark:text-white shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-[3px_3px_0px_0px_rgba(255,255,255,0.1)] hover:shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 hover:-translate-x-0.5 active:translate-y-0 active:translate-x-0 active:shadow-none"
+                                    ? "bg-zinc-900 text-white border-zinc-900 dark:bg-white dark:text-zinc-900 dark:border-white"
+                                    : "bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-100 dark:bg-zinc-900 dark:text-zinc-300 dark:border-zinc-700 dark:hover:bg-zinc-800"
                             )}
                         >
                             {pageNum}
@@ -87,17 +87,17 @@ export function NeoPagination({
             </div>
 
             <button
+                type="button"
                 onClick={() => onPageChange(currentPage + 1)}
                 disabled={currentPage === totalPages}
+                aria-label="Próxima página"
                 className={cn(
-                    "px-4 h-10 flex items-center gap-2 font-black uppercase text-[10px] tracking-wider border-[3px] border-black dark:border-white transition-all duration-200",
-                    "bg-white dark:bg-zinc-900 text-black dark:text-white",
-                    "disabled:opacity-30 disabled:cursor-not-allowed disabled:shadow-none",
-                    currentPage !== totalPages && "shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-[3px_3px_0px_0px_rgba(255,255,255,0.2)] hover:shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 hover:-translate-x-0.5 active:translate-y-0 active:translate-x-0 active:shadow-none"
+                    "h-7 w-7 flex items-center justify-center rounded-md border border-zinc-200 dark:border-zinc-700 transition-colors",
+                    "bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200",
+                    "hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-35 disabled:cursor-not-allowed"
                 )}
             >
-                <span>Próximo</span>
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="h-3.5 w-3.5" />
             </button>
         </nav>
     );

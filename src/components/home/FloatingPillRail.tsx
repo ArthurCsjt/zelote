@@ -177,7 +177,7 @@ export const FloatingPillRail: React.FC<FloatingPillRailProps> = ({ onNavigate }
 
       if (entry.kind === 'anchor') {
         if (!isHome) {
-          window.location.assign(entry.id === 'hero-banner' ? '/' : `/#${entry.id}`);
+          navigate(entry.id === 'hero-banner' ? '/' : `/#${entry.id}`);
           return;
         }
         setActiveSection(entry.id);

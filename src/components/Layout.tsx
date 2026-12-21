@@ -209,7 +209,7 @@ const Layout: React.FC<LayoutProps> = ({
           <div className="neo-header-flow absolute bottom-0 left-0 h-2 w-full" aria-hidden="true" />
         </div>
 
-        <div className="relative max-w-7xl mx-auto pl-2 sm:pl-3 pr-3 sm:pr-4 sm:px-6 lg:px-8">
+        <div className="relative w-full px-3 sm:px-4 lg:px-5">
           <div className="flex justify-between items-center h-14 sm:h-16">
             <div className="flex items-center gap-2 sm:gap-4 shrink-0">
               {showBackButton && (

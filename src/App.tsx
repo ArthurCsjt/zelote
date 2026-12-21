@@ -56,6 +56,16 @@ const queryClient = new QueryClient({
  * Componente que escuta eventos globais de autenticação e hash da URL
  * para lidar com convites e recuperação de senha.
  */
+const ScrollToTop = () => {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (!hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
+  }, [pathname, hash]);
+  return null;
+};
+
 const AuthRedirectHandler = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -115,6 +125,11 @@ const ToasterWrapper = () => {
 const App = () => {
   useEffect(() => {
     logger.info("Application mounted");
+    // Pré-carrega o chunk de Agendamento em segundo plano para abrir instantaneamente ao clicar no menu
+    const timer = window.setTimeout(() => {
+      void import("./pages/SchedulingPage");
+    }, 1500);
+    return () => window.clearTimeout(timer);
   }, []);
 
   return (
@@ -127,6 +142,7 @@ const App = () => {
               <RealtimeSyncHandler />
               <PrintProvider>
                 <BrowserRouter>
+                  <ScrollToTop />
                   <AuthRedirectHandler />
                   <PWAUpdater />
                   <PWAInstallPrompt />

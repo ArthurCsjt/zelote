@@ -45,7 +45,7 @@ export const RecentActivityCard: React.FC<RecentActivityCardProps> = ({
     <div
       role="tablist"
       aria-label="Filtrar atividade recente"
-      className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-light-surface-container/70 dark:bg-dark-surface-container/70"
+      className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-light-surface-container/70 dark:bg-dark-surface-container/70 border border-light-outline-variant/50 dark:border-dark-outline-variant/50"
     >
       {(
         [
@@ -63,10 +63,10 @@ export const RecentActivityCard: React.FC<RecentActivityCardProps> = ({
             aria-selected={active}
             onClick={() => setFilter(tab.id)}
             className={cn(
-              'h-7 px-2.5 rounded-md font-label text-[12px] transition-colors whitespace-nowrap',
+              'h-7 px-3 rounded-lg font-label text-[12px] transition-all duration-150 whitespace-nowrap',
               active
-                ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-semibold shadow-xs'
-                : 'text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80 hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-semibold shadow-sm ring-1 ring-light-outline-variant/40 dark:ring-dark-outline-variant/40'
+                : 'text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80 hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-lowest/40 dark:hover:bg-dark-surface-container-high/40'
             )}
           >
             {tab.label}

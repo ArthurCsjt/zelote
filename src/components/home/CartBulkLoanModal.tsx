@@ -23,14 +23,31 @@ interface CartBulkLoanModalProps {
   initialSelectedIds?: string[];
   onClose: () => void;
   onConfirm?: (items: CartChromebookItem[], form: BulkLoanFormValues) => Promise<void>;
+  /** Acionado logo após o empréstimo ser salvo, para atualizar os blocos e a atividade imediatamente */
+  onLoanSuccess?: (loanedIds: string[]) => void;
 }
 
 export const CartBulkLoanModal: React.FC<CartBulkLoanModalProps> = ({
   cart,
   carts = [],
   onClose,
+  onLoanSuccess,
 }) => {
   const [activeCartFilter, setActiveCartFilter] = useState<string>(() => cart?.id || 'all');
+  const [closing, setClosing] = useState(false);
+
+  const handleAnimatedClose = () => {
+    if (closing) return;
+    setClosing(true);
+    window.setTimeout(() => {
+      onClose();
+    }, 200);
+  };
+
+  const handleLoanSuccess = (loanedIds: string[]) => {
+    onLoanSuccess?.(loanedIds);
+    handleAnimatedClose();
+  };
 
   const allCarts = useMemo(() => {
     if (carts.length > 0) return carts;
@@ -62,34 +79,40 @@ export const CartBulkLoanModal: React.FC<CartBulkLoanModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Retirada em lote"
-      onClick={onClose}
-      className="fixed inset-0 z-[120] bg-black/55 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
+      onClick={handleAnimatedClose}
+      className={`fixed inset-0 z-[45] bg-slate-950/45 backdrop-blur-sm flex items-start sm:items-center justify-center pt-16 sm:pt-20 pb-4 px-2 sm:px-4 overflow-y-auto transition-opacity duration-200 ${
+        closing ? 'opacity-0 pointer-events-none' : 'opacity-100'
+      }`}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[960px] max-h-[90vh] flex flex-col rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className={`w-full max-w-[960px] max-h-[calc(100vh-96px)] flex flex-col rounded-[22px] bg-white dark:bg-dark-surface-container-low shadow-[0_24px_64px_-16px_rgba(15,23,42,0.45)] overflow-hidden border border-white/60 dark:border-dark-outline-variant transition-all duration-200 ease-out ${
+          closing
+            ? 'opacity-0 scale-95 translate-y-3'
+            : 'opacity-100 scale-100 translate-y-0 animate-in fade-in zoom-in-95 duration-150'
+        }`}
       >
-        {/* Cabeçalho compacto */}
-        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/70 dark:bg-dark-surface-container/70 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-light-primary/15 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary grid place-items-center shrink-0">
-              <span className="material-symbols-outlined text-[20px]">qr_code_scanner</span>
-            </div>
+        {/* Cabeçalho refinado */}
+        <div className="flex items-center justify-between gap-3 px-5 py-4 bg-white dark:bg-dark-surface-container border-b border-slate-200/80 dark:border-dark-outline-variant/70 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
             <div className="min-w-0">
-              <h2 className="font-headline text-[16px] font-bold leading-tight text-light-on-surface dark:text-dark-on-surface truncate">
-                {activeCart ? `Retirada em lote · ${activeCart.name}` : 'Retirada em lote · Carrinhos'}
-              </h2>
-              <p className="font-body text-[11.5px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                {availIds.length} equipamentos disponíveis {activeCart ? `em ${activeCart.code}` : `nos ${allCarts.length} carrinhos`}
-              </p>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="font-headline text-[17.5px] font-bold leading-tight tracking-tight text-slate-900 dark:text-dark-on-surface truncate">
+                  {activeCart ? `Retirada em lote · ${activeCart.name}` : 'Retirada em lote · Carrinhos'}
+                </h2>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 font-label text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                  {availIds.length} disponíveis {activeCart ? `em ${activeCart.code}` : `nos ${allCarts.length} carrinhos`}
+                </span>
+              </div>
             </div>
           </div>
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleAnimatedClose}
             aria-label="Fechar"
-            className="w-8 h-8 rounded-full grid place-items-center text-light-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors shrink-0"
+            className="w-8 h-8 rounded-lg border border-slate-200/80 dark:border-dark-outline-variant/70 bg-slate-50 dark:bg-dark-surface-container-high hover:bg-slate-100 dark:hover:bg-dark-surface-container-highest grid place-items-center text-slate-500 dark:text-dark-on-surface-variant hover:text-slate-900 dark:hover:text-dark-on-surface transition-colors shrink-0"
           >
             <span className="material-symbols-outlined text-[18px]">close</span>
           </button>
@@ -97,18 +120,18 @@ export const CartBulkLoanModal: React.FC<CartBulkLoanModalProps> = ({
 
         {/* Barra de seleção de carrinhos (acréscimo) */}
         {allCarts.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 px-4 py-2 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 shrink-0">
-            <span className="inline-flex items-center gap-1 mr-1 font-label text-[11px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              <span className="material-symbols-outlined text-[15px] text-light-primary">shopping_cart</span>
+          <div className="flex flex-wrap items-center gap-1.5 px-5 py-2.5 bg-slate-50/80 dark:bg-dark-surface-container/40 border-b border-slate-200/80 dark:border-dark-outline-variant/60 shrink-0">
+            <span className="inline-flex items-center gap-1 mr-1 font-label text-[11.5px] font-semibold text-slate-600 dark:text-dark-on-surface-variant">
+              <span className="material-symbols-outlined text-[15px] text-[#2563EB] dark:text-dark-primary">shopping_cart</span>
               Carrinhos:
             </span>
             <button
               type="button"
               onClick={() => setActiveCartFilter('all')}
-              className={`h-7 px-2.5 rounded-full border font-label text-[11px] transition-colors ${
+              className={`h-7 px-3 rounded-full border font-label text-[11.5px] font-semibold transition-colors ${
                 activeCartFilter === 'all'
-                  ? 'bg-light-primary text-light-on-primary border-light-primary dark:bg-dark-primary dark:text-dark-on-primary dark:border-dark-primary'
-                  : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+                  ? 'bg-[#1E3A8A] text-white border-[#1E3A8A] shadow-sm dark:bg-dark-primary dark:text-dark-on-primary dark:border-dark-primary'
+                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100 dark:bg-dark-surface dark:border-dark-outline-variant dark:text-dark-on-surface-variant'
               }`}
             >
               Todos
@@ -123,18 +146,18 @@ export const CartBulkLoanModal: React.FC<CartBulkLoanModalProps> = ({
                   key={c.id}
                   type="button"
                   onClick={() => setActiveCartFilter(c.id)}
-                  className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border font-label text-[11px] transition-colors ${
+                  className={`inline-flex items-center gap-1.5 h-7 px-3 rounded-full border font-label text-[11.5px] font-semibold transition-colors ${
                     isSelected
-                      ? 'bg-light-primary text-light-on-primary border-light-primary dark:bg-dark-primary dark:text-dark-on-primary dark:border-dark-primary'
-                      : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+                      ? 'bg-[#1E3A8A] text-white border-[#1E3A8A] shadow-sm dark:bg-dark-primary dark:text-dark-on-primary dark:border-dark-primary'
+                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100 dark:bg-dark-surface dark:border-dark-outline-variant dark:text-dark-on-surface-variant'
                   }`}
                 >
                   <span>{c.name}</span>
                   <span
                     className={`px-1.5 py-0.5 rounded-full font-mono text-[10px] leading-none ${
                       isSelected
-                        ? 'bg-white/20 text-white dark:bg-black/20 dark:text-dark-on-primary'
-                        : 'bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant'
+                        ? 'bg-white/25 text-white dark:bg-black/20 dark:text-dark-on-primary'
+                        : 'bg-slate-100 text-slate-600 dark:bg-dark-surface-container dark:text-dark-on-surface-variant'
                     }`}
                   >
                     {availCount}
@@ -146,9 +169,13 @@ export const CartBulkLoanModal: React.FC<CartBulkLoanModalProps> = ({
         )}
 
         {/* Corpo compacto com o LoanForm real do menu Empréstimo */}
-        <div className="flex-1 overflow-y-auto p-2.5 sm:p-3">
-          <div className="origin-top [&_input]:h-9 [&_input]:text-xs [&_textarea]:text-xs [&_textarea]:min-h-[60px] [&_button]:text-xs [&_.text-2xl]:text-lg [&_.text-xl]:text-base">
-            <LoanForm onBack={onClose} initialDeviceIds={availIds} />
+        <div className="flex-1 overflow-y-auto px-3 pt-1.5 pb-3 bg-[#F8FAFF] dark:bg-dark-surface-container-low">
+          <div className="origin-top [&>div]:!pt-0 [&>div]:!mt-0 [&_input]:h-8 [&_input]:text-[11.5px] [&_textarea]:text-[11.5px] [&_textarea]:min-h-[54px] [&_button]:text-[11px] [&_button:has(.lucide-qr-code)]:h-8 [&_button:has(.lucide-qr-code)]:w-8 [&_button:has(.lucide-qr-code)]:p-0 [&_button:has(.lucide-qr-code)]:shrink-0 [&_button:has(.lucide-qr-code)_svg]:h-4 [&_button:has(.lucide-qr-code)_svg]:w-4 [&_.text-2xl]:text-lg [&_.text-xl]:text-base">
+            <LoanForm
+              onBack={handleAnimatedClose}
+              initialDeviceIds={availIds}
+              onSuccess={handleLoanSuccess}
+            />
           </div>
         </div>
       </div>

@@ -22,28 +22,32 @@ export function HomeHeader({ search, name, role, onLoan, onReturn }: HomeHeaderP
   const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
   const [notificationOpen, setNotificationOpen] = useState(false);
-  return <header className="zh-topbar">
+  return <header className="zh-topbar backdrop-blur-md">
     <div className="zh-topbar-inner">
-      <div className="zh-brand"><span className="zh-brand-mark"><Shield size={19} /></span><span className="zh-wordmark">ZELOTE</span></div>
+      <div className="zh-brand group">
+        <span className="zh-brand-mark transition-transform duration-150 group-hover:scale-105"><Shield size={19} /></span>
+        <span className="zh-wordmark tracking-[0.08em]">ZELOTE</span>
+      </div>
       {search}
       <div className="zh-top-actions">
-        <Button className="zh-btn zh-btn-primary zh-desktop-action" onClick={onLoan} title="Nova retirada"><Plus size={16} /><span>Nova retirada</span></Button>
-        <Button className="zh-btn zh-desktop-action" onClick={onReturn} title="Dar baixa"><RotateCcw size={15} /><span className="zh-action-label">Dar baixa</span></Button>
+        <Button className="zh-btn zh-btn-primary zh-desktop-action shadow-sm transition-all duration-150 active:scale-[0.98]" onClick={onLoan} title="Nova retirada"><Plus size={16} /><span>Nova retirada</span></Button>
+        <Button className="zh-btn zh-desktop-action transition-all duration-150 active:scale-[0.98]" onClick={onReturn} title="Dar baixa"><RotateCcw size={15} /><span className="zh-action-label">Dar baixa</span></Button>
+        <span className="hidden sm:block h-5 w-px bg-light-outline-variant/60 dark:bg-dark-outline-variant/60 mx-0.5" aria-hidden="true" />
         <Popover open={notificationOpen} onOpenChange={setNotificationOpen}>
-          <PopoverTrigger asChild><Button variant="ghost" className="zh-btn zh-icon-btn" aria-label="Notificações" title="Notificações"><Bell size={18} /></Button></PopoverTrigger>
-          <PopoverContent align="end" className="w-[min(380px,calc(100vw-24px))] p-0"><NotificationFeed onClose={() => setNotificationOpen(false)} /></PopoverContent>
+          <PopoverTrigger asChild><Button variant="ghost" className="zh-btn zh-icon-btn transition-colors" aria-label="Notificações" title="Notificações"><Bell size={18} /></Button></PopoverTrigger>
+          <PopoverContent align="end" className="w-[min(380px,calc(100vw-24px))] p-0 rounded-xl shadow-xl overflow-hidden"><NotificationFeed onClose={() => setNotificationOpen(false)} /></PopoverContent>
         </Popover>
-        <Button variant="ghost" className="zh-btn zh-icon-btn" aria-label={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'} title="Alterar aparência" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</Button>
+        <Button variant="ghost" className="zh-btn zh-icon-btn transition-colors" aria-label={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'} title="Alterar aparência" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</Button>
         <DropdownMenu>
-          <DropdownMenuTrigger asChild><Button variant="ghost" className="zh-btn zh-icon-btn sm:w-auto" aria-label="Abrir perfil" title="Perfil"><span className="zh-avatar">{name.slice(0, 1).toUpperCase()}</span><span className="zh-profile-name">{name}</span><ChevronDown size={13} className="hidden sm:block" /></Button></DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-60">
-            <DropdownMenuLabel className="break-all">{user?.email}</DropdownMenuLabel>
+          <DropdownMenuTrigger asChild><Button variant="ghost" className="zh-btn zh-icon-btn sm:w-auto gap-1.5 transition-colors" aria-label="Abrir perfil" title="Perfil"><span className="zh-avatar">{name.slice(0, 1).toUpperCase()}</span><span className="zh-profile-name">{name}</span><ChevronDown size={13} className="hidden sm:block opacity-70" /></Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-60 rounded-xl p-1.5 shadow-xl">
+            <DropdownMenuLabel className="break-all text-xs font-medium text-muted-foreground px-2.5 py-1.5">{user?.email}</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => navigate('/settings')}><Settings size={16} className="mr-2" />Configurações</DropdownMenuItem>
-            {(role === 'admin' || role === 'super_admin') && <DropdownMenuItem onClick={() => navigate('/historico')}><History size={16} className="mr-2" />Histórico completo</DropdownMenuItem>}
-            {role === 'super_admin' && <DropdownMenuItem onClick={() => navigate('/admin-saas')}><Shield size={16} className="mr-2" />Painel SaaS</DropdownMenuItem>}
+            <DropdownMenuItem className="rounded-lg cursor-pointer" onClick={() => navigate('/settings')}><Settings size={15} className="mr-2 opacity-75" />Configurações</DropdownMenuItem>
+            {(role === 'admin' || role === 'super_admin') && <DropdownMenuItem className="rounded-lg cursor-pointer" onClick={() => navigate('/historico')}><History size={15} className="mr-2 opacity-75" />Histórico completo</DropdownMenuItem>}
+            {role === 'super_admin' && <DropdownMenuItem className="rounded-lg cursor-pointer" onClick={() => navigate('/admin-saas')}><Shield size={15} className="mr-2 opacity-75" />Painel SaaS</DropdownMenuItem>}
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={async () => { await logout(); navigate('/login', { replace: true }); }}><LogOut size={16} className="mr-2" />Sair</DropdownMenuItem>
+            <DropdownMenuItem className="rounded-lg cursor-pointer text-destructive focus:text-destructive" onClick={async () => { await logout(); navigate('/login', { replace: true }); }}><LogOut size={15} className="mr-2" />Sair</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

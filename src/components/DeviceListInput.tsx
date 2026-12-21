@@ -408,16 +408,16 @@ export function DeviceListInput({
             </div>
 
             {viewMode === 'compact' ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-72 overflow-y-auto p-2 bg-zinc-50/70 dark:bg-zinc-950/70 rounded-lg border border-zinc-200 dark:border-zinc-800">
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-1.5 max-h-72 overflow-y-auto p-2 bg-zinc-50/70 dark:bg-zinc-950/70 rounded-lg border border-zinc-200 dark:border-zinc-800">
                 {deviceList.map(chromebook => (
                   <div
                     key={chromebook.chromebook_id}
-                    className="flex items-center justify-between gap-1.5 p-2 bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-md shadow-xs text-xs"
+                    className="flex items-center justify-between gap-1 px-2 py-1.5 bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-md shadow-xs text-xs"
                   >
                     <div className="flex items-center gap-1.5 min-w-0 flex-1">
                       <Computer className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
                       <div className="flex flex-col min-w-0 leading-tight">
-                        <span className="font-mono font-black text-xs text-foreground truncate">{chromebook.chromebook_id}</span>
+                        <span className="font-mono font-black text-[11px] text-foreground whitespace-nowrap">{chromebook.chromebook_id}</span>
                         <span className="text-[9px] text-muted-foreground truncate font-medium">{chromebook.model || 'Padrão'}</span>
                       </div>
                     </div>

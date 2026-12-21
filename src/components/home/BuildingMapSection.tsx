@@ -331,12 +331,12 @@ export const BuildingMapSection: React.FC = () => {
       id="building-map"
       aria-labelledby="map-title"
       className={cn(
-        'bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-2xl shadow-sm overflow-hidden flex flex-col',
+        'bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/80 dark:border-dark-outline-variant/80 rounded-2xl shadow-sm overflow-hidden flex flex-col transition-shadow duration-200',
         fullscreen && 'fixed inset-2 sm:inset-4 z-50 shadow-2xl'
       )}
     >
       {/* Header */}
-      <div className="px-4 sm:px-5 py-3 border-b border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2.5">
+      <div className="px-4 sm:px-5 py-3 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-low/25 dark:bg-dark-surface-container/20 flex flex-col gap-2.5">
         {/* Linha 1: título + indicadores à esquerda, ações de edição discretas à direita */}
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
@@ -351,7 +351,7 @@ export const BuildingMapSection: React.FC = () => {
               id="map-summary"
               role="group"
               aria-label="Filtrar salas por situação"
-              className="flex flex-wrap items-center gap-0.5"
+              className="flex flex-wrap items-center gap-1.5"
             >
               {(
                 [
@@ -360,28 +360,28 @@ export const BuildingMapSection: React.FC = () => {
                     count: summary.inRoom,
                     label: 'na sala',
                     dot: 'bg-success',
-                    active: 'bg-success-container text-on-success-container',
+                    active: 'bg-success-container text-on-success-container border-success/40 shadow-xs',
                   },
                   {
                     key: 'use' as const,
                     count: summary.outRoom,
                     label: 'fora da sala',
                     dot: 'bg-warning',
-                    active: 'bg-warning-container text-on-warning-container',
+                    active: 'bg-warning-container text-on-warning-container border-warning/40 shadow-xs',
                   },
                   {
                     key: 'maint' as const,
                     count: summary.maint,
                     label: 'manutenção',
                     dot: 'bg-light-error dark:bg-dark-error',
-                    active: 'bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container',
+                    active: 'bg-light-error-container text-light-on-error-container border-light-error/40 dark:bg-dark-error-container dark:text-dark-on-error-container dark:border-dark-error/40 shadow-xs',
                   },
                   {
                     key: 'empty' as const,
                     count: summary.emptyRooms,
                     label: 'sem fixo',
                     dot: 'bg-light-outline',
-                    active: 'bg-light-surface-container text-light-on-surface',
+                    active: 'bg-light-surface-container text-light-on-surface border-light-outline/50 dark:bg-dark-surface-container-high dark:text-dark-on-surface shadow-xs',
                   },
                 ]
               ).map((item) => {
@@ -393,10 +393,10 @@ export const BuildingMapSection: React.FC = () => {
                     aria-pressed={active}
                     onClick={() => setStatusFilter(active ? 'all' : item.key)}
                     className={cn(
-                      'inline-flex items-center gap-1.5 h-6 px-2 rounded-md font-label text-[11.5px] font-medium transition-colors',
+                      'inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border font-label text-[11.5px] font-medium transition-colors',
                       active
                         ? item.active
-                        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                        : 'border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-lowest/80 dark:bg-dark-surface-container/60 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-outline-variant dark:hover:border-dark-outline-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
                     )}
                   >
                     <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', item.dot)} aria-hidden="true" />
@@ -515,25 +515,26 @@ export const BuildingMapSection: React.FC = () => {
       {planEdit && (
         <div
           id="map-plan-bar"
-          className="px-5 py-2.5 bg-light-primary/5 dark:bg-dark-primary/10 border-b border-light-primary/25 flex flex-wrap items-center justify-between gap-2.5"
+          className="px-4 sm:px-5 py-2.5 bg-gradient-to-r from-light-primary/[0.07] via-light-primary/[0.03] to-transparent dark:from-dark-primary/15 dark:via-dark-primary/5 dark:to-transparent border-b border-light-primary/20 dark:border-dark-primary/25 flex flex-wrap items-center justify-between gap-2.5"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 font-label text-label-sm text-light-primary dark:text-dark-primary">
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">architecture</span>
-              Planta virtual:
+            <span className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-light-primary/10 dark:bg-dark-primary/20 border border-light-primary/20 dark:border-dark-primary/30 font-label text-[11.5px] font-semibold text-light-primary dark:text-dark-primary">
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">architecture</span>
+              Planta virtual
             </span>
             <select
               id="plan-target-space"
               aria-label="Espaço alvo para inserir formas"
               value={targetFloor}
               onChange={(e) => setTargetFloor(e.target.value as Exclude<FloorTab, 'all'>)}
-              className="min-h-8 rounded-sm border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface px-2.5 font-label text-label-sm"
+              className="h-8 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface px-2.5 font-label text-[12px] font-medium shadow-2xs focus:border-light-primary/60 focus:outline-none transition-colors"
             >
               <option value="2Andar">2º Andar</option>
               <option value="1Andar">1º Andar</option>
               <option value="Terreo">Térreo</option>
               <option value="Subsolo">Subsolo</option>
             </select>
+            <span className="hidden sm:block h-5 w-px bg-light-outline-variant/60 dark:bg-dark-outline-variant/60" aria-hidden="true" />
             <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
@@ -548,12 +549,12 @@ export const BuildingMapSection: React.FC = () => {
                   type="button"
                   onClick={() => handleAddShape(label, kind, w, h)}
                   className={cn(
-                    'inline-flex items-center gap-1 min-h-8 px-2.5 rounded-sm border bg-light-surface-container-lowest dark:bg-dark-surface hover:border-light-primary font-label text-label-sm',
+                    'inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border bg-light-surface-container-lowest dark:bg-dark-surface shadow-2xs hover:border-light-primary/60 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-[12px] font-medium transition-all active:scale-[0.98]',
                     kind === 'zone'
                       ? highlight
                         ? 'border-dashed border-light-primary/60 text-light-primary dark:text-dark-primary'
-                        : 'border-dashed border-light-outline-variant'
-                      : 'border-light-outline-variant'
+                        : 'border-dashed border-light-outline-variant/85 dark:border-dark-outline-variant'
+                      : 'border-light-outline-variant/85 dark:border-dark-outline-variant'
                   )}
                 >
                   {btnText}
@@ -567,7 +568,7 @@ export const BuildingMapSection: React.FC = () => {
               id="btn-plan-auto"
               type="button"
               onClick={handleOrganizeRooms}
-              className="inline-flex items-center gap-1 min-h-8 px-2.5 rounded-sm border border-light-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface hover:bg-light-surface-container font-label text-label-sm"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface shadow-2xs hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-[12px] font-medium transition-all active:scale-[0.98]"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">grid_view</span>
               Organizar salas
@@ -583,7 +584,7 @@ export const BuildingMapSection: React.FC = () => {
                   toast.success('Planta salva no banco de dados.');
                 });
               }}
-              className="inline-flex items-center gap-1 min-h-8 px-3 rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-light-primary text-light-on-primary shadow-sm hover:opacity-95 font-label text-[12px] font-semibold transition-all active:scale-[0.98] disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">check</span>
               {savingPlan ? 'Salvando...' : 'Concluir'}
@@ -852,44 +853,53 @@ export const BuildingMapSection: React.FC = () => {
                               }}
                               style={{ left: geo.x, top: geo.y, width: geo.w, minHeight: geo.h }}
                               className={cn(
-                                'room-chip absolute z-10 flex flex-col justify-between rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/95 dark:bg-dark-surface-container-high/95 p-2.5 shadow-2xs transition-colors',
-                                planEdit ? 'cursor-move ring-1 ring-light-primary/15' : 'cursor-pointer hover:border-light-primary'
+                                'room-chip absolute z-10 flex flex-col justify-between rounded-xl border border-light-outline-variant/85 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container-high p-3 shadow-sm transition-all duration-150',
+                                planEdit ? 'cursor-move ring-2 ring-light-primary/20' : 'cursor-pointer hover:border-light-primary/60 hover:shadow-md'
                               )}
                             >
-                              <div className="flex items-center justify-between gap-1.5 pb-1.5 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40">
-                                <div className="flex items-center gap-1.5 min-w-0">
+                              <div className="flex items-center justify-between gap-2 pb-2 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50">
+                                <div className="flex items-center gap-2 min-w-0">
                                   {planEdit ? (
-                                    <span className="material-symbols-outlined text-[14px] text-light-primary/70 shrink-0" aria-hidden="true">
+                                    <span className="material-symbols-outlined text-[14px] text-light-primary/80 shrink-0" aria-hidden="true">
                                       drag_indicator
                                     </span>
                                   ) : (
-                                    <span className="w-2 h-2 rounded-full bg-success shrink-0" />
+                                    <span
+                                      className={cn(
+                                        'w-2 h-2 rounded-full shrink-0',
+                                        room.equipments.length > 0
+                                          ? 'bg-success ring-2 ring-success/20'
+                                          : 'border border-light-outline dark:border-dark-outline bg-light-surface-container-low dark:bg-dark-surface-container'
+                                      )}
+                                      aria-hidden="true"
+                                    />
                                   )}
-                                  <span className="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface truncate">
+                                  <span className="font-headline text-[13.5px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface truncate">
                                     {room.name}
                                   </span>
                                 </div>
-                                <span className="font-mono text-mono-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                                <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 font-mono text-[10.5px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
                                   {room.equipments.length}
                                 </span>
                               </div>
 
-                              <div className="flex flex-wrap gap-1.5 py-2 flex-1 content-start">
+                              <div className="flex flex-wrap gap-1.5 pt-2.5 pb-1 flex-1 content-start">
                                 {room.equipments.length === 0 ? (
-                                  <span className="font-body text-[11px] text-light-on-surface-variant/80 italic">
-                                    Sem Chromebook
-                                  </span>
+                                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-dashed border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/50 dark:bg-dark-surface-container/40 font-body text-[11px] text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/75">
+                                    <span className="material-symbols-outlined text-[13px] opacity-70" aria-hidden="true">laptop_chromebook</span>
+                                    <span>Sem fixo</span>
+                                  </div>
                                 ) : (
                                   room.equipments.map((eq) => (
                                     <span
                                       key={eq.id}
                                       data-room-cb="true"
                                       className={cn(
-                                        'inline-flex items-center gap-1 px-2 py-1 rounded-xs border font-mono text-mono-xs',
+                                        'inline-flex items-center gap-1.5 px-2 py-1 rounded-md border font-mono text-[10.5px] font-medium shadow-2xs',
                                         eq.status === 'free' &&
-                                          'border-success/50 bg-light-surface-container-lowest dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface',
+                                          'border-success/40 bg-success/5 text-light-on-surface dark:text-dark-on-surface',
                                         eq.status === 'use' &&
-                                          'room-cb-loan border-light-primary/60 text-light-primary dark:text-dark-primary bg-light-primary/10',
+                                          'room-cb-loan border-light-primary/50 text-light-primary dark:text-dark-primary bg-light-primary/10',
                                         eq.status === 'warn' &&
                                           'room-cb-warn border-warning text-on-warning-container bg-warning-container/70',
                                         eq.status === 'crit' &&
@@ -898,7 +908,15 @@ export const BuildingMapSection: React.FC = () => {
                                           'room-cb-crit border-light-error bg-light-error-container/60 text-light-on-error-container'
                                       )}
                                     >
-                                      <span className="w-1.5 h-1.5 rounded-full bg-success" />
+                                      <span
+                                        className={cn(
+                                          'w-1.5 h-1.5 rounded-full shrink-0',
+                                          eq.status === 'free' && 'bg-success',
+                                          eq.status === 'use' && 'bg-light-primary dark:bg-dark-primary',
+                                          eq.status === 'warn' && 'bg-warning',
+                                          (eq.status === 'crit' || eq.status === 'maint') && 'bg-light-error dark:bg-dark-error'
+                                        )}
+                                      />
                                       {eq.chromebookId}
                                     </span>
                                   ))

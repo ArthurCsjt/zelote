@@ -20,21 +20,21 @@ interface StructureEditorModalProps {
 const FLOORS: StructureFloor[] = FLOOR_IDS.map((id) => ({ id, name: FLOOR_NAMES[id] }));
 
 const FIELD =
-  'h-8 px-2.5 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface font-body text-[12px] text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/60 dark:placeholder:text-dark-on-surface-variant/60 focus:border-light-primary/60 dark:focus:border-dark-primary/60 focus:outline-none transition-colors';
+  'h-9 px-3 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface font-body text-[12.5px] text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/55 dark:placeholder:text-dark-on-surface-variant/55 shadow-sm focus:border-light-primary/70 dark:focus:border-dark-primary/70 focus:ring-2 focus:ring-light-primary/15 dark:focus:ring-dark-primary/20 focus:outline-none transition-all';
 
 const SECONDARY_BTN =
-  'inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-high font-label text-[11.5px] font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary/50 dark:hover:border-dark-primary/50 hover:text-light-primary dark:hover:text-dark-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
+  'inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface-container-high font-label text-[12px] font-medium text-light-on-surface dark:text-dark-on-surface shadow-sm hover:border-light-primary/50 dark:hover:border-dark-primary/50 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container hover:text-light-primary dark:hover:text-dark-primary transition-all disabled:opacity-40 disabled:cursor-not-allowed';
 
 const ROOM_DOT = (status?: string) =>
   status === 'free'
-    ? 'bg-success'
+    ? 'bg-success ring-4 ring-success/15'
     : status === 'maint'
-      ? 'bg-light-error dark:bg-dark-error'
+      ? 'bg-light-error dark:bg-dark-error ring-4 ring-light-error/15'
       : status === 'crit' || status === 'warn'
-        ? 'bg-warning'
+        ? 'bg-warning ring-4 ring-warning/15'
         : status
-          ? 'bg-light-primary dark:bg-dark-primary'
-          : 'border border-dashed border-light-outline dark:border-dark-outline';
+          ? 'bg-light-primary dark:bg-dark-primary ring-4 ring-light-primary/15'
+          : 'border-[1.5px] border-dashed border-light-outline-variant dark:border-dark-outline bg-light-surface-container-low dark:bg-dark-surface-container';
 
 interface RoomRowProps {
   room: BuildingRoom;
@@ -61,11 +61,11 @@ const RoomRow: React.FC<RoomRowProps> = ({
   };
 
   return (
-    <div className="px-3 sm:px-4 py-2.5 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(210px,260px)_32px] gap-2 sm:items-center">
+    <div className="px-3 sm:px-4 py-2.5 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(210px,260px)_36px] gap-2.5 sm:items-center transition-colors hover:bg-light-surface-container-low/60 dark:hover:bg-dark-surface-container/35">
       {/* Nome da sala */}
-      <div className="flex items-center gap-2 min-w-0">
+      <div className="flex items-center gap-2.5 min-w-0">
         <span
-          className={cn('w-1.5 h-1.5 rounded-full shrink-0', ROOM_DOT(firstEq?.status))}
+          className={cn('w-2.5 h-2.5 rounded-full shrink-0', ROOM_DOT(firstEq?.status))}
           title={
             !firstEq
               ? 'Sem Chromebook fixo'
@@ -145,9 +145,9 @@ const RoomRow: React.FC<RoomRowProps> = ({
         onClick={() => onDelete(room.id)}
         title="Remover sala"
         aria-label={`Remover sala ${room.name}`}
-        className="hidden sm:grid w-8 h-8 place-items-center rounded-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error dark:hover:text-dark-error hover:bg-light-error-container/40 dark:hover:bg-dark-error-container/30 transition-colors"
+        className="hidden sm:grid w-9 h-9 place-items-center rounded-lg border border-transparent text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80 hover:border-light-error/30 hover:text-light-error dark:hover:text-dark-error hover:bg-light-error-container/40 dark:hover:bg-dark-error-container/30 transition-all"
       >
-        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+        <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
           delete
         </span>
       </button>
@@ -407,7 +407,7 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
         </header>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-5 bg-light-surface-container-low/40 dark:bg-dark-surface/40">
+        <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-5 space-y-5 bg-[#EEF3F9] dark:bg-dark-surface/60">
           {error && (
             <div
               role="alert"
