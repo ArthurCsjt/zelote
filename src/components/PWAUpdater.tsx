@@ -35,7 +35,10 @@ export const PWAUpdater: React.FC = () => {
   useEffect(() => {
     if ('serviceWorker' in navigator) {
       let refreshing = false;
+      const hadController = Boolean(navigator.serviceWorker.controller);
       const handleControllerChange = () => {
+        // Evita reload/tela branca no primeiro acesso quando o SW apenas faz clients.claim()
+        if (!hadController) return;
         if (!refreshing) {
           refreshing = true;
           logger.info('Novo Service Worker ativado: recarregando a página.');
@@ -69,9 +72,11 @@ export const PWAUpdater: React.FC = () => {
 
   useEffect(() => {
     if (needRefresh) {
-      const isPWA = window.matchMedia('(display-mode: standalone)').matches || 
-                    (window.navigator as any).standalone || 
-                    document.referrer.includes('android-app://');
+      const isPWA =
+        (typeof window.matchMedia === 'function' &&
+          window.matchMedia('(display-mode: standalone)').matches) ||
+        (window.navigator as any).standalone ||
+        document.referrer.includes('android-app://');
 
       if (!isPWA) {
         logger.info('Web detectado: Atualizando automaticamente para a versão mais recente.');

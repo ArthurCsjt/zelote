@@ -9,7 +9,7 @@ cleanupOutdatedCaches();
 // Injeção do manifesto de precache do Vite
 precacheAndRoute(self.__WB_MANIFEST);
 
-const CACHE_NAME = 'zelote-cache-v7';
+const CACHE_NAME = 'zelote-cache-v8';
 const OFFLINE_URL = '/offline.html';
 
 // Tipos de recursos que queremos cachear agressivamente (Cache First)
@@ -43,15 +43,18 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Cache First para imagens e fontes
+    // Cache First para imagens e fontes (apenas respostas válidas)
     if (cacheFirstTypes.includes(request.destination)) {
         event.respondWith(
             caches.match(request).then(response => {
                 return response || fetch(request).then(fetchResponse => {
-                    return caches.open(CACHE_NAME).then(cache => {
-                        cache.put(request, fetchResponse.clone());
-                        return fetchResponse;
-                    });
+                    if (fetchResponse && fetchResponse.ok) {
+                        const clone = fetchResponse.clone();
+                        caches.open(CACHE_NAME).then(cache => {
+                            cache.put(request, clone);
+                        });
+                    }
+                    return fetchResponse;
                 });
             })
         );
