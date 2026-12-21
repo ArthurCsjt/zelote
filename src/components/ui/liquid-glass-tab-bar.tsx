@@ -116,8 +116,8 @@ export function LiquidGlassTabBar({
     dragging: false,
     initialized: false,
     barWidth: 0,
-    barHeight: 60,
-    padding: 5,
+    barHeight: 52,
+    padding: 4,
     slotWidth: 0,
     reducedMotion: false,
     inactive: false,
@@ -144,9 +144,9 @@ export function LiquidGlassTabBar({
     if (!bar) return null;
 
     const rect = bar.getBoundingClientRect();
-    const padding = 5;
+    const padding = 4;
     const barWidth = rect.width;
-    const barHeight = rect.height || 64;
+    const barHeight = rect.height || 52;
     const innerWidth = Math.max(0, barWidth - padding * 2);
     const slotWidth = innerWidth / Math.max(1, items.length);
 
@@ -178,15 +178,15 @@ export function LiquidGlassTabBar({
     const visualLift = Math.max(0, Math.min(1, lift));
 
     const restW = p.slotWidth;
-    const restH = H - 8;
+    const restH = H - 6;
 
-    const liftedW = p.slotWidth + 24;
-    const liftedH = H + 18;
+    const liftedW = p.slotWidth + 10;
+    const liftedH = H + 8;
 
     const speed = p.reducedMotion ? 0 : Math.abs(vx);
     const velNorm = Math.min(1, speed / 1150);
-    const velStretchX = 1 + velNorm * 0.28 * visualLift;
-    const velSquashY = 1 - velNorm * 0.14 * visualLift;
+    const velStretchX = 1 + velNorm * 0.18 * visualLift;
+    const velSquashY = 1 - velNorm * 0.1 * visualLift;
 
     const w = (restW + (liftedW - restW) * clampedLift) * velStretchX;
     const h = Math.max(restH, (restH + (liftedH - restH) * clampedLift) * velSquashY);
@@ -395,6 +395,15 @@ export function LiquidGlassTabBar({
     const touchedIdx = findNearestIndex(localX, p.slotWidth, p.padding);
     const exactCenter = getTabCenter(touchedIdx, p.slotWidth, p.padding);
 
+    // Sem aba ativa (dock da Home) ou ainda não inicializado: posiciona a gota direto no item tocado
+    // para evitar que ela venha "voando" de outro menu.
+    if (p.inactive || !p.initialized) {
+      p.x = exactCenter;
+      p.vx = 0;
+      p.lift = 0;
+      p.vLift = 0;
+    }
+
     p.dragging = true;
     p.targetLift = 1;
     p.targetX = exactCenter;
@@ -480,7 +489,7 @@ export function LiquidGlassTabBar({
 
   return (
     <div
-      className={`relative inline-flex w-full max-w-[450px] select-none ${className}`}
+      className={`relative inline-flex w-full max-w-[390px] select-none ${className}`}
     >
       <div
         ref={barRef}
@@ -493,7 +502,7 @@ export function LiquidGlassTabBar({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         onContextMenu={(e) => e.preventDefault()}
-        className="relative flex h-[60px] w-full cursor-grab touch-none items-center rounded-full px-[5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] active:cursor-grabbing"
+        className="relative flex h-[52px] w-full cursor-grab touch-none items-center rounded-full px-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] active:cursor-grabbing"
       >
         {/* Base de Vidro Translúcido da Tab Bar */}
         <div
@@ -507,7 +516,7 @@ export function LiquidGlassTabBar({
         {/* Camada 1: Ícones base (recortados pela silhueta exata da bolha) */}
         <div
           ref={baseLayerRef}
-          className="pointer-events-none absolute inset-0 z-10 flex items-center px-[5px]"
+          className="pointer-events-none absolute inset-0 z-10 flex items-center px-[4px]"
         >
           <div
             className="grid h-full w-full items-center"
@@ -520,13 +529,13 @@ export function LiquidGlassTabBar({
                 key={item.id}
                 role="tab"
                 aria-selected={idx === activeIndex}
-                className="flex h-full flex-col items-center justify-center gap-[3px] text-zinc-900 dark:text-zinc-200"
+                className="flex h-full flex-col items-center justify-center gap-[2px] text-zinc-900 dark:text-zinc-200"
               >
                 <span className="relative flex items-center justify-center">
                   {item.icon}
                   {renderBadge(item.badge)}
                 </span>
-                <span className="text-[11px] leading-[12px] font-semibold tracking-[-0.01em]">
+                <span className="text-[9.5px] leading-[11px] font-semibold tracking-[-0.01em] whitespace-nowrap">
                   {item.label}
                 </span>
               </div>
@@ -551,7 +560,7 @@ export function LiquidGlassTabBar({
           <div
             ref={blueLayerRef}
             style={{ transformOrigin: "0 0" }}
-            className="absolute top-0 left-0 flex items-center px-[5px] will-change-transform"
+            className="absolute top-0 left-0 flex items-center px-[4px] will-change-transform"
           >
             <div
               className="grid h-full w-full items-center"
@@ -562,13 +571,13 @@ export function LiquidGlassTabBar({
               {items.map((item) => (
                 <div
                   key={item.id}
-                  className="flex h-full flex-col items-center justify-center gap-[3px] text-[#007AFF] dark:text-[#60A5FA]"
+                  className="flex h-full flex-col items-center justify-center gap-[2px] text-[#007AFF] dark:text-[#60A5FA]"
                 >
                   <span className="relative flex items-center justify-center">
                     {item.icon}
                     {renderBadge(item.badge)}
                   </span>
-                  <span className="text-[11px] leading-[12px] font-semibold tracking-[-0.01em]">
+                  <span className="text-[9.5px] leading-[11px] font-semibold tracking-[-0.01em] whitespace-nowrap">
                     {item.label}
                   </span>
                 </div>

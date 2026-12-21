@@ -48,7 +48,7 @@ const DockIcon: React.FC<{ target: HomeDockTarget }> = React.memo(({ target }) =
     viewBox: '0 0 24 24',
     fill: 'currentColor',
     'aria-hidden': true,
-    className: 'h-[22px] w-[22px]',
+    className: 'h-[19px] w-[19px]',
   } as const;
 
   switch (target) {
@@ -360,7 +360,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
   );
 
   return (
-    <div className="zl-home-root min-h-screen pb-[calc(96px+env(safe-area-inset-bottom,0px))] lg:pb-8">
+    <div className="zl-home-root min-h-screen pb-[calc(84px+env(safe-area-inset-bottom,0px))] lg:pb-8">
       <main className="flex-1 w-full max-w-none px-0 pt-0 pb-2 lg:pl-6 lg:pr-0 flex flex-col gap-4 sm:gap-5">
         <HeroBanner
           totalInCarts={snapshot.counts.free || 0}
@@ -395,7 +395,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
       {/* Mobile Bottom Dock — Liquid Glass, em portal para ficar sempre fixo na viewport */}
       {dockMounted &&
         createPortal(
-          <div className="lg-nav-portal lg:hidden fixed left-0 right-0 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-40 flex justify-center px-4 pointer-events-none">
+          <div className="lg-nav-portal lg:hidden fixed left-0 right-0 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 flex justify-center px-3 pointer-events-none">
             <LiquidGlassTabBar
               items={dockItems}
               value=""
