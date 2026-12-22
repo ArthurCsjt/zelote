@@ -115,6 +115,12 @@ export async function fetchBuildingData(): Promise<{ rooms: BuildingRoom[]; plan
     }
     const space = row.space_geo as Partial<SpaceGeometry> | null;
     const rowFloor: unknown = row.floor;
+    const areaSizes = (space as { areas?: Record<string, { w: number; h: number }> } | null)?.areas;
+    if (isFloorId(rowFloor) && areaSizes) {
+      Object.entries(areaSizes).forEach(([area, size]) => {
+        (spaceGeo as Record<string, { w: number; h: number }>)[`${rowFloor}::${area}`] = size;
+      });
+    }
     if (isFloorId(rowFloor) && space && typeof space.w === 'number' && typeof space.h === 'number') {
       spaceGeo[rowFloor] = { w: space.w, h: space.h };
     }
@@ -256,6 +262,17 @@ async function getOrganizationId(): Promise<string> {
 }
 
 /** Persiste formas, dimensões dos espaços e geometria das salas no banco. */
+/** Tamanho do espaço principal mais o dos espaços nomeados (chaves "andar::nome"). */
+function floorSpaceGeo(spaceGeo: BuildingPlan['spaceGeo'], floor: FloorId) {
+  const areas = Object.fromEntries(
+    Object.entries(spaceGeo)
+      .filter(([key]) => key.startsWith(`${floor}::`))
+      .map(([key, size]) => [key.slice(floor.length + 2), size])
+  );
+  const main = spaceGeo[floor];
+  return Object.keys(areas).length ? { ...main, areas } : (main ?? null);
+}
+
 export async function saveBuildingPlan(plan: BuildingPlan): Promise<void> {
   const orgId = await getOrganizationId();
   const now = new Date().toISOString();
@@ -264,7 +281,7 @@ export async function saveBuildingPlan(plan: BuildingPlan): Promise<void> {
     organization_id: orgId,
     floor,
     shapes: plan.shapes.filter((sh) => sh.floor === floor),
-    space_geo: plan.spaceGeo[floor] ?? null,
+    space_geo: floorSpaceGeo(plan.spaceGeo, floor),
     updated_at: now,
   }));
 
