@@ -63,10 +63,10 @@ it('não duplica nomes ignorando espaços e maiúsculas', async () => {
   expect(toast.error).toHaveBeenCalledWith('Já existe um espaço com esse nome neste andar.');
   expect(screen.getByRole('navigation', { name: 'Espaços do andar' }).querySelectorAll('button')).toHaveLength(3);
 });
-it('não envia espaços vazios ao salvar', async () => {
+it('cria a primeira sala junto com o espaço', async () => {
   const save = await setup(); createArea('Laboratório');
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' })); });
-  expect(save).toHaveBeenCalledWith(rooms);
+  expect(save).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ area: 'Laboratório' })]));
 });
 
 it('mantém uma ala vazia no rascunho após mover sua última sala', async () => {

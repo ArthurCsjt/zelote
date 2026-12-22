@@ -73,7 +73,7 @@ const RoomRow: React.FC<RoomRowProps> = ({
   const firstEq = room.equipments[0];
 
   return (
-    <div className="px-3 sm:px-4 py-2.5 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(230px,300px)_36px] gap-2.5 sm:items-center transition-colors hover:bg-light-surface-container-low/60 dark:hover:bg-dark-surface-container/35">
+    <div className={cn('px-3 sm:px-4 py-2.5 grid grid-cols-1 gap-2.5 sm:items-center transition-colors hover:bg-light-surface-container-low/60 dark:hover:bg-dark-surface-container/35', areas.length > 0 ? 'sm:grid-cols-[minmax(0,1fr)_minmax(130px,170px)_minmax(180px,240px)_36px]' : 'sm:grid-cols-[minmax(0,1fr)_minmax(230px,300px)_36px]')}>
       {/* Nome da sala */}
       <div className="flex items-center gap-2.5 min-w-0">
         <span
@@ -101,15 +101,17 @@ const RoomRow: React.FC<RoomRowProps> = ({
         />
       </div>
 
-      <select
-        aria-label={`Espaço da sala ${room.name}`}
-        value={room.area || ''}
-        onChange={(e) => onMoveArea(room.id, e.target.value || null)}
-        className={cn(FIELD, 'w-full sm:col-start-1 sm:row-start-2')}
-      >
-        <option value="">{principalName}</option>
-        {areas.map((area) => <option key={area} value={area}>{area}</option>)}
-      </select>
+      {areas.length > 0 && (
+        <select
+          aria-label={`Espaço da sala ${room.name}`}
+          value={room.area || ''}
+          onChange={(e) => onMoveArea(room.id, e.target.value || null)}
+          className={cn(FIELD, 'w-full min-w-0 truncate')}
+        >
+          <option value="">{principalName}</option>
+          {areas.map((area) => <option key={area} value={area}>{area}</option>)}
+        </select>
+      )}
 
       {/* Chromebooks fixos */}
       <div className="flex flex-wrap items-center gap-1.5 min-w-0">
@@ -442,6 +444,11 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
       return;
     }
     setDraftAreas((prev) => ({ ...prev, [selectedFloor]: [...(prev[selectedFloor] || []), name] }));
+    // Já cria a primeira sala: um espaço sem salas não é salvo nem aparece no mapa
+    setDraftRooms((prev) => [
+      ...prev,
+      { id: `room-${Date.now()}`, name: nextRoomName(), floor: selectedFloor, area: name, equipments: [] },
+    ]);
     setSelectedArea(name);
     setSearch('');
     setAreaName('');
@@ -607,7 +614,7 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
                 <button type="button" disabled={!areaName.trim()} onClick={handleCreateArea} className={SECONDARY_BTN}>Criar</button>
               </div>
             )}
-            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">Espaços sem salas não são salvos.</p>
+            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">Ao criar um espaço, a primeira sala dele é criada junto.</p>
             {/* 2. Salas do andar */}
             <section aria-labelledby="struct-rooms-label">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -700,8 +707,9 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
                 </div>
               ) : (
                 <div className="rounded-2xl border border-light-outline-variant/70 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container overflow-hidden shadow-xs">
-                  <div className="hidden sm:grid grid-cols-[minmax(0,1fr)_minmax(230px,300px)_36px] gap-2 px-4 py-1.5 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 bg-light-surface-container-low/50 dark:bg-dark-surface-container/40 font-label text-xs font-semibold uppercase tracking-wider text-light-on-surface-variant/90 dark:text-dark-on-surface-variant/90">
+                  <div className={cn('hidden sm:grid gap-2 px-4 py-1.5 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 bg-light-surface-container-low/50 dark:bg-dark-surface-container/40 font-label text-xs font-semibold uppercase tracking-wider text-light-on-surface-variant/90 dark:text-dark-on-surface-variant/90', areas.length > 0 ? 'grid-cols-[minmax(0,1fr)_minmax(130px,170px)_minmax(180px,240px)_36px]' : 'grid-cols-[minmax(0,1fr)_minmax(230px,300px)_36px]')}>
                     <span>Sala</span>
+                    {areas.length > 0 && <span>Espaço</span>}
                     <span>Chromebook fixo</span>
                     <span className="text-right">Ações</span>
                   </div>
