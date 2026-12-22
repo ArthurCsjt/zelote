@@ -16,6 +16,7 @@ import {
   fetchBuildingData,
   saveBuildingPlan,
   saveRoomsStructure,
+  saveAreaOrder,
 } from '@/services/roomService';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -87,6 +88,7 @@ export const BuildingMapSection: React.FC = () => {
 
   const [shapes, setShapes] = useState<FloorShape[]>([]);
   const [roomGeo, setRoomGeo] = useState<Record<string, RoomGeometry>>({});
+  const [areaOrder, setAreaOrder] = useState<Partial<Record<Exclude<FloorTab, 'all'>, string[]>>>({});
   const [spaceGeo, setSpaceGeo] = useState<Record<string, { w: number; h: number }>>({});
   const [spaceNames, setSpaceNames] = useState<Record<string, string>>(() => {
     try {
@@ -151,6 +153,7 @@ export const BuildingMapSection: React.FC = () => {
       setShapes(data.plan.shapes);
       setRoomGeo(prunedGeo);
       setSpaceGeo(loadedSpaceGeo);
+      setAreaOrder(data.plan.areaOrder || {});
       planBaselineRef.current = clonePlanSnapshot({
         shapes: data.plan.shapes,
         roomGeo: prunedGeo,
@@ -809,7 +812,9 @@ export const BuildingMapSection: React.FC = () => {
               groupedByFloor.map(([floorKey, allFloorRooms]) => {
                 const areas = Array.from(new Set(allFloorRooms.map((room) => room.area || null)));
                 if (shapes.some((sh) => sh.floor === floorKey) && !areas.includes(null)) areas.unshift(null);
-                areas.sort((a, b) => a === null ? -1 : b === null ? 1 : a.localeCompare(b, 'pt-BR'));
+                const order = areaOrder[floorKey] || [];
+                const rank = (a: string | null) => (order.indexOf(a || '') + 1) || order.length + 1;
+                areas.sort((a, b) => rank(a) - rank(b) || (a === null ? -1 : b === null ? 1 : a.localeCompare(b, 'pt-BR')));
                 return (
                 <div key={floorKey} className="flex flex-col gap-3">
                 {areas.map((area, areaIndex) => {
@@ -1213,9 +1218,11 @@ export const BuildingMapSection: React.FC = () => {
       <StructureEditorModal
         open={structOpen}
         rooms={localRooms}
+        areaOrder={areaOrder}
         onClose={() => setStructOpen(false)}
-        onSave={async (updated) => {
+        onSave={async (updated, order) => {
           await saveRoomsStructure(updated);
+          if (order) await saveAreaOrder(order);
           await loadBuilding();
           toast.success('Estrutura do prédio salva no banco de dados!');
         }}

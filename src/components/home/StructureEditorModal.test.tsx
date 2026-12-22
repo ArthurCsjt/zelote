@@ -76,3 +76,10 @@ it('mantém uma ala vazia no rascunho após mover sua última sala', async () =>
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' })); });
   expect(save).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ id: 'r2', area: null })]));
 });
+
+it('muda a ordem dos espaços e envia ao salvar', async () => {
+  const save = await setup();
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Biblioteca 1' }), { key: 'ArrowLeft' });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' })); });
+  expect(save).toHaveBeenCalledWith(rooms, { Terreo: ['Biblioteca', ''] });
+});

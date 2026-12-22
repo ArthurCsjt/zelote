@@ -22,7 +22,8 @@ interface StructureEditorModalProps {
   open: boolean;
   rooms: BuildingRoom[];
   onClose: () => void;
-  onSave: (updatedRooms: BuildingRoom[]) => Promise<void>;
+  areaOrder?: Partial<Record<FloorId, string[]>>;
+  onSave: (updatedRooms: BuildingRoom[], areaOrder?: Partial<Record<FloorId, string[]>>) => Promise<void>;
 }
 
 const FLOORS: StructureFloor[] = FLOOR_IDS.map((id) => ({ id, name: FLOOR_NAMES[id] }));
@@ -208,6 +209,7 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
   rooms,
   onClose,
   onSave,
+  areaOrder,
 }) => {
   const [floors, setFloors] = useState<StructureFloor[]>(FLOORS);
   const [selectedFloor, setSelectedFloor] = useState<FloorId>('Terreo');
@@ -227,7 +229,11 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
-  const dirty = JSON.stringify(draftRooms) !== JSON.stringify(rooms);
+  // Só guarda os andares reordenados nesta edição
+  const [newOrder, setNewOrder] = useState<Partial<Record<FloorId, string[]>>>({});
+  const [dragArea, setDragArea] = useState<string | null>(null);
+  const reordered = Object.keys(newOrder).length > 0;
+  const dirty = reordered || JSON.stringify(draftRooms) !== JSON.stringify(rooms);
   const requestClose = () => {
     if (saving) return;
     if (dirty) setConfirmDiscard(true);
@@ -264,6 +270,7 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
       ])));
       setAreaOpen(false);
       setAreaName('');
+      setNewOrder({});
       try {
         setPrincipalNames(JSON.parse(localStorage.getItem('zelote_space_names') || '{}') || {});
       } catch { setPrincipalNames({}); }
@@ -455,12 +462,29 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
     setAreaOpen(false);
   };
 
+  const order = newOrder[selectedFloor] || areaOrder?.[selectedFloor] || [];
+  const rank = (area: string | null) => {
+    const i = order.indexOf(area || '');
+    return i === -1 ? order.length : i;
+  };
+  const sortedAreas = [null, ...areas].sort((a, b) => rank(a) - rank(b));
+
+  const moveArea = (from: string, to: string) => {
+    if (from === to) return;
+    const list = sortedAreas.map((a) => a || '');
+    const target = list.indexOf(to);
+    list.splice(list.indexOf(from), 1);
+    list.splice(target, 0, from);
+    setNewOrder((prev) => ({ ...prev, [selectedFloor]: list }));
+  };
+
   const handleSave = async () => {
     if (saving) return;
     setSaving(true);
     setError(null);
     try {
-      await onSave(draftRooms);
+      if (reordered) await onSave(draftRooms, newOrder);
+      else await onSave(draftRooms);
       onClose();
     } catch (err: any) {
       setError(err?.message || 'Não foi possível salvar a estrutura no banco de dados.');
@@ -598,9 +622,20 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
               </div>
             )}
             <nav aria-label="Espaços do andar" className="flex flex-wrap items-center gap-1.5">
-              {[null, ...areas].map((area) => (
+              {sortedAreas.map((area) => (
                 <button key={area || '__principal'} type="button" aria-pressed={selectedArea === area}
                   onClick={() => { setSelectedArea(area); setSearch(''); setBatchOpen(false); }}
+                  draggable={sortedAreas.length > 1}
+                  title="Arraste (ou use as setas) para mudar a ordem no mapa"
+                  onDragStart={(e) => { e.dataTransfer.setData('text/plain', area || ''); setDragArea(area || ''); }}
+                  onDragOver={(e) => { if (dragArea !== null) e.preventDefault(); }}
+                  onDrop={(e) => { e.preventDefault(); if (dragArea !== null) moveArea(dragArea, area || ''); setDragArea(null); }}
+                  onDragEnd={() => setDragArea(null)}
+                  onKeyDown={(e) => {
+                    const step = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+                    const target = sortedAreas[sortedAreas.indexOf(area) + step];
+                    if (step && target !== undefined) { e.preventDefault(); moveArea(area || '', target || ''); }
+                  }}
                   className={cn(SECONDARY_BTN, selectedArea === area && 'bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary')}>
                   {area || principalName} <span className="tabular-nums text-xs">{roomsOnFloor.filter((r) => (r.area || null) === area).length}</span>
                 </button>
