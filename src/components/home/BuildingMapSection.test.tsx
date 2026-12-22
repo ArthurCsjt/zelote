@@ -36,6 +36,6 @@ it('separa as alas, acomoda salas e mantém formas somente na primeira caixa', a
   expect(Number.parseInt(named.style.minHeight)).toBeGreaterThan(550);
   fireEvent.click(screen.getByRole('button', { name: /Editar planta/ }));
   await waitFor(() => expect(primary.querySelector('[data-resize-space]')).not.toBeNull());
-  expect(named.querySelector('[data-resize-space]')).toBeNull();
+  expect(named.querySelector('[data-resize-space]')).not.toBeNull();
   expect(named.querySelector('button[title="Clique para renomear este espaço"]')).toBeNull();
 });

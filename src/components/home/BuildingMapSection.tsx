@@ -806,13 +806,16 @@ export const BuildingMapSection: React.FC = () => {
                   : 'Nenhuma sala encontrada para este filtro.'}
               </div>
             ) : (
-              groupedByFloor.flatMap(([floorKey, allFloorRooms]) => {
+              groupedByFloor.map(([floorKey, allFloorRooms]) => {
                 const areas = Array.from(new Set(allFloorRooms.map((room) => room.area || null)));
                 if (shapes.some((sh) => sh.floor === floorKey) && !areas.includes(null)) areas.unshift(null);
                 areas.sort((a, b) => a === null ? -1 : b === null ? 1 : a.localeCompare(b, 'pt-BR'));
-                return areas.map((area, areaIndex) => {
+                return (
+                <div key={floorKey} className="flex flex-col gap-3">
+                {areas.map((area, areaIndex) => {
                 const floorRooms = allFloorRooms.filter((room) => (room.area || null) === area);
                 const namedArea = area !== null;
+                const spaceKey = (namedArea ? `${floorKey}::${area}` : floorKey) as typeof floorKey;
                 const floorShapes = areaIndex === 0 ? shapes.filter((sh) => sh.floor === floorKey) : [];
                 const cols = Math.min(3, Math.max(1, floorRooms.length));
                 const defaultW = Math.max(380, cols * 185 + 24);
@@ -821,17 +824,19 @@ export const BuildingMapSection: React.FC = () => {
                   const geo = roomGeo[room.id] || { x: 10 + (idx % 3) * 180, y: 10 + Math.floor(idx / 3) * 124, w: 164, h: 112 };
                   return { w: Math.max(size.w, geo.x + geo.w + 28), h: Math.max(size.h, geo.y + geo.h + 84) };
                 }, { w: defaultW, h: defaultH });
-                const spW = namedArea ? bounds.w : spaceGeo[floorKey]?.w || defaultW;
-                const spH = namedArea ? bounds.h : spaceGeo[floorKey]?.h || defaultH;
+                const spW = spaceGeo[spaceKey]?.w || (namedArea ? bounds.w : defaultW);
+                const spH = spaceGeo[spaceKey]?.h || (namedArea ? bounds.h : defaultH);
 
                 return (
                   <div key={JSON.stringify([floorKey, area])} className="space-y-2.5">
+                    {areaIndex === 0 && (
                     <div className="flex items-center gap-2">
                       <span className="w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary" />
                       <span className="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface">
                         {FLOOR_LABELS[floorKey]}
                       </span>
                     </div>
+                    )}
 
                     <div
                       data-space-box={namedArea ? `${floorKey}:${area}` : floorKey}
@@ -1151,14 +1156,14 @@ export const BuildingMapSection: React.FC = () => {
                       </div>
 
                       {/* Alça de redimensionamento do espaço */}
-                      {planEdit && !namedArea && (
+                      {planEdit && (
                         <span
-                          data-resize-space={floorKey}
+                          data-resize-space={spaceKey}
                           title="Redimensionar espaço"
                           onPointerDown={(e) => {
                             startPlanDrag(e, {
                               kind: 'space',
-                              floorKey,
+                              floorKey: spaceKey,
                               sx: e.clientX,
                               sy: e.clientY,
                               ow: spW,
@@ -1173,7 +1178,9 @@ export const BuildingMapSection: React.FC = () => {
                     </div>
                   </div>
                 );
-                });
+                })}
+                </div>
+                );
               })
             )}
           </div>
