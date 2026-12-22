@@ -22,6 +22,7 @@ const STATE_META: Record<
   CartChromebookItem['state'],
   { label: string; dot: string; badge: string }
 > = {
+  vago: { label: 'Vago', dot: 'bg-slate-500', badge: 'border-slate-500/30 bg-slate-500/10 text-slate-700 dark:text-slate-300' },
   free: {
     label: 'Disponível',
     dot: 'bg-emerald-500',

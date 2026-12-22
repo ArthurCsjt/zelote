@@ -8,3 +8,8 @@
 - [x] Preservar carrinhos embutidos e as demais telas.
 - [ ] Conferir código, testes e apresentação no navegador.
 - [ ] Validar a Home com sessão real autorizada (indisponível neste ambiente).
+
+# Espaços por andar e atividade recente
+- [x] Persistir area e permitir organizar salas por espaço.
+- [x] Separar caixas do mapa preservando o espaço principal.
+- [x] Ajustar altura da atividade em xl e verificar as alterações, sem publicar.

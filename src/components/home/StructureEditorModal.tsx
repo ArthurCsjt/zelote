@@ -47,6 +47,9 @@ const ROOM_DOT = (status?: string) =>
 interface RoomRowProps {
   room: BuildingRoom;
   onRename: (id: string, name: string) => void;
+  areas: string[];
+  principalName: string;
+  onMoveArea: (id: string, area: string | null) => void;
   onDelete: (id: string) => void;
   onAddEquipment: (roomId: string, code: string) => boolean;
   inventory: InventoryItem[];
@@ -57,6 +60,9 @@ interface RoomRowProps {
 const RoomRow: React.FC<RoomRowProps> = ({
   room,
   onRename,
+  areas,
+  principalName,
+  onMoveArea,
   onDelete,
   onAddEquipment,
   onUnlinkEquipment,
@@ -94,6 +100,16 @@ const RoomRow: React.FC<RoomRowProps> = ({
           className={cn(FIELD, 'w-full min-w-0')}
         />
       </div>
+
+      <select
+        aria-label={`Espaço da sala ${room.name}`}
+        value={room.area || ''}
+        onChange={(e) => onMoveArea(room.id, e.target.value || null)}
+        className={cn(FIELD, 'w-full sm:col-start-1 sm:row-start-2')}
+      >
+        <option value="">{principalName}</option>
+        {areas.map((area) => <option key={area} value={area}>{area}</option>)}
+      </select>
 
       {/* Chromebooks fixos */}
       <div className="flex flex-wrap items-center gap-1.5 min-w-0">
@@ -194,6 +210,11 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
   const [floors, setFloors] = useState<StructureFloor[]>(FLOORS);
   const [selectedFloor, setSelectedFloor] = useState<FloorId>('Terreo');
   const [draftRooms, setDraftRooms] = useState<BuildingRoom[]>(rooms);
+  const [selectedArea, setSelectedArea] = useState<string | null>(null);
+  const [draftAreas, setDraftAreas] = useState<Partial<Record<FloorId, string[]>>>({});
+  const [areaOpen, setAreaOpen] = useState(false);
+  const [areaName, setAreaName] = useState('');
+  const [principalNames, setPrincipalNames] = useState<Record<string, string>>({});
   const [search, setSearch] = useState('');
   const [batchOpen, setBatchOpen] = useState(false);
   const [batchText, setBatchText] = useState('');
@@ -235,6 +256,15 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
       const initial: FloorId[] = used.length > 0 ? used : ['Terreo'];
       setFloors(FLOORS.filter((f) => initial.includes(f.id)));
       setSelectedFloor(initial[0]);
+      setSelectedArea(null);
+      setDraftAreas(Object.fromEntries(FLOOR_IDS.map((id) => [
+        id, Array.from(new Set(rooms.filter((r) => r.floor === id).map((r) => r.area).filter((area): area is string => Boolean(area)))),
+      ])));
+      setAreaOpen(false);
+      setAreaName('');
+      try {
+        setPrincipalNames(JSON.parse(localStorage.getItem('zelote_space_names') || '{}') || {});
+      } catch { setPrincipalNames({}); }
     }
   }, [open, rooms]);
 
@@ -252,15 +282,22 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
     [draftRooms, selectedFloor]
   );
 
+  const areas = useMemo(() => Array.from(new Set([
+    ...roomsOnFloor.map((r) => r.area).filter((area): area is string => Boolean(area)),
+    ...(draftAreas[selectedFloor] || []),
+  ])), [roomsOnFloor, draftAreas, selectedFloor]);
+  const principalName = principalNames[selectedFloor]?.trim() || 'Principal';
+  const roomsInArea = useMemo(() => roomsOnFloor.filter((r) => (r.area || null) === selectedArea), [roomsOnFloor, selectedArea]);
+
   const floorRooms = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return roomsOnFloor;
-    return roomsOnFloor.filter(
+    if (!q) return roomsInArea;
+    return roomsInArea.filter(
       (r) =>
         r.name.toLowerCase().includes(q) ||
         r.equipments.some((eq) => eq.chromebookId.toLowerCase().includes(q))
     );
-  }, [roomsOnFloor, search]);
+  }, [roomsInArea, search]);
 
   const availableFloors = useMemo(
     () => FLOORS.filter((f) => !floors.some((used) => used.id === f.id)),
@@ -281,6 +318,7 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
       id: `room-${Date.now()}`,
       name: nextRoomName(),
       floor: selectedFloor,
+      area: selectedArea,
       equipments: [],
     };
     setDraftRooms((prev) => [...prev, newRoom]);
@@ -316,6 +354,7 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
         id: `room-${Date.now()}-${idx}`,
         name,
         floor: selectedFloor,
+        area: selectedArea,
         equipments: [],
       }));
       if (created.length < names.length) {
@@ -376,7 +415,7 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
     const remaining = floors.filter((x) => x.id !== floorId);
     setFloors(remaining);
     setDraftRooms((prev) => prev.filter((r) => r.floor !== floorId));
-    if (selectedFloor === floorId) setSelectedFloor(remaining[0].id);
+    if (selectedFloor === floorId) { setSelectedFloor(remaining[0].id); setSelectedArea(null); }
     setPendingRemoveFloor(null);
   };
 
@@ -387,8 +426,26 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
 
   const selectFloor = (id: FloorId) => {
     setSelectedFloor(id);
+    setSelectedArea(null);
+    setAreaOpen(false);
+    setAreaName('');
+    setBatchOpen(false);
     setSearch('');
     setPendingRemoveFloor(null);
+  };
+
+  const handleCreateArea = () => {
+    const name = areaName.trim();
+    if (!name) return;
+    if ([principalName, ...areas].some((a) => a.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+      toast.error('Já existe um espaço com esse nome neste andar.');
+      return;
+    }
+    setDraftAreas((prev) => ({ ...prev, [selectedFloor]: [...(prev[selectedFloor] || []), name] }));
+    setSelectedArea(name);
+    setSearch('');
+    setAreaName('');
+    setAreaOpen(false);
   };
 
   const handleSave = async () => {
@@ -533,6 +590,24 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
                 </div>
               </div>
             )}
+            <nav aria-label="Espaços do andar" className="flex flex-wrap items-center gap-1.5">
+              {[null, ...areas].map((area) => (
+                <button key={area || '__principal'} type="button" aria-pressed={selectedArea === area}
+                  onClick={() => { setSelectedArea(area); setSearch(''); setBatchOpen(false); }}
+                  className={cn(SECONDARY_BTN, selectedArea === area && 'bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary')}>
+                  {area || principalName} <span className="tabular-nums text-xs">{roomsOnFloor.filter((r) => (r.area || null) === area).length}</span>
+                </button>
+              ))}
+              <button type="button" onClick={() => setAreaOpen(true)} className={SECONDARY_BTN}>+ Novo espaço</button>
+            </nav>
+            {areaOpen && (
+              <div className="flex flex-wrap items-center gap-2">
+                <input aria-label="Nome do espaço" value={areaName} onChange={(e) => setAreaName(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') handleCreateArea(); }} placeholder="Nome do espaço" className={FIELD} />
+                <button type="button" disabled={!areaName.trim()} onClick={handleCreateArea} className={SECONDARY_BTN}>Criar</button>
+              </div>
+            )}
+            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">Espaços sem salas não são salvos.</p>
             {/* 2. Salas do andar */}
             <section aria-labelledby="struct-rooms-label">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -541,10 +616,10 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
                     id="struct-rooms-label"
                     className="font-headline text-[14px] font-semibold text-light-on-surface dark:text-dark-on-surface truncate"
                   >
-                    Salas do {FLOOR_NAMES[selectedFloor]}
+                    Salas de {selectedArea || principalName} · {FLOOR_NAMES[selectedFloor]}
                   </h3>
                   <span className="h-5 inline-flex items-center px-2 rounded-md bg-light-surface-container/70 dark:bg-dark-surface-container/70 font-mono text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums whitespace-nowrap">
-                    {roomsOnFloor.length}
+                    {roomsInArea.length}
                   </span>
                 </div>
 
@@ -594,7 +669,7 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
                   </span>
                   <div>
                     <p className="font-headline text-[13px] font-semibold text-light-on-surface dark:text-dark-on-surface">
-                      {search.trim() ? 'Nenhuma sala encontrada' : 'Nenhuma sala neste andar'}
+                      {search.trim() ? 'Nenhuma sala encontrada' : 'Nenhuma sala neste espaço'}
                     </p>
                     <p className="font-body text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
                       {search.trim()
@@ -635,6 +710,9 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
                       <RoomRow
                         key={room.id}
                         room={room}
+                        areas={areas}
+                        principalName={principalName}
+                        onMoveArea={(id, area) => setDraftRooms((prev) => prev.map((r) => r.id === id ? { ...r, area } : r))}
                         onRename={handleRenameRoom}
                         onDelete={handleDeleteRoom}
                         onAddEquipment={handleAddEquipment}

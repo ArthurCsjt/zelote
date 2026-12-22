@@ -159,7 +159,7 @@ const MoreMenuIcon: React.FC<{ id: HomeMoreMenuItemId }> = React.memo(({ id }) =
 MoreMenuIcon.displayName = 'MoreMenuIcon';
 
 interface MainMenuProps {
-  onNavigate: (view: HomeModuleTarget) => void;
+  onNavigate: (view: HomeModuleTarget, tab?: 'form' | 'active', chromebookId?: string) => void;
 }
 
 const EMPTY_SNAPSHOT: CartsSnapshot = {

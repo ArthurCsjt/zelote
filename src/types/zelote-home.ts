@@ -37,7 +37,6 @@ export interface ActivityFeedItem {
   /** Data/hora real do evento (ISO), usada para agrupamento e ordenação. */
   isoDate: string;
   timestamp: string;
-  isoDate?: string;
   relativeTime: string;
   isLate?: boolean;
 }
@@ -53,6 +52,7 @@ export interface BuildingRoom {
   id: string;
   name: string;
   floor: Exclude<FloorTab, 'all'>;
+  area?: string | null;
   equipments: RoomFixedEquipment[];
 }
 

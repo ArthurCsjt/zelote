@@ -806,16 +806,26 @@ export const BuildingMapSection: React.FC = () => {
                   : 'Nenhuma sala encontrada para este filtro.'}
               </div>
             ) : (
-              groupedByFloor.map(([floorKey, floorRooms]) => {
-                const floorShapes = shapes.filter((sh) => sh.floor === floorKey);
+              groupedByFloor.flatMap(([floorKey, allFloorRooms]) => {
+                const areas = Array.from(new Set(allFloorRooms.map((room) => room.area || null)));
+                if (shapes.some((sh) => sh.floor === floorKey) && !areas.includes(null)) areas.unshift(null);
+                areas.sort((a, b) => a === null ? -1 : b === null ? 1 : a.localeCompare(b, 'pt-BR'));
+                return areas.map((area, areaIndex) => {
+                const floorRooms = allFloorRooms.filter((room) => (room.area || null) === area);
+                const namedArea = area !== null;
+                const floorShapes = areaIndex === 0 ? shapes.filter((sh) => sh.floor === floorKey) : [];
                 const cols = Math.min(3, Math.max(1, floorRooms.length));
                 const defaultW = Math.max(380, cols * 185 + 24);
                 const defaultH = Math.max(240, Math.ceil(floorRooms.length / 3) * 130 + 60);
-                const spW = spaceGeo[floorKey]?.w || defaultW;
-                const spH = spaceGeo[floorKey]?.h || defaultH;
+                const bounds = floorRooms.reduce((size, room, idx) => {
+                  const geo = roomGeo[room.id] || { x: 10 + (idx % 3) * 180, y: 10 + Math.floor(idx / 3) * 124, w: 164, h: 112 };
+                  return { w: Math.max(size.w, geo.x + geo.w + 28), h: Math.max(size.h, geo.y + geo.h + 84) };
+                }, { w: defaultW, h: defaultH });
+                const spW = namedArea ? bounds.w : spaceGeo[floorKey]?.w || defaultW;
+                const spH = namedArea ? bounds.h : spaceGeo[floorKey]?.h || defaultH;
 
                 return (
-                  <div key={floorKey} className="space-y-2.5">
+                  <div key={JSON.stringify([floorKey, area])} className="space-y-2.5">
                     <div className="flex items-center gap-2">
                       <span className="w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary" />
                       <span className="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface">
@@ -824,7 +834,7 @@ export const BuildingMapSection: React.FC = () => {
                     </div>
 
                     <div
-                      data-space-box={floorKey}
+                      data-space-box={namedArea ? `${floorKey}:${area}` : floorKey}
                       style={{ width: `${spW}px`, minHeight: `${spH}px` }}
                       className={cn(
                         'relative flex flex-col bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-low/95 border rounded-md shadow-xs p-3.5 transition-shadow',
@@ -836,7 +846,9 @@ export const BuildingMapSection: React.FC = () => {
                       {/* Cabeçalho da caixa do espaço */}
                       <div className="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
                         <div className="flex items-center gap-2 min-w-0">
-                          {editingSpaceName === floorKey ? (
+                          {namedArea ? (
+                            <span className="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface truncate">{area}</span>
+                          ) : editingSpaceName === floorKey ? (
                             <input
                               type="text"
                               autoFocus
@@ -882,7 +894,7 @@ export const BuildingMapSection: React.FC = () => {
                           )}
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
-                          {planEdit && (
+                          {planEdit && areaIndex === 0 && (
                             <button
                               type="button"
                               onClick={() => {
@@ -1139,7 +1151,7 @@ export const BuildingMapSection: React.FC = () => {
                       </div>
 
                       {/* Alça de redimensionamento do espaço */}
-                      {planEdit && (
+                      {planEdit && !namedArea && (
                         <span
                           data-resize-space={floorKey}
                           title="Redimensionar espaço"
@@ -1161,6 +1173,7 @@ export const BuildingMapSection: React.FC = () => {
                     </div>
                   </div>
                 );
+                });
               })
             )}
           </div>

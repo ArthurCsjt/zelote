@@ -45,7 +45,7 @@ function parseRoomGeometry(value: unknown): RoomGeometry | null {
 export async function fetchBuildingData(): Promise<{ rooms: BuildingRoom[]; plan: BuildingPlan }> {
   const [roomsRes, planRes, chromebooksRes] = await Promise.all([
     (supabase.from as any)('rooms')
-      .select('id, name, floor, kind, geometry')
+      .select('id, name, floor, area, kind, geometry')
       .eq('kind', 'sala')
       .order('name', { ascending: true }),
     (supabase.from as any)('building_plans').select('floor, shapes, space_geo'),
@@ -69,6 +69,7 @@ export async function fetchBuildingData(): Promise<{ rooms: BuildingRoom[]; plan
       id: row.id,
       name: row.name,
       floor,
+      area: row.area ?? null,
       equipments: [],
     });
     const geo = parseRoomGeometry(row.geometry);
@@ -148,7 +149,7 @@ export async function saveRoomsStructure(updated: BuildingRoom[]): Promise<void>
   }
 
   const [roomsRes, cbsRes] = await Promise.all([
-    (supabase.from as any)('rooms').select('id, name, floor').eq('kind', 'sala'),
+    (supabase.from as any)('rooms').select('id, name, floor, area').eq('kind', 'sala'),
     (supabase.from as any)('chromebooks').select('id, chromebook_id, room_id, location, cart_id'),
   ]);
   if (roomsRes.error) throw roomsRes.error;
@@ -180,11 +181,12 @@ export async function saveRoomsStructure(updated: BuildingRoom[]): Promise<void>
 
   for (const room of updated) {
     const name = room.name.trim();
+    const area = room.area?.trim() || null;
     const prev = existingById.get(room.id);
     if (prev) {
-      if (prev.name !== name || prev.floor !== room.floor) {
+      if (prev.name !== name || prev.floor !== room.floor || (prev.area ?? null) !== area) {
         const { error } = await (supabase.from as any)('rooms')
-          .update({ name, floor: room.floor, updated_at: new Date().toISOString() })
+          .update({ name, floor: room.floor, area, updated_at: new Date().toISOString() })
           .eq('id', room.id);
         if (error?.code === '23505') throw new Error(`Já existe uma sala chamada "${name}".`);
         if (error) throw error;
@@ -194,7 +196,7 @@ export async function saveRoomsStructure(updated: BuildingRoom[]): Promise<void>
       roomNameByRealId.set(room.id, name);
     } else {
       const { data, error } = await (supabase.from as any)('rooms')
-        .insert({ name, floor: room.floor, kind: 'sala' })
+        .insert({ name, floor: room.floor, area, kind: 'sala' })
         .select('id')
         .single();
       if (error?.code === '23505') throw new Error(`Já existe uma sala chamada "${name}".`);

@@ -240,7 +240,7 @@ export function ChangelogTimeline({
       data-pinned={pinnedId ?? ""}
       data-autoplay="false"
       className={cx(
-        "flex w-full flex-col rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface shadow-sm",
+        "flex w-full flex-col xl:min-h-0 xl:flex-1 xl:overflow-hidden rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface shadow-sm",
         className
       )}
     >
@@ -254,6 +254,11 @@ export function ChangelogTimeline({
         [data-slot="changelog-timeline"] [data-entry-body][data-open="true"] { grid-template-rows:1fr; }
         [data-slot="changelog-timeline"] [data-rail-highlight] { transition:transform 300ms ease-out, background-color 300ms ease-out, opacity 160ms ease-out; }
         [data-slot="changelog-timeline"] [data-node-core] { transition:transform 240ms ease-out; }
+        @media (min-width: 1280px) {
+          #recent-activity:has(> [data-slot="changelog-timeline"]) { flex:1; min-height:0; overflow:hidden; }
+          aside:has(> #recent-activity) { min-height:0; }
+          [data-slot="changelog-timeline"] [data-list-viewport] { max-height:none !important; flex-basis:0; }
+        }
         @media (prefers-reduced-motion: reduce) {
           [data-slot="changelog-timeline"] *, [data-slot="changelog-timeline"] *::before, [data-slot="changelog-timeline"] *::after { animation:none !important; transition:none !important; }
           [data-slot="changelog-timeline"] [data-node-ripple] { opacity:0; }

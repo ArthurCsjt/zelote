@@ -92,7 +92,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
           next.delete(cart.id);
           return next;
         });
-        setSelectedSlot(found);
+        setSelectedSlot({ cartId: cart.id, slotIndex: cart.slots.indexOf(found), status: found.state, chromebook: found });
         return;
       }
     }
@@ -100,7 +100,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
       (i) => i.chromebook_id.trim().toUpperCase() === target
     );
     if (loose) {
-      setSelectedSlot(loose);
+      setSelectedSlot({ cartId: '', slotIndex: -1, status: loose.state, chromebook: loose });
     }
   }, [highlightedChromebookId, localSnapshot]);
   const [menuOpen, setMenuOpen] = useState(false);
