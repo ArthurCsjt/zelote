@@ -68,6 +68,7 @@ export const SlotTile: React.FC<SlotTileProps> = ({
       title={title}
       aria-label={ariaLabel}
       draggable={draggable}
+      data-no-pan={draggable ? 'true' : undefined}
       onClick={onClick}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
@@ -78,6 +79,7 @@ export const SlotTile: React.FC<SlotTileProps> = ({
       onDrop={onDrop}
       className={cn(
         'slot-tile font-mono text-[10.5px]',
+        draggable && 'cursor-grab active:cursor-grabbing',
         STATUS_CLASS[status],
         selected && 'sel-src',
         className

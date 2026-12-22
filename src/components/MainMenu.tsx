@@ -289,17 +289,42 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
   }, [loadFleet, loadActivities]);
 
   useEffect(() => {
+    let fleetTimer: number | null = null;
+    let loansTimer: number | null = null;
+
+    const scheduleFleetRefresh = () => {
+      if (fleetTimer !== null) window.clearTimeout(fleetTimer);
+      fleetTimer = window.setTimeout(() => {
+        fleetTimer = null;
+        void loadFleet();
+      }, 350);
+    };
+
+    const scheduleFullRefresh = () => {
+      if (fleetTimer !== null) {
+        window.clearTimeout(fleetTimer);
+        fleetTimer = null;
+      }
+      if (loansTimer !== null) window.clearTimeout(loansTimer);
+      loansTimer = window.setTimeout(() => {
+        loansTimer = null;
+        void refreshFleet();
+      }, 350);
+    };
+
     const channel = supabase
       .channel('home-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'loans' }, () => {
-        void refreshFleet();
+        scheduleFullRefresh();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'chromebooks' }, () => {
-        void loadFleet();
+        scheduleFleetRefresh();
       })
       .subscribe();
 
     return () => {
+      if (fleetTimer !== null) window.clearTimeout(fleetTimer);
+      if (loansTimer !== null) window.clearTimeout(loansTimer);
       void supabase.removeChannel(channel);
     };
   }, [refreshFleet, loadFleet]);

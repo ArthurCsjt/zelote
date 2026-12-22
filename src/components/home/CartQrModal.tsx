@@ -80,15 +80,23 @@ export const CartQrModal: React.FC<CartQrModalProps> = ({
             .catch((err: any) => toast.error(err?.message || 'Erro ao baixar PNG.'));
         }}
       >
-        <div className="flex flex-col items-center text-center py-2 space-y-3">
-          <div className="p-4 rounded-xl bg-white border border-light-outline-variant shadow-xs">
-            <QRCodeSVG id={`qr-svg-${singleCart.id}`} value={singleCart.code} size={140} />
+        <div className="flex flex-col items-center text-center py-3 space-y-4">
+          <div className="w-full max-w-[260px] rounded-2xl border border-slate-200 dark:border-dark-outline-variant bg-white p-5 shadow-md flex flex-col items-center gap-3">
+            <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
+              Zelote · {singleCart.name}
+            </div>
+            <div className="p-2.5 rounded-xl bg-white ring-1 ring-slate-200/80">
+              <QRCodeSVG id={`qr-svg-${singleCart.id}`} value={singleCart.code} size={156} />
+            </div>
+            <span className="inline-flex items-center px-3 py-1 rounded-lg bg-slate-100 border border-slate-200 font-mono text-[13px] font-bold tracking-wider text-slate-900">
+              {singleCart.code}
+            </span>
+            <div className="text-[11px] font-medium text-slate-500 tabular-nums">
+              {singleCart.shelves} andares · {singleCart.per_shelf} por andar ({singleCart.shelves * singleCart.per_shelf} vagas)
+            </div>
           </div>
-          <span className="px-2.5 py-0.5 rounded-xs bg-light-surface-container dark:bg-dark-surface-container font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface">
-            {singleCart.code}
-          </span>
-          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-xs">
-            Cole na lateral do carrinho para abrir a retirada em lote ao bipar.
+          <p className="font-body text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-xs leading-relaxed">
+            Cole na lateral do carrinho para abrir a retirada em lote instantaneamente ao bipar.
           </p>
         </div>
       </ModalShell>

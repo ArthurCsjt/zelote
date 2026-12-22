@@ -46,7 +46,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-light-on-surface/50 dark:bg-black/70 backdrop-blur-sm flex items-start justify-center p-4 pt-12 sm:pt-16 overflow-y-auto"
+      className="fixed inset-0 z-[60] bg-slate-950/55 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
     >
       <div
         id="modal-box"

@@ -31,16 +31,21 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
       return;
     }
     let active = true;
-    (supabase.from('profiles') as any)
-      .select('first_name, name')
-      .eq('id', user.id)
-      .maybeSingle()
+    Promise.resolve(
+      (supabase.from('profiles') as any)
+        .select('first_name, name')
+        .eq('id', user.id)
+        .maybeSingle()
+    )
       .then(({ data, error }: any) => {
         if (!active || error || !data) return;
         const first = String(data.first_name || '').trim();
         const full = String(data.name || '').trim();
         const resolved = first || (full ? full.split(/\s+/)[0] : '');
         setProfileName(resolved || null);
+      })
+      .catch(() => {
+        if (active) setProfileName(null);
       });
     return () => {
       active = false;
@@ -56,8 +61,6 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   const hour = now.getHours();
   const greeting =
     hour >= 5 && hour < 12 ? 'Bom dia' : hour >= 12 && hour < 18 ? 'Boa tarde' : 'Boa noite';
-  const shiftLabel =
-    hour >= 5 && hour < 12 ? 'Turno Manhã' : hour >= 12 && hour < 18 ? 'Turno Tarde' : 'Turno Noite';
 
   const rawDate = now
     .toLocaleDateString('pt-BR', {

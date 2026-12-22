@@ -157,8 +157,11 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
       setDragOverKey(null);
       setSelectedSlot(null);
 
+      // Guarda snapshot para rollback imediato caso a requisição falhe
+      let rollbackSnapshot: CartsSnapshot | null = null;
       // Atualização otimista instantânea
       setLocalSnapshot((prev) => {
+        rollbackSnapshot = prev;
         let movedItem = prev.looseItems.find((i) => i.id === chromebookId);
         const nextLoose = prev.looseItems.filter((i) => i.id !== chromebookId);
         const nextCarts = prev.carts.map((c) => {
@@ -202,6 +205,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
         toast.success('Equipamento posicionado no nicho');
         await onRefresh();
       } catch (err: any) {
+        if (rollbackSnapshot) setLocalSnapshot(rollbackSnapshot);
         toast.error(err?.message || 'Erro ao mover equipamento');
         await onRefresh();
       } finally {
@@ -219,8 +223,11 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
       setDragOverKey(null);
       setSelectedSlot(null);
 
+      // Guarda snapshot para rollback imediato caso a requisição falhe
+      let rollbackSnapshot: CartsSnapshot | null = null;
       // Atualização otimista instantânea
       setLocalSnapshot((prev) => {
+        rollbackSnapshot = prev;
         let movedItem = prev.looseItems.find((i) => i.id === chromebookId);
         let wasInCart = false;
         const nextCarts = prev.carts.map((c) => {
@@ -261,6 +268,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
         toast.success('Equipamento movido para fora dos carrinhos');
         await onRefresh();
       } catch (err: any) {
+        if (rollbackSnapshot) setLocalSnapshot(rollbackSnapshot);
         toast.error(err?.message || 'Erro ao remover do carrinho');
         await onRefresh();
       } finally {

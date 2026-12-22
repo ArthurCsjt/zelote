@@ -18,6 +18,7 @@ import {
   saveRoomsStructure,
 } from '@/services/roomService';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 type RoomStatusFilter = 'all' | 'free' | 'use' | 'maint' | 'empty';
 
@@ -87,6 +88,43 @@ export const BuildingMapSection: React.FC = () => {
   const [shapes, setShapes] = useState<FloorShape[]>([]);
   const [roomGeo, setRoomGeo] = useState<Record<string, RoomGeometry>>({});
   const [spaceGeo, setSpaceGeo] = useState<Record<string, { w: number; h: number }>>({});
+  const [spaceNames, setSpaceNames] = useState<Record<string, string>>(() => {
+    try {
+      const raw = localStorage.getItem('zelote_space_names');
+      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [editingSpaceName, setEditingSpaceName] = useState<string | null>(null);
+  const [spaceNameDraft, setSpaceNameDraft] = useState('');
+
+  const getSpaceLabel = useCallback(
+    (floorKey: Exclude<FloorTab, 'all'>) => {
+      const custom = spaceNames[floorKey]?.trim();
+      return custom || `Ala ${FLOOR_LABELS[floorKey]}`;
+    },
+    [spaceNames]
+  );
+
+  const commitSpaceName = useCallback(
+    (floorKey: string) => {
+      const nextName = spaceNameDraft.trim();
+      setSpaceNames((prev) => {
+        const next = { ...prev };
+        if (nextName) next[floorKey] = nextName;
+        else delete next[floorKey];
+        try {
+          localStorage.setItem('zelote_space_names', JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+      setEditingSpaceName(null);
+    },
+    [spaceNameDraft]
+  );
 
   const planBaselineRef = useRef<PlanSnapshot | null>(null);
   const planRevisionRef = useRef(0);
@@ -134,6 +172,29 @@ export const BuildingMapSection: React.FC = () => {
   useEffect(() => {
     void loadBuilding();
   }, [loadBuilding]);
+
+  useEffect(() => {
+    if (planEdit || planDirty) return;
+    let timer: number | null = null;
+    const scheduleReload = () => {
+      if (timer !== null) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        timer = null;
+        void loadBuilding();
+      }, 450);
+    };
+
+    const channel = supabase
+      .channel('building-map-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms' }, scheduleReload)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chromebooks' }, scheduleReload)
+      .subscribe();
+
+    return () => {
+      if (timer !== null) window.clearTimeout(timer);
+      void supabase.removeChannel(channel);
+    };
+  }, [planEdit, planDirty, loadBuilding]);
 
   const persistPlan = useCallback(
     async (plan?: PlanSnapshot): Promise<boolean> => {
@@ -648,75 +709,19 @@ export const BuildingMapSection: React.FC = () => {
       {planEdit && (
         <div
           id="map-plan-bar"
-          className="px-4 sm:px-5 py-2.5 bg-gradient-to-r from-light-primary/[0.07] via-light-primary/[0.03] to-transparent dark:from-dark-primary/15 dark:via-dark-primary/5 dark:to-transparent border-b border-light-primary/20 dark:border-dark-primary/25 flex flex-wrap items-center justify-between gap-2.5"
+          className="px-4 sm:px-5 py-2.5 bg-gradient-to-r from-light-primary/[0.07] via-light-primary/[0.03] to-transparent dark:from-dark-primary/15 dark:via-dark-primary/5 dark:to-transparent border-b border-light-primary/20 dark:border-dark-primary/25 flex flex-wrap items-center justify-end gap-2.5"
         >
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-light-primary/10 dark:bg-dark-primary/20 border border-light-primary/20 dark:border-dark-primary/30 font-label text-[11.5px] font-semibold text-light-primary dark:text-dark-primary">
-              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">architecture</span>
-              Planta virtual
-            </span>
-            {planDirty && (
-              <span
-                role="status"
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-warning/40 bg-warning-container/60 font-label text-[11.5px] font-semibold text-on-warning-container"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true" />
-                Alterações não salvas
-              </span>
-            )}
-            <select
-              id="plan-target-space"
-              aria-label="Espaço alvo para inserir formas"
-              value={targetFloor}
-              onChange={(e) => setTargetFloor(e.target.value as Exclude<FloorTab, 'all'>)}
-              className="h-8 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface px-2.5 font-label text-[12px] font-medium shadow-2xs focus:border-light-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/40 transition-colors"
+          {planDirty && (
+            <span
+              role="status"
+              className="mr-auto inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-warning/40 bg-warning-container/60 font-label text-[11.5px] font-semibold text-on-warning-container"
             >
-              <option value="2Andar">2º Andar</option>
-              <option value="1Andar">1º Andar</option>
-              <option value="Terreo">Térreo</option>
-              <option value="Subsolo">Subsolo</option>
-            </select>
-            <span className="hidden sm:block h-5 w-px bg-light-outline-variant/60 dark:bg-dark-outline-variant/60" aria-hidden="true" />
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  ['Quadrado', 'rect', 140, 100, '+ Quadrado', false],
-                  ['Mesa', 'rect', 160, 68, '+ Mesa', false],
-                  ['Área comum', 'zone', 220, 90, '+ Área comum', true],
-                  ['Corredor', 'zone', 260, 50, '+ Corredor', false],
-                ] as const
-              ).map(([label, kind, w, h, btnText, highlight]) => (
-                <button
-                  key={label}
-                  type="button"
-                  disabled={savingPlan}
-                  onClick={() => handleAddShape(label, kind, w, h)}
-                  className={cn(
-                    'inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border bg-light-surface-container-lowest dark:bg-dark-surface shadow-2xs hover:border-light-primary/60 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-[12px] font-medium transition-colors active:scale-[0.98] disabled:opacity-50',
-                    kind === 'zone'
-                      ? highlight
-                        ? 'border-dashed border-light-primary/60 text-light-primary dark:text-dark-primary'
-                        : 'border-dashed border-light-outline-variant/85 dark:border-dark-outline-variant'
-                      : 'border-light-outline-variant/85 dark:border-dark-outline-variant'
-                  )}
-                >
-                  {btnText}
-                </button>
-              ))}
-            </div>
-          </div>
+              <span className="w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true" />
+              Alterações não salvas
+            </span>
+          )}
 
           <div className="flex items-center gap-2">
-            <button
-              id="btn-plan-auto"
-              type="button"
-              disabled={savingPlan}
-              onClick={handleOrganizeRooms}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface shadow-2xs hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-[12px] font-medium transition-colors active:scale-[0.98] disabled:opacity-50"
-            >
-              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">grid_view</span>
-              Organizar salas
-            </button>
             <button
               id="btn-plan-cancel"
               type="button"
@@ -831,9 +836,45 @@ export const BuildingMapSection: React.FC = () => {
                       {/* Cabeçalho da caixa do espaço */}
                       <div className="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface truncate">
-                            Ala {FLOOR_LABELS[floorKey]}
-                          </span>
+                          {editingSpaceName === floorKey ? (
+                            <input
+                              type="text"
+                              autoFocus
+                              value={spaceNameDraft}
+                              onChange={(e) => setSpaceNameDraft(e.target.value)}
+                              onBlur={() => commitSpaceName(floorKey)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') commitSpaceName(floorKey);
+                                if (e.key === 'Escape') setEditingSpaceName(null);
+                              }}
+                              placeholder={`Ala ${FLOOR_LABELS[floorKey]}`}
+                              className="h-7 px-2 rounded-md border border-light-primary/60 bg-light-surface-container-lowest dark:bg-dark-surface font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary/20 min-w-[140px]"
+                            />
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!isAdmin) return;
+                                setSpaceNameDraft(spaceNames[floorKey] || `Ala ${FLOOR_LABELS[floorKey]}`);
+                                setEditingSpaceName(floorKey);
+                              }}
+                              title={isAdmin ? 'Clique para renomear este espaço' : undefined}
+                              className={cn(
+                                'group/name inline-flex items-center gap-1.5 font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface truncate',
+                                isAdmin && 'hover:text-light-primary dark:hover:text-dark-primary cursor-pointer'
+                              )}
+                            >
+                              <span className="truncate">{getSpaceLabel(floorKey)}</span>
+                              {isAdmin && (
+                                <span
+                                  className="material-symbols-outlined text-[14px] opacity-0 group-hover/name:opacity-70 transition-opacity shrink-0"
+                                  aria-hidden="true"
+                                >
+                                  edit
+                                </span>
+                              )}
+                            </button>
+                          )}
                           {planEdit && (
                             <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-xs bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
                               {spW}×{spH}
@@ -858,7 +899,7 @@ export const BuildingMapSection: React.FC = () => {
                             </button>
                           )}
                           <span className="font-mono text-mono-xs text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
-                            {floorRooms.length} salas
+                            {floorRooms.length} {floorRooms.length === 1 ? 'sala' : 'salas'}
                           </span>
                         </div>
                       </div>
