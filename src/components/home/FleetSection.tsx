@@ -429,6 +429,11 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
                 <button
                   type="button"
                   aria-pressed={selectionMode}
+                  aria-label={
+                    selectionMode
+                      ? `Cancelar seleção${selectedIds.size > 0 ? `, ${selectedIds.size} selecionado(s)` : ''}`
+                      : 'Selecionar vários'
+                  }
                   onClick={() => {
                     if (selectionMode) {
                       exitSelectionMode();
@@ -480,7 +485,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
                   type="button"
                   onClick={() => {
                     setMenuOpen(false);
-                    if (localSnapshot.carts[0]) setBulkTarget({ cart: localSnapshot.carts[0] });
+                    if (localSnapshot.carts.length > 0) setBulkTarget({});
                   }}
                   className="w-full px-3 py-2 rounded-sm flex items-center gap-2.5 text-left font-label text-label-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
                 >
@@ -629,7 +634,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
         {...canvasHandlers}
         style={{ touchAction: tool === 'pan' ? 'none' : 'pan-y' }}
         className={cn(
-          'relative flex-1 stitch-dot-canvas overflow-hidden min-h-[380px] select-none',
+          'relative flex-1 stitch-dot-canvas overflow-hidden min-h-[260px] sm:min-h-[380px] select-none',
           draggedId && 'dragging',
           tool === 'pan' ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
         )}
@@ -646,7 +651,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
             transformOrigin: 'top left',
           }}
-          className="pt-11 pb-14 px-4 sm:px-5 flex flex-col gap-5 transition-transform duration-150 ease-out origin-top-left"
+          className="pt-10 sm:pt-11 pb-12 sm:pb-14 px-3 sm:px-5 flex flex-col gap-3 sm:gap-5 transition-transform duration-150 ease-out origin-top-left"
         >
           {loading && localSnapshot.carts.length === 0 ? (
             <div className="py-12 text-center font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">

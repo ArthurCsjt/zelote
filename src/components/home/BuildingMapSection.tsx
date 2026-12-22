@@ -28,6 +28,28 @@ type PlanDragState =
   | { kind: 'shape-size'; shapeId: string; sx: number; sy: number; ow: number; oh: number }
   | null;
 
+type PlanSnapshot = {
+  shapes: FloorShape[];
+  roomGeo: Record<string, RoomGeometry>;
+  spaceGeo: Record<string, { w: number; h: number }>;
+};
+
+const clonePlanSnapshot = (plan: PlanSnapshot): PlanSnapshot => {
+  const roomGeo: Record<string, RoomGeometry> = {};
+  Object.entries(plan.roomGeo).forEach(([id, geo]) => {
+    roomGeo[id] = { ...geo };
+  });
+  const spaceGeo: Record<string, { w: number; h: number }> = {};
+  Object.entries(plan.spaceGeo).forEach(([key, geo]) => {
+    spaceGeo[key] = { ...geo };
+  });
+  return {
+    shapes: plan.shapes.map((shape) => ({ ...shape })),
+    roomGeo,
+    spaceGeo,
+  };
+};
+
 const snap10 = (v: number) => Math.round(v / 10) * 10;
 
 const FLOOR_TABS: { id: FloorTab; label: string }[] = [
@@ -58,10 +80,21 @@ export const BuildingMapSection: React.FC = () => {
   const [loadingBuilding, setLoadingBuilding] = useState(true);
   const [buildingError, setBuildingError] = useState<string | null>(null);
   const [savingPlan, setSavingPlan] = useState(false);
+  const [planDirty, setPlanDirty] = useState(false);
 
   const [shapes, setShapes] = useState<FloorShape[]>([]);
   const [roomGeo, setRoomGeo] = useState<Record<string, RoomGeometry>>({});
   const [spaceGeo, setSpaceGeo] = useState<Record<string, { w: number; h: number }>>({});
+
+  const planBaselineRef = useRef<PlanSnapshot | null>(null);
+  const planRevisionRef = useRef(0);
+  const planPointerIdRef = useRef<number | null>(null);
+  const planDragRef = useRef<PlanDragState>(null);
+
+  const markPlanDirty = useCallback(() => {
+    planRevisionRef.current += 1;
+    setPlanDirty(true);
+  }, []);
 
   const loadBuilding = useCallback(async () => {
     setLoadingBuilding(true);
@@ -73,10 +106,18 @@ export const BuildingMapSection: React.FC = () => {
       Object.entries(data.plan.roomGeo).forEach(([roomId, geo]) => {
         if (validIds.has(roomId)) prunedGeo[roomId] = geo;
       });
+      const loadedSpaceGeo = data.plan.spaceGeo as Record<string, { w: number; h: number }>;
       setLocalRooms(data.rooms);
       setShapes(data.plan.shapes);
       setRoomGeo(prunedGeo);
-      setSpaceGeo(data.plan.spaceGeo as Record<string, { w: number; h: number }>);
+      setSpaceGeo(loadedSpaceGeo);
+      planBaselineRef.current = clonePlanSnapshot({
+        shapes: data.plan.shapes,
+        roomGeo: prunedGeo,
+        spaceGeo: loadedSpaceGeo,
+      });
+      planRevisionRef.current = 0;
+      setPlanDirty(false);
     } catch (err: any) {
       const message =
         err?.message || 'Não foi possível carregar as salas e a planta do banco de dados.';
@@ -92,33 +133,85 @@ export const BuildingMapSection: React.FC = () => {
     void loadBuilding();
   }, [loadBuilding]);
 
-  const persistPlan = useCallback(async (): Promise<boolean> => {
-    if (savingPlan) return false;
-    setSavingPlan(true);
-    try {
-      await saveBuildingPlan({
-        shapes,
-        roomGeo,
-        spaceGeo,
-      });
-      return true;
-    } catch (err: any) {
-      toast.error('Não foi possível salvar a planta no banco de dados.', {
-        description: err?.message,
-      });
-      return false;
-    } finally {
-      setSavingPlan(false);
+  const persistPlan = useCallback(
+    async (plan?: PlanSnapshot): Promise<boolean> => {
+      if (savingPlan) return false;
+      setSavingPlan(true);
+      try {
+        await saveBuildingPlan(
+          plan ?? {
+            shapes,
+            roomGeo,
+            spaceGeo,
+          }
+        );
+        return true;
+      } catch (err: any) {
+        toast.error('Não foi possível salvar a planta no banco de dados.', {
+          description: err?.message,
+        });
+        return false;
+      } finally {
+        setSavingPlan(false);
+      }
+    },
+    [shapes, roomGeo, spaceGeo, savingPlan]
+  );
+
+  const handleSavePlan = useCallback(async () => {
+    if (savingPlan) return;
+    const revisionAtSave = planRevisionRef.current;
+    const snapshot = clonePlanSnapshot({ shapes, roomGeo, spaceGeo });
+    const ok = await persistPlan(snapshot);
+    if (!ok) return;
+    planBaselineRef.current = snapshot;
+    if (planRevisionRef.current !== revisionAtSave) {
+      toast.info('Versão salva. Ainda há alterações não salvas na planta.');
+      return;
     }
-  }, [shapes, roomGeo, spaceGeo, savingPlan]);
+    planRevisionRef.current = 0;
+    setPlanDirty(false);
+    setPlanEdit(false);
+    toast.success('Planta salva no banco de dados.');
+  }, [persistPlan, roomGeo, savingPlan, shapes, spaceGeo]);
+
+  const handleCancelPlan = useCallback(() => {
+    if (savingPlan) return;
+    if (
+      planDirty &&
+      !window.confirm('Descartar as alterações não salvas da planta?')
+    ) {
+      return;
+    }
+    const baseline = planBaselineRef.current;
+    if (baseline) {
+      const restored = clonePlanSnapshot(baseline);
+      setShapes(restored.shapes);
+      setRoomGeo(restored.roomGeo);
+      setSpaceGeo(restored.spaceGeo);
+    }
+    planDragRef.current = null;
+    planPointerIdRef.current = null;
+    planRevisionRef.current = 0;
+    setPlanDirty(false);
+    setPlanEdit(false);
+  }, [planDirty, savingPlan]);
+
+  useEffect(() => {
+    if (!planEdit || !planDirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [planEdit, planDirty]);
 
   // Modais de forma
   const [addShapeFloor, setAddShapeFloor] = useState<Exclude<FloorTab, 'all'> | null>(null);
   const [newShapeLabel, setNewShapeLabel] = useState('Mesa / Bancada');
   const [newShapeKind, setNewShapeKind] = useState<FloorShapeKind>('rect');
   const [renameShape, setRenameShape] = useState<{ id: string; label: string } | null>(null);
-
-  const planDragRef = useRef<PlanDragState>(null);
 
   const {
     viewportRef,
@@ -136,12 +229,35 @@ export const BuildingMapSection: React.FC = () => {
     canvasHandlers,
   } = useCanvasViewport();
 
+  const startPlanDrag = (
+    e: React.PointerEvent<HTMLElement>,
+    nextDrag: Exclude<PlanDragState, null>
+  ) => {
+    if (savingPlan) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    planDragRef.current = nextDrag;
+    planPointerIdRef.current = e.pointerId;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if pointer capture is not available
+    }
+  };
+
   useEffect(() => {
-    const onMove = (e: MouseEvent) => {
+    const onMove = (e: PointerEvent) => {
       const pd = planDragRef.current;
       if (!pd) return;
+      if (planPointerIdRef.current !== null && e.pointerId !== planPointerIdRef.current) {
+        return;
+      }
       const dx = (e.clientX - pd.sx) / zoom;
       const dy = (e.clientY - pd.sy) / zoom;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+
+      markPlanDirty();
 
       if (pd.kind === 'space') {
         setSpaceGeo((prev) => ({
@@ -192,17 +308,24 @@ export const BuildingMapSection: React.FC = () => {
       }
     };
 
-    const onUp = () => {
+    const onUp = (e: PointerEvent) => {
+      if (!planDragRef.current) return;
+      if (planPointerIdRef.current !== null && e.pointerId !== planPointerIdRef.current) {
+        return;
+      }
       planDragRef.current = null;
+      planPointerIdRef.current = null;
     };
 
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
     return () => {
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
     };
-  }, [zoom]);
+  }, [zoom, markPlanDirty]);
 
   const summary = useMemo(() => {
     let inRoom = 0;
@@ -287,7 +410,8 @@ export const BuildingMapSection: React.FC = () => {
     if (floor !== 'all' && floor !== fKey) {
       setFloor(fKey);
     }
-    toast.success(`"${label}" adicionado em ${FLOOR_LABELS[fKey]}.`);
+    markPlanDirty();
+    toast.info(`"${label}" adicionado em ${FLOOR_LABELS[fKey]}. Salve a planta para confirmar.`);
   };
 
   const handleCycleShapeKind = (shapeId: string) => {
@@ -299,6 +423,7 @@ export const BuildingMapSection: React.FC = () => {
           : sh
       )
     );
+    markPlanDirty();
   };
 
   const handleDuplicateShape = (shapeId: string) => {
@@ -307,6 +432,7 @@ export const BuildingMapSection: React.FC = () => {
       if (!sh) return prev;
       return [...prev, { ...sh, id: `sh-${Date.now()}`, x: sh.x + 20, y: sh.y + 20 }];
     });
+    markPlanDirty();
   };
 
   const handleOrganizeRooms = () => {
@@ -323,7 +449,8 @@ export const BuildingMapSection: React.FC = () => {
       };
     });
     setRoomGeo(next);
-    toast.success(`Salas de ${FLOOR_LABELS[targetFloor]} alinhadas em grade.`);
+    markPlanDirty();
+    toast.info(`Salas de ${FLOOR_LABELS[targetFloor]} alinhadas em grade. Salve a planta para confirmar.`);
   };
 
   return (
@@ -419,16 +546,14 @@ export const BuildingMapSection: React.FC = () => {
                   toast.error('Apenas administradores podem editar a planta.');
                   return;
                 }
-                const next = !planEdit;
-                if (!next) {
-                  void persistPlan().then((ok) => {
-                    if (ok) {
-                      setPlanEdit(false);
-                      toast.success('Planta salva no banco de dados.');
-                    }
-                  });
+                if (savingPlan) return;
+                if (planEdit) {
+                  toast.info('Use "Salvar" ou "Cancelar" para concluir a edição da planta.');
                   return;
                 }
+                planBaselineRef.current = clonePlanSnapshot({ shapes, roomGeo, spaceGeo });
+                planRevisionRef.current = 0;
+                setPlanDirty(false);
                 setPlanEdit(true);
                 toast.info('Planta virtual ativa: arraste salas e formas livremente ou redimensione pelas bordas.');
               }}
@@ -446,14 +571,20 @@ export const BuildingMapSection: React.FC = () => {
             <button
               id="btn-map-menu"
               type="button"
+              aria-disabled={planEdit}
+              title={planEdit ? 'Salve ou cancele a edição da planta antes de editar a estrutura.' : undefined}
               onClick={() => {
+                if (planEdit) {
+                  toast.info('Salve ou cancele a edição da planta antes de editar a estrutura.');
+                  return;
+                }
                 if (!isAdmin) {
                   toast.error('Apenas administradores podem editar a estrutura de salas.');
                   return;
                 }
                 setStructOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 h-8 px-2.5 font-label text-[12px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors"
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 font-label text-[12px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors aria-disabled:opacity-50 aria-disabled:cursor-not-allowed"
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
               Editar estrutura
@@ -477,7 +608,7 @@ export const BuildingMapSection: React.FC = () => {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filtrar sala ou CHR..."
               aria-label="Filtrar sala ou Chromebook fixo"
-              className="w-full h-8 pl-8 pr-3 rounded-lg border border-transparent bg-light-surface-container/70 dark:bg-dark-surface-container/70 font-body text-[12px] text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/80 dark:placeholder:text-dark-on-surface-variant/70 focus:bg-light-surface-container-lowest dark:focus:bg-dark-surface focus:border-light-primary/60 focus:outline-none transition-colors"
+              className="w-full h-8 pl-8 pr-3 rounded-lg border border-transparent bg-light-surface-container/70 dark:bg-dark-surface-container/70 font-body text-[12px] text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/80 dark:placeholder:text-dark-on-surface-variant/70 focus:bg-light-surface-container-lowest dark:focus:bg-dark-surface focus:border-light-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/40 transition-colors"
             />
           </div>
 
@@ -485,7 +616,7 @@ export const BuildingMapSection: React.FC = () => {
             id="map-floor-tabs"
             role="tablist"
             aria-label="Filtrar por andar"
-            className="inline-flex w-full sm:w-auto items-center gap-0.5 p-0.5 rounded-lg bg-light-surface-container/70 dark:bg-dark-surface-container/70"
+            className="inline-flex w-full sm:w-auto items-center gap-0.5 p-0.5 rounded-lg bg-light-surface-container/70 dark:bg-dark-surface-container/70 overflow-x-auto no-scrollbar"
           >
             {FLOOR_TABS.map((tab) => {
               const active = floor === tab.id;
@@ -522,12 +653,21 @@ export const BuildingMapSection: React.FC = () => {
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">architecture</span>
               Planta virtual
             </span>
+            {planDirty && (
+              <span
+                role="status"
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-warning/40 bg-warning-container/60 font-label text-[11.5px] font-semibold text-on-warning-container"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true" />
+                Alterações não salvas
+              </span>
+            )}
             <select
               id="plan-target-space"
               aria-label="Espaço alvo para inserir formas"
               value={targetFloor}
               onChange={(e) => setTargetFloor(e.target.value as Exclude<FloorTab, 'all'>)}
-              className="h-8 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface px-2.5 font-label text-[12px] font-medium shadow-2xs focus:border-light-primary/60 focus:outline-none transition-colors"
+              className="h-8 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface px-2.5 font-label text-[12px] font-medium shadow-2xs focus:border-light-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/40 transition-colors"
             >
               <option value="2Andar">2º Andar</option>
               <option value="1Andar">1º Andar</option>
@@ -547,9 +687,10 @@ export const BuildingMapSection: React.FC = () => {
                 <button
                   key={label}
                   type="button"
+                  disabled={savingPlan}
                   onClick={() => handleAddShape(label, kind, w, h)}
                   className={cn(
-                    'inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border bg-light-surface-container-lowest dark:bg-dark-surface shadow-2xs hover:border-light-primary/60 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-[12px] font-medium transition-all active:scale-[0.98]',
+                    'inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border bg-light-surface-container-lowest dark:bg-dark-surface shadow-2xs hover:border-light-primary/60 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-[12px] font-medium transition-colors active:scale-[0.98] disabled:opacity-50',
                     kind === 'zone'
                       ? highlight
                         ? 'border-dashed border-light-primary/60 text-light-primary dark:text-dark-primary'
@@ -567,27 +708,32 @@ export const BuildingMapSection: React.FC = () => {
             <button
               id="btn-plan-auto"
               type="button"
+              disabled={savingPlan}
               onClick={handleOrganizeRooms}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface shadow-2xs hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-[12px] font-medium transition-all active:scale-[0.98]"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface shadow-2xs hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-[12px] font-medium transition-colors active:scale-[0.98] disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">grid_view</span>
               Organizar salas
             </button>
             <button
-              id="btn-plan-done"
+              id="btn-plan-cancel"
               type="button"
               disabled={savingPlan}
-              onClick={() => {
-                void persistPlan().then((ok) => {
-                  if (!ok) return;
-                  setPlanEdit(false);
-                  toast.success('Planta salva no banco de dados.');
-                });
-              }}
-              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-light-primary text-light-on-primary shadow-sm hover:opacity-95 font-label text-[12px] font-semibold transition-all active:scale-[0.98] disabled:opacity-50"
+              onClick={handleCancelPlan}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-[12px] font-medium transition-colors disabled:opacity-50"
+            >
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">close</span>
+              Cancelar
+            </button>
+            <button
+              id="btn-plan-save"
+              type="button"
+              disabled={savingPlan || !planDirty}
+              onClick={() => void handleSavePlan()}
+              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-light-primary text-light-on-primary shadow-sm hover:opacity-95 font-label text-[12px] font-semibold transition-colors active:scale-[0.98] disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">check</span>
-              {savingPlan ? 'Salvando...' : 'Concluir'}
+              {savingPlan ? 'Salvando...' : 'Salvar'}
             </button>
           </div>
         </div>
@@ -600,7 +746,7 @@ export const BuildingMapSection: React.FC = () => {
         {...canvasHandlers}
         style={{ touchAction: tool === 'pan' ? 'none' : 'pan-y' }}
         className={cn(
-          'relative flex-1 stitch-dot-canvas overflow-hidden min-h-[320px] sm:min-h-[380px] select-none',
+          'relative flex-1 stitch-dot-canvas overflow-hidden min-h-[240px] sm:min-h-[380px] select-none',
           tool === 'pan' ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
         )}
       >
@@ -734,26 +880,24 @@ export const BuildingMapSection: React.FC = () => {
                             <div
                               key={sh.id}
                               data-no-pan="true"
-                              onMouseDown={(e) => {
+                              onPointerDown={(e) => {
                                 if (!planEdit) return;
                                 if ((e.target as HTMLElement).closest('button')) return;
-                                e.preventDefault();
-                                e.stopPropagation();
-                                planDragRef.current = {
+                                startPlanDrag(e, {
                                   kind: 'shape-pos',
                                   shapeId: sh.id,
                                   sx: e.clientX,
                                   sy: e.clientY,
                                   ox: sh.x,
                                   oy: sh.y,
-                                };
+                                });
                               }}
                               style={{ left: sh.x, top: sh.y, width: sh.w, height: sh.h }}
                               className={cn(
                                 'absolute rounded-sm border p-2 flex flex-col justify-between select-none',
                                 shCls,
                                 planEdit
-                                  ? 'cursor-move hover:border-light-primary ring-1 ring-light-primary/15 z-20'
+                                  ? 'cursor-move touch-none hover:border-light-primary ring-1 ring-light-primary/15 z-20'
                                   : 'z-0 pointer-events-none'
                               )}
                             >
@@ -788,8 +932,12 @@ export const BuildingMapSection: React.FC = () => {
                                     <button
                                       type="button"
                                       title="Remover forma"
-                                      onClick={() => setShapes((prev) => prev.filter((s) => s.id !== sh.id))}
-                                      className="w-5 h-5 grid place-items-center rounded-xs hover:bg-light-error-container text-light-error"
+                                      disabled={savingPlan}
+                                      onClick={() => {
+                                        setShapes((prev) => prev.filter((s) => s.id !== sh.id));
+                                        markPlanDirty();
+                                      }}
+                                      className="w-5 h-5 grid place-items-center rounded-xs hover:bg-light-error-container text-light-error disabled:opacity-50"
                                     >
                                       <span className="material-symbols-outlined text-[12px]" aria-hidden="true">close</span>
                                     </button>
@@ -803,19 +951,17 @@ export const BuildingMapSection: React.FC = () => {
                                   </span>
                                   <span
                                     title="Redimensionar forma"
-                                    onMouseDown={(e) => {
-                                      e.preventDefault();
-                                      e.stopPropagation();
-                                      planDragRef.current = {
+                                    onPointerDown={(e) => {
+                                      startPlanDrag(e, {
                                         kind: 'shape-size',
                                         shapeId: sh.id,
                                         sx: e.clientX,
                                         sy: e.clientY,
                                         ow: sh.w,
                                         oh: sh.h,
-                                      };
+                                      });
                                     }}
-                                    className="absolute right-0.5 bottom-0.5 w-4 h-4 grid place-items-center cursor-nwse-resize text-light-primary/80 hover:text-light-primary"
+                                    className="absolute right-0.5 bottom-0.5 w-4 h-4 grid place-items-center cursor-nwse-resize touch-none text-light-primary/80 hover:text-light-primary"
                                   >
                                     <span className="material-symbols-outlined text-[13px]" aria-hidden="true">south_east</span>
                                   </span>
@@ -837,24 +983,22 @@ export const BuildingMapSection: React.FC = () => {
                             <div
                               key={room.id}
                               data-no-pan="true"
-                              onMouseDown={(e) => {
+                              onPointerDown={(e) => {
                                 if (!planEdit) return;
                                 if ((e.target as HTMLElement).closest('[data-resize-room]')) return;
-                                e.preventDefault();
-                                e.stopPropagation();
-                                planDragRef.current = {
+                                startPlanDrag(e, {
                                   kind: 'room-pos',
                                   roomId: room.id,
                                   sx: e.clientX,
                                   sy: e.clientY,
                                   ox: geo.x,
                                   oy: geo.y,
-                                };
+                                });
                               }}
                               style={{ left: geo.x, top: geo.y, width: geo.w, minHeight: geo.h }}
                               className={cn(
-                                'room-chip absolute z-10 flex flex-col justify-between rounded-xl border border-light-outline-variant/85 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container-high p-3 shadow-sm transition-all duration-150',
-                                planEdit ? 'cursor-move ring-2 ring-light-primary/20' : 'cursor-pointer hover:border-light-primary/60 hover:shadow-md'
+                                'room-chip absolute z-10 flex flex-col justify-between rounded-xl border border-light-outline-variant/85 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container-high p-3 shadow-sm transition-shadow duration-150',
+                                planEdit ? 'cursor-move touch-none ring-2 ring-light-primary/20' : 'cursor-default'
                               )}
                             >
                               <div className="flex items-center justify-between gap-2 pb-2 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50">
@@ -927,19 +1071,17 @@ export const BuildingMapSection: React.FC = () => {
                                 <span
                                   data-resize-room={room.id}
                                   title="Redimensionar sala"
-                                  onMouseDown={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    planDragRef.current = {
+                                  onPointerDown={(e) => {
+                                    startPlanDrag(e, {
                                       kind: 'room-size',
                                       roomId: room.id,
                                       sx: e.clientX,
                                       sy: e.clientY,
                                       ow: geo.w,
                                       oh: geo.h,
-                                    };
+                                    });
                                   }}
-                                  className="absolute right-0.5 bottom-0.5 w-4 h-4 grid place-items-center cursor-nwse-resize text-light-primary/80 hover:text-light-primary"
+                                  className="absolute right-0.5 bottom-0.5 w-4 h-4 grid place-items-center cursor-nwse-resize touch-none text-light-primary/80 hover:text-light-primary"
                                 >
                                   <span className="material-symbols-outlined text-[13px]" aria-hidden="true">south_east</span>
                                 </span>
@@ -954,19 +1096,17 @@ export const BuildingMapSection: React.FC = () => {
                         <span
                           data-resize-space={floorKey}
                           title="Redimensionar espaço"
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            planDragRef.current = {
+                          onPointerDown={(e) => {
+                            startPlanDrag(e, {
                               kind: 'space',
                               floorKey,
                               sx: e.clientX,
                               sy: e.clientY,
                               ow: spW,
                               oh: spH,
-                            };
+                            });
                           }}
-                          className="absolute right-1 bottom-1 w-5 h-5 grid place-items-center cursor-nwse-resize rounded-xs bg-light-surface-container-lowest/90 border border-light-outline-variant text-light-primary shadow-2xs z-30"
+                          className="absolute right-1 bottom-1 w-5 h-5 grid place-items-center cursor-nwse-resize touch-none rounded-xs bg-light-surface-container-lowest/90 border border-light-outline-variant text-light-primary shadow-2xs z-30"
                         >
                           <span className="material-symbols-outlined text-[14px]" aria-hidden="true">south_east</span>
                         </span>
@@ -1128,6 +1268,7 @@ export const BuildingMapSection: React.FC = () => {
                   const v = renameShape.label.trim();
                   if (!v) return;
                   setShapes((prev) => prev.map((s) => (s.id === renameShape.id ? { ...s, label: v } : s)));
+                  markPlanDirty();
                   setRenameShape(null);
                 }}
                 className="h-9 px-5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg"

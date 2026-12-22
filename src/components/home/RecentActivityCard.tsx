@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import type { ActivityFeedItem, ActivityFilter } from '@/types/zelote-home';
 import { ChangelogTimeline, type ChangelogEntry } from '@/components/ui/changelog-timeline';
@@ -19,11 +19,24 @@ export const RecentActivityCard: React.FC<RecentActivityCardProps> = ({
   onViewAll,
 }) => {
   const [filter, setFilter] = useState<ActivityFilter>('all');
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const maxItems = isMobile ? 5 : 20;
 
   const entries: ChangelogEntry[] = useMemo(() => {
     const filtered = items
       .filter((item) => (filter === 'all' ? true : item.kind === filter))
-      .slice(0, 20);
+      .slice(0, maxItems);
 
     return filtered.map((item) => {
       const isReturn = item.kind === 'devolucao';
@@ -39,7 +52,7 @@ export const RecentActivityCard: React.FC<RecentActivityCardProps> = ({
         summary: `${originDest} · ${item.timestamp} (${item.relativeTime})`,
       };
     });
-  }, [items, filter]);
+  }, [items, filter, maxItems]);
 
   const filters = (
     <div
@@ -120,7 +133,7 @@ export const RecentActivityCard: React.FC<RecentActivityCardProps> = ({
         <ChangelogTimeline
           entries={entries}
           title="Atividade recente"
-          visibleEntries={16}
+          visibleEntries={isMobile ? 5 : 16}
           status={{ note: 'Movimentações do balcão' }}
           filters={filters}
           onHistoryClick={onViewAll}

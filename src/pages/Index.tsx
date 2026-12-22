@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate, Navigate } from 'react-router-dom';
 import Layout from "@/components/Layout";
 import { MainMenu } from "@/components/MainMenu";
+import { HOME_MODULE_ROUTES, HOME_MODULES, type HomeModuleTarget } from "@/components/home/homeNavigation";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { useDatabase } from "@/hooks/useDatabase";
 import { isNewLoan } from '@/utils/loanCalculations';
@@ -21,35 +22,22 @@ const AuditProvider = React.lazy(() => import("@/providers/AuditProvider").then(
 const LoanHistory = React.lazy(() => import("@/components/LoanHistory").then(m => ({ default: m.LoanHistory })));
 const QRCodeModal = React.lazy(() => import("@/components/QRCodeModal").then(m => ({ default: m.QRCodeModal })));
 
-type AppView = 'menu' | 'registration' | 'dashboard' | 'inventory' | 'loan' | 'audit' | 'return' | 'scheduling' | 'quick-register' | 'history';
+type AppView = 'menu' | 'quick-register' | HomeModuleTarget;
 
 const viewRouteMap: Record<AppView, string> = {
   menu: '/',
-  registration: '/cadastros',
-  dashboard: '/dashboard',
-  inventory: '/inventario',
-  loan: '/emprestimos',
-  return: '/devolucao',
-  audit: '/contagem',
-  history: '/historico',
-  scheduling: '/agendamento',
-  'quick-register': '/cadastros',
+  'quick-register': HOME_MODULE_ROUTES.registration,
+  ...HOME_MODULE_ROUTES,
 };
 
-const getPathView = (pathname: string): AppView => {
-  switch (pathname) {
-    case '/cadastros': return 'registration';
-    case '/dashboard': return 'dashboard';
-    case '/inventario': return 'inventory';
-    case '/emprestimos': return 'loan';
-    case '/devolucao':
-    case '/devolucoes': return 'return';
-    case '/contagem':
-    case '/auditoria': return 'audit';
-    case '/historico': return 'history';
-    default: return 'menu';
-  }
-};
+// Deriva os aliases de rota (ex.: /devolucoes, /auditoria) da mesma fonte da navegação.
+const pathViewMap: Record<string, AppView> = Object.fromEntries(
+  (Object.keys(HOME_MODULE_ROUTES) as HomeModuleTarget[]).flatMap((target) =>
+    HOME_MODULES[target].paths.map((path) => [path, target] as const)
+  )
+);
+
+const getPathView = (pathname: string): AppView => pathViewMap[pathname] ?? 'menu';
 
 const Index = () => {
   const { user, logout } = useAuth();
@@ -98,10 +86,6 @@ const Index = () => {
     if (tab) setLoanTabDefault(tab);
     if (chromebookId && view === 'return') {
       setPendingReturnIds(prev => prev.includes(chromebookId) ? prev : [...prev, chromebookId]);
-    }
-    if (view === 'scheduling') {
-      navigate('/agendamento');
-      return;
     }
     const targetRoute = viewRouteMap[view] || '/';
     setCurrentView(view);

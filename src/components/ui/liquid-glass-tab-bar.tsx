@@ -13,6 +13,11 @@ export interface LiquidGlassTabBarProps {
   onChange?: (id: string) => void;
   className?: string;
   ariaLabel?: string;
+  /**
+   * "navigation" para atalhos de rota (dock da Home); "tabs" para abas reais
+   * que alternam painéis (ex.: Agendamento).
+   */
+  semantics?: "navigation" | "tabs";
 }
 
 /* Ícones preenchidos autorais em SVG puro (zero dependências externas) */
@@ -86,6 +91,7 @@ export function LiquidGlassTabBar({
   onChange,
   className = "",
   ariaLabel = "App Navigation",
+  semantics = "tabs",
 }: LiquidGlassTabBarProps) {
   const [internalId, setInternalId] = useState(items[0]?.id ?? "home");
   const activeId = controlledValue !== undefined ? controlledValue : internalId;
@@ -93,6 +99,7 @@ export function LiquidGlassTabBar({
   const activeIndex = items.findIndex((item) => item.id === activeId);
 
   const barRef = useRef<HTMLDivElement>(null);
+  const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const baseLayerRef = useRef<HTMLDivElement>(null);
   const lensRef = useRef<HTMLDivElement>(null);
   const restFillRef = useRef<HTMLDivElement>(null);
@@ -459,20 +466,32 @@ export function LiquidGlassTabBar({
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (items.length === 0) return;
-    const baseIndex = activeIndex >= 0 ? activeIndex : 0;
+    const target = e.target as HTMLElement | null;
+    const focusedAttr = target?.closest<HTMLElement>("[data-liquid-nav-index]")?.dataset
+      .liquidNavIndex;
+    const focusedIndex = focusedAttr !== undefined ? Number(focusedAttr) : null;
+    const baseIndex =
+      focusedIndex !== null && Number.isFinite(focusedIndex)
+        ? focusedIndex
+        : activeIndex >= 0
+          ? activeIndex
+          : 0;
+
+    let nextIndex: number | null = null;
     if (e.key === "ArrowRight") {
-      e.preventDefault();
-      commitTab((baseIndex + 1) % items.length, true);
+      nextIndex = (baseIndex + 1) % items.length;
     } else if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      commitTab((baseIndex - 1 + items.length) % items.length, true);
+      nextIndex = (baseIndex - 1 + items.length) % items.length;
     } else if (e.key === "Home") {
-      e.preventDefault();
-      commitTab(0, true);
+      nextIndex = 0;
     } else if (e.key === "End") {
-      e.preventDefault();
-      commitTab(items.length - 1, true);
+      nextIndex = items.length - 1;
     }
+    if (nextIndex === null) return;
+
+    e.preventDefault();
+    commitTab(nextIndex, true);
+    buttonRefs.current[nextIndex]?.focus();
   };
 
   const renderBadge = (badge?: number) => {
@@ -493,9 +512,8 @@ export function LiquidGlassTabBar({
     >
       <div
         ref={barRef}
-        role="tablist"
+        role={semantics === "navigation" ? "navigation" : "tablist"}
         aria-label={ariaLabel}
-        tabIndex={0}
         onKeyDown={handleKeyDown}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -516,6 +534,7 @@ export function LiquidGlassTabBar({
         {/* Camada 1: Ícones base (recortados pela silhueta exata da bolha) */}
         <div
           ref={baseLayerRef}
+          aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-10 flex items-center px-[4px]"
         >
           <div
@@ -524,23 +543,54 @@ export function LiquidGlassTabBar({
               gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`,
             }}
           >
-            {items.map((item, idx) => (
+            {items.map((item) => (
               <div
                 key={item.id}
-                role="tab"
-                aria-selected={idx === activeIndex}
                 className="flex h-full flex-col items-center justify-center gap-[2px] text-zinc-900 dark:text-zinc-200"
               >
                 <span className="relative flex items-center justify-center">
                   {item.icon}
                   {renderBadge(item.badge)}
                 </span>
-                <span className="text-[9.5px] leading-[11px] font-semibold tracking-[-0.01em] whitespace-nowrap">
+                <span
+                  data-liquid-nav-label
+                  className="text-[9.5px] leading-[11px] font-semibold tracking-[-0.01em] whitespace-nowrap"
+                >
                   {item.label}
                 </span>
               </div>
             ))}
           </div>
+        </div>
+
+        {/* Camada 3: alvos reais para teclado e leitor de tela */}
+        <div
+          className="absolute inset-0 z-30 grid px-[4px]"
+          style={{
+            gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`,
+          }}
+        >
+          {items.map((item, idx) => {
+            const isActive = idx === activeIndex;
+            const isTabs = semantics === "tabs";
+            return (
+              <button
+                key={item.id}
+                ref={(node) => {
+                  buttonRefs.current[idx] = node;
+                }}
+                type="button"
+                data-liquid-nav-index={idx}
+                role={isTabs ? "tab" : undefined}
+                aria-label={item.label}
+                aria-selected={isTabs ? isActive : undefined}
+                aria-current={!isTabs && isActive ? "page" : undefined}
+                tabIndex={isTabs ? (idx === (activeIndex >= 0 ? activeIndex : 0) ? 0 : -1) : undefined}
+                onClick={() => commitTab(idx, true)}
+                className="h-full cursor-grab rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#007AFF] active:cursor-grabbing"
+              />
+            );
+          })}
         </div>
 
         {/* Camada 2: Gota única Liquid Glass */}
@@ -577,7 +627,10 @@ export function LiquidGlassTabBar({
                     {item.icon}
                     {renderBadge(item.badge)}
                   </span>
-                  <span className="text-[9.5px] leading-[11px] font-semibold tracking-[-0.01em] whitespace-nowrap">
+                  <span
+                    data-liquid-nav-label
+                    className="text-[9.5px] leading-[11px] font-semibold tracking-[-0.01em] whitespace-nowrap"
+                  >
                     {item.label}
                   </span>
                 </div>

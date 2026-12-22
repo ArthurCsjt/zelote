@@ -30,6 +30,16 @@ const STATUS_CLASS: Record<FleetSlotStatus, string> = {
   vago: 'st-vago',
 };
 
+const STATUS_LABEL: Record<FleetSlotStatus, string> = {
+  free: 'disponível no carrinho',
+  loose: 'disponível fora do carrinho',
+  use: 'empréstimo ativo',
+  warn: 'em atraso há mais de 24 horas',
+  crit: 'em atraso há mais de 48 horas',
+  maint: 'em manutenção',
+  vago: 'espaço vago',
+};
+
 export const SlotTile: React.FC<SlotTileProps> = ({
   label,
   subLabel,
@@ -47,10 +57,16 @@ export const SlotTile: React.FC<SlotTileProps> = ({
   onDragLeave,
   onDrop,
 }) => {
+  const ariaLabel =
+    status === 'vago'
+      ? 'Espaço vago'
+      : `Chromebook ${label}${subLabel ? `, ${subLabel}` : ''} — ${STATUS_LABEL[status]}`;
+
   return (
     <button
       type="button"
       title={title}
+      aria-label={ariaLabel}
       draggable={draggable}
       onClick={onClick}
       onMouseEnter={onMouseEnter}

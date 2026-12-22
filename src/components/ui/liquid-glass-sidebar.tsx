@@ -51,6 +51,7 @@ export function LiquidGlassSidebar({
   const activeIndex = items.findIndex((item) => item.id === activeId);
 
   const barRef = useRef<HTMLDivElement>(null);
+  const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const baseLayerRef = useRef<HTMLDivElement>(null);
   const lensRef = useRef<HTMLDivElement>(null);
   const restFillRef = useRef<HTMLDivElement>(null);
@@ -437,20 +438,33 @@ export function LiquidGlassSidebar({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const baseIndex = activeIndex >= 0 ? activeIndex : 0;
+    if (items.length === 0) return;
+    const target = e.target as HTMLElement | null;
+    const focusedAttr = target?.closest<HTMLElement>("[data-liquid-nav-index]")?.dataset
+      .liquidNavIndex;
+    const focusedIndex = focusedAttr !== undefined ? Number(focusedAttr) : null;
+    const baseIndex =
+      focusedIndex !== null && Number.isFinite(focusedIndex)
+        ? focusedIndex
+        : activeIndex >= 0
+          ? activeIndex
+          : 0;
+
+    let nextIndex: number | null = null;
     if (e.key === "ArrowDown" || e.key === "ArrowRight") {
-      e.preventDefault();
-      commitTab((baseIndex + 1) % items.length, true);
+      nextIndex = (baseIndex + 1) % items.length;
     } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
-      e.preventDefault();
-      commitTab((baseIndex - 1 + items.length) % items.length, true);
+      nextIndex = (baseIndex - 1 + items.length) % items.length;
     } else if (e.key === "Home") {
-      e.preventDefault();
-      commitTab(0, true);
+      nextIndex = 0;
     } else if (e.key === "End") {
-      e.preventDefault();
-      commitTab(items.length - 1, true);
+      nextIndex = items.length - 1;
     }
+    if (nextIndex === null) return;
+
+    e.preventDefault();
+    commitTab(nextIndex, true);
+    buttonRefs.current[nextIndex]?.focus();
   };
 
   const renderBadge = (badge?: number) => {
@@ -466,13 +480,9 @@ export function LiquidGlassSidebar({
   };
 
   return (
-    <div className={`relative inline-flex select-none ${className}`}>
+    <nav aria-label={ariaLabel} className={`relative inline-flex select-none ${className}`}>
       <div
         ref={barRef}
-        role="tablist"
-        aria-label={ariaLabel}
-        aria-orientation="vertical"
-        tabIndex={0}
         onKeyDown={handleKeyDown}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -495,6 +505,7 @@ export function LiquidGlassSidebar({
         {/* Camada 1: Ícones base (recortados pela silhueta exata da bolha) */}
         <div
           ref={baseLayerRef}
+          aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-10 flex flex-col px-[5px] py-[5px]"
         >
           <div
@@ -506,10 +517,7 @@ export function LiquidGlassSidebar({
             {items.map((item, idx) => (
               <div
                 key={item.id}
-                role="tab"
-                aria-selected={idx === activeIndex}
-                aria-label={item.ariaLabel || item.label}
-                className={`flex h-full min-h-0 flex-col items-center justify-center gap-[3px] transition-all duration-150 ${
+                className={`flex h-full min-h-0 flex-col items-center justify-center gap-[3px] transition-[color,transform] duration-150 ${
                   hovered?.index === idx && idx !== activeIndex
                     ? "scale-110 text-zinc-950 dark:text-white"
                     : "text-zinc-800/85 dark:text-zinc-300/90"
@@ -522,6 +530,29 @@ export function LiquidGlassSidebar({
               </div>
             ))}
           </div>
+        </div>
+
+        {/* Camada 3: alvos reais para teclado e leitor de tela */}
+        <div
+          className="absolute inset-0 z-30 grid px-[5px] py-[5px]"
+          style={{
+            gridTemplateRows: `repeat(${items.length}, minmax(0, 1fr))`,
+          }}
+        >
+          {items.map((item, idx) => (
+            <button
+              key={item.id}
+              ref={(node) => {
+                buttonRefs.current[idx] = node;
+              }}
+              type="button"
+              data-liquid-nav-index={idx}
+              aria-label={item.ariaLabel || item.label}
+              aria-current={idx === activeIndex ? "page" : undefined}
+              onClick={() => commitTab(idx, true)}
+              className="h-full w-full cursor-grab rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#007AFF] active:cursor-grabbing"
+            />
+          ))}
         </div>
 
         {/* Camada 2: Gota única Liquid Glass */}
@@ -609,7 +640,7 @@ export function LiquidGlassSidebar({
           {items[hovered.index].label}
         </div>
       )}
-    </div>
+    </nav>
   );
 }
 

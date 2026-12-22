@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
 import { ChevronRight, X } from 'lucide-react';
 import { fetchCartsWithSlots } from '@/services/cartService';
 import { getLoanHistory } from '@/services/loanService';
@@ -8,10 +7,18 @@ import { supabase } from '@/integrations/supabase/client';
 import type { CartsSnapshot } from '@/types/carts';
 import type { LoanHistoryItem } from '@/types/database';
 import type { ActivityFeedItem } from '@/types/zelote-home';
-import type { HomeModuleTarget } from './home/FloatingPillRail';
+import {
+  HOME_DOCK_TARGETS,
+  HOME_MORE_TARGETS,
+  HOME_MODULES,
+  type HomeDockTarget,
+  type HomeModuleTarget,
+  type HomeMoreMenuItemId,
+} from './home/homeNavigation';
 import { HeroBanner } from './home/HeroBanner';
 import { FleetSection } from './home/FleetSection';
 import { RecentActivityCard } from './home/RecentActivityCard';
+import { SchedulingPulseCard } from './home/SchedulingPulseCard';
 import { BuildingMapSection } from './home/BuildingMapSection';
 import { LiquidGlassTabBar, type LiquidGlassTabItem } from '@/components/ui/liquid-glass-tab-bar';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
@@ -19,28 +26,22 @@ import { toast } from 'sonner';
 import '@/styles/zelote-home.css';
 import '@/styles/liquid-glass-nav.css';
 
-type HomeDockTarget = HomeModuleTarget | 'more';
-
-const HOME_DOCK_ITEMS: { target: HomeDockTarget; label: string }[] = [
-  { target: 'loan', label: 'Empréstimos' },
-  { target: 'return', label: 'Devolução' },
-  { target: 'scheduling', label: 'Agenda' },
-  { target: 'inventory', label: 'Inventário' },
-  { target: 'dashboard', label: 'Dashboard' },
-  { target: 'more', label: 'Mais' },
-];
-
-type MoreMenuItemId = 'registration' | 'audit' | 'history';
+const HOME_DOCK_ITEMS: { target: HomeDockTarget; label: string }[] = HOME_DOCK_TARGETS.map(
+  (target) => ({
+    target,
+    label: target === 'more' ? 'Mais' : HOME_MODULES[target].shortLabel,
+  })
+);
 
 const MORE_MENU_ITEMS: {
-  id: MoreMenuItemId;
+  id: HomeMoreMenuItemId;
   label: string;
   description: string;
-}[] = [
-  { id: 'registration', label: 'Cadastros', description: 'Alunos, professores e equipamentos' },
-  { id: 'audit', label: 'Contagem', description: 'Auditoria e contagem física' },
-  { id: 'history', label: 'Histórico', description: 'Empréstimos, devoluções e registros' },
-];
+}[] = HOME_MORE_TARGETS.map((id) => ({
+  id,
+  label: HOME_MODULES[id].label,
+  description: HOME_MODULES[id].description,
+}));
 
 /* Ícones preenchidos autorais no estilo SF Symbols — mesmo padrão da barra do Agendamento */
 const DockIcon: React.FC<{ target: HomeDockTarget }> = React.memo(({ target }) => {
@@ -113,7 +114,7 @@ const DockIcon: React.FC<{ target: HomeDockTarget }> = React.memo(({ target }) =
 DockIcon.displayName = 'DockIcon';
 
 /* Ícones preenchidos do menu "Mais" no mesmo estilo SF Symbols */
-const MoreMenuIcon: React.FC<{ id: MoreMenuItemId }> = React.memo(({ id }) => {
+const MoreMenuIcon: React.FC<{ id: HomeMoreMenuItemId }> = React.memo(({ id }) => {
   const common = {
     viewBox: '0 0 24 24',
     fill: 'currentColor',
@@ -238,8 +239,6 @@ export function buildActivityFeed(history: LoanHistoryItem[]): ActivityFeedItem[
 }
 
 export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
-  const navigate = useNavigate();
-
   const [snapshot, setSnapshot] = useState<CartsSnapshot>(EMPTY_SNAPSHOT);
   const [fleetLoading, setFleetLoading] = useState(true);
   const [fleetError, setFleetError] = useState<string | null>(null);
@@ -348,22 +347,18 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
   );
 
   const handleMoreNavigate = useCallback(
-    (id: MoreMenuItemId) => {
+    (id: HomeMoreMenuItemId) => {
       setMoreOpen(false);
-      if (id === 'history') {
-        navigate('/historico');
-        return;
-      }
       onNavigate(id);
     },
-    [navigate, onNavigate]
+    [onNavigate]
   );
 
   return (
-    <div className="zl-home-root min-h-screen pb-[calc(84px+env(safe-area-inset-bottom,0px))] lg:pb-8">
-      <main className="flex-1 w-full max-w-none px-0 pt-0 pb-2 lg:pl-6 lg:pr-0 flex flex-col gap-4 sm:gap-5">
+    <div className="zh-home min-h-screen pb-[calc(84px+env(safe-area-inset-bottom,0px))] lg:pb-8">
+      <div className="flex-1 w-full max-w-none px-0 pt-0 pb-2 lg:pl-6 lg:pr-0 flex flex-col gap-4 sm:gap-5">
         <HeroBanner
-          totalInCarts={snapshot.counts.free || 0}
+          totalInCarts={(snapshot.counts.free || 0) + (snapshot.counts.loose || 0)}
           totalActiveLoans={totalActiveLoans}
           criticalCount={overdueCount}
         />
@@ -378,19 +373,26 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
             />
           </div>
 
-          <aside className="xl:col-span-4 flex flex-col min-w-0">
+          <aside className="xl:col-span-4 flex flex-col gap-4 sm:gap-5 min-w-0">
             <RecentActivityCard
               items={activities}
               loading={activityLoading}
               error={activityError}
               onRetry={() => void loadActivities()}
-              onViewAll={() => navigate('/historico')}
+              onViewAll={() => onNavigate('history')}
+            />
+            <SchedulingPulseCard
+              totalFleetCapacity={snapshot.carts.reduce(
+                (acc, c) => acc + c.shelves * c.per_shelf,
+                0
+              )}
+              onOpenScheduling={() => onNavigate('scheduling')}
             />
           </aside>
         </div>
 
         <BuildingMapSection />
-      </main>
+      </div>
 
       {/* Mobile Bottom Dock — Liquid Glass, em portal para ficar sempre fixo na viewport */}
       {dockMounted &&
@@ -401,6 +403,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
               value=""
               onChange={handleDockChange}
               ariaLabel="Atalhos rápidos"
+              semantics="navigation"
               className="pointer-events-auto lg-home-dock"
             />
           </div>,
@@ -445,7 +448,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
                     key={item.id}
                     type="button"
                     onClick={() => handleMoreNavigate(item.id)}
-                    className="flex w-full items-center gap-3 rounded-2xl border border-transparent px-2.5 py-2.5 text-left transition-all duration-150 hover:border-light-outline-variant/50 hover:bg-light-surface-container active:scale-[0.98] active:bg-light-surface-container-high dark:hover:border-dark-outline-variant/50 dark:hover:bg-dark-surface-container dark:active:bg-dark-surface-container-high"
+                    className="flex w-full items-center gap-3 rounded-2xl border border-transparent px-2.5 py-2.5 text-left transition-colors duration-150 hover:border-light-outline-variant/50 hover:bg-light-surface-container active:scale-[0.98] active:bg-light-surface-container-high dark:hover:border-dark-outline-variant/50 dark:hover:bg-dark-surface-container dark:active:bg-dark-surface-container-high"
                   >
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-light-primary/15 bg-light-primary/10 text-light-primary dark:border-dark-primary/20 dark:bg-dark-primary/15 dark:text-dark-primary">
                       <MoreMenuIcon id={item.id} />
