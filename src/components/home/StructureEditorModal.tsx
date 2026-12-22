@@ -4,6 +4,14 @@ import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import type { BuildingRoom, FloorId } from '@/types/zelote-home';
 import { FLOOR_IDS, FLOOR_NAMES } from '@/services/roomService';
+import { supabase } from '@/integrations/supabase/client';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+
+interface InventoryItem {
+  chromebook_id: string;
+  cart_id: string | null;
+}
 
 export interface StructureFloor {
   id: FloorId;
@@ -20,10 +28,10 @@ interface StructureEditorModalProps {
 const FLOORS: StructureFloor[] = FLOOR_IDS.map((id) => ({ id, name: FLOOR_NAMES[id] }));
 
 const FIELD =
-  'h-9 px-3 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface font-body text-[12.5px] text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/55 dark:placeholder:text-dark-on-surface-variant/55 shadow-sm focus:border-light-primary/70 dark:focus:border-dark-primary/70 focus:ring-2 focus:ring-light-primary/15 dark:focus:ring-dark-primary/20 focus:outline-none transition-all';
+  'h-9 px-3 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface font-body text-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/55 dark:placeholder:text-dark-on-surface-variant/55 shadow-sm focus:border-light-primary/70 dark:focus:border-dark-primary/70 focus:ring-2 focus:ring-light-primary/15 dark:focus:ring-dark-primary/20 focus:outline-none transition-all';
 
 const SECONDARY_BTN =
-  'inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface-container-high font-label text-[12px] font-medium text-light-on-surface dark:text-dark-on-surface shadow-sm hover:border-light-primary/50 dark:hover:border-dark-primary/50 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container hover:text-light-primary dark:hover:text-dark-primary transition-all disabled:opacity-40 disabled:cursor-not-allowed';
+  'inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface-container-high font-label text-[13px] font-medium text-light-on-surface dark:text-dark-on-surface shadow-sm hover:border-light-primary/50 dark:hover:border-dark-primary/50 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container hover:text-light-primary dark:hover:text-dark-primary transition-all disabled:opacity-40 disabled:cursor-not-allowed';
 
 const ROOM_DOT = (status?: string) =>
   status === 'free'
@@ -41,6 +49,8 @@ interface RoomRowProps {
   onRename: (id: string, name: string) => void;
   onDelete: (id: string) => void;
   onAddEquipment: (roomId: string, code: string) => boolean;
+  inventory: InventoryItem[];
+  linked: Map<string, string>;
   onUnlinkEquipment: (roomId: string, eqId: string) => void;
 }
 
@@ -50,18 +60,14 @@ const RoomRow: React.FC<RoomRowProps> = ({
   onDelete,
   onAddEquipment,
   onUnlinkEquipment,
+  inventory,
+  linked,
 }) => {
-  const [code, setCode] = useState('');
+  const [picking, setPicking] = useState(false);
   const firstEq = room.equipments[0];
 
-  const submit = () => {
-    const clean = code.trim();
-    if (!clean) return;
-    if (onAddEquipment(room.id, clean)) setCode('');
-  };
-
   return (
-    <div className="px-3 sm:px-4 py-2.5 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(210px,260px)_36px] gap-2.5 sm:items-center transition-colors hover:bg-light-surface-container-low/60 dark:hover:bg-dark-surface-container/35">
+    <div className="px-3 sm:px-4 py-2.5 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(230px,300px)_36px] gap-2.5 sm:items-center transition-colors hover:bg-light-surface-container-low/60 dark:hover:bg-dark-surface-container/35">
       {/* Nome da sala */}
       <div className="flex items-center gap-2.5 min-w-0">
         <span
@@ -94,7 +100,7 @@ const RoomRow: React.FC<RoomRowProps> = ({
         {room.equipments.map((eq) => (
           <span
             key={eq.id}
-            className="inline-flex items-center gap-0.5 h-8 pl-2.5 pr-1 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container/50 dark:bg-dark-surface-container/60 font-mono text-[10.5px] uppercase text-light-on-surface dark:text-dark-on-surface"
+            className="inline-flex items-center gap-0.5 h-8 pl-2.5 pr-1 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container/50 dark:bg-dark-surface-container/60 font-mono text-xs uppercase text-light-on-surface dark:text-dark-on-surface"
           >
             {eq.chromebookId}
             <button
@@ -111,32 +117,46 @@ const RoomRow: React.FC<RoomRowProps> = ({
           </span>
         ))}
 
-        <div className="flex items-center gap-1 min-w-[128px] flex-1">
-          <input
-            type="text"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                submit();
-              }
-            }}
-            placeholder={room.equipments.length === 0 ? 'CHR001' : '+ CHR'}
-            maxLength={12}
-            aria-label={`Vincular Chromebook fixo em ${room.name || 'sala'}`}
-            className={cn(FIELD, 'w-full min-w-0 font-mono text-[10.5px] uppercase border-dashed')}
-          />
-          {code.trim() && (
+        <Popover open={picking} onOpenChange={setPicking}>
+          <PopoverTrigger asChild>
             <button
               type="button"
-              onClick={submit}
-              className="h-8 px-2.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[11px] font-semibold shrink-0 hover:opacity-95 transition-opacity"
+              aria-label={`Vincular Chromebook em ${room.name || 'sala'}`}
+              className={cn(FIELD, 'flex-1 min-w-[128px] inline-flex items-center gap-1.5 border-dashed text-left')}
             >
-              Vincular
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">search</span>
+              {room.equipments.length ? 'Adicionar outro' : 'Buscar Chromebook'}
             </button>
-          )}
-        </div>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-72 p-0">
+            <Command>
+              <CommandInput placeholder="Digite o código..." />
+              <CommandList>
+                <CommandEmpty>Nenhum Chromebook no inventário.</CommandEmpty>
+                {inventory.map((item) => {
+                  const code = item.chromebook_id.toUpperCase();
+                  const where = linked.get(code);
+                  return (
+                    <CommandItem
+                      key={code}
+                      value={code}
+                      disabled={where !== undefined}
+                      onSelect={() => {
+                        if (onAddEquipment(room.id, code)) setPicking(false);
+                      }}
+                      className="justify-between gap-2"
+                    >
+                      <span className="font-mono">{code}</span>
+                      <span className="text-xs opacity-70 truncate">
+                        {where !== undefined ? `Na ${where || 'sala'}` : item.cart_id ? 'Em carrinho' : 'Disponível'}
+                      </span>
+                    </CommandItem>
+                  );
+                })}
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
       </div>
 
       {/* Remover sala */}
@@ -154,7 +174,7 @@ const RoomRow: React.FC<RoomRowProps> = ({
       <button
         type="button"
         onClick={() => onDelete(room.id)}
-        className="sm:hidden inline-flex items-center justify-center gap-1 h-8 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 font-label text-[11.5px] font-medium text-light-error dark:text-dark-error hover:bg-light-error-container/40 dark:hover:bg-dark-error-container/30 transition-colors"
+        className="sm:hidden inline-flex items-center justify-center gap-1 h-8 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 font-label text-xs font-medium text-light-error dark:text-dark-error hover:bg-light-error-container/40 dark:hover:bg-dark-error-container/30 transition-colors"
       >
         <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
           delete
@@ -181,8 +201,30 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [inventory, setInventory] = useState<InventoryItem[]>([]);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+
+  const dirty = JSON.stringify(draftRooms) !== JSON.stringify(rooms);
+  const requestClose = () => {
+    if (saving) return;
+    if (dirty) setConfirmDiscard(true);
+    else onClose();
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    (supabase.from as any)('chromebooks')
+      .select('chromebook_id, cart_id')
+      .order('chromebook_id')
+      .then(({ data, error: err }: { data: InventoryItem[] | null; error: unknown }) => {
+        if (err) toast.error('Não foi possível carregar o inventário.');
+        setInventory(data || []);
+      });
+  }, [open]);
+
   useEffect(() => {
     if (open) {
+      setConfirmDiscard(false);
       setDraftRooms(rooms);
       setError(null);
       setBatchOpen(false);
@@ -199,11 +241,11 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !e.defaultPrevented) requestClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  });
 
   const roomsOnFloor = useMemo(
     () => draftRooms.filter((r) => r.floor === selectedFloor),
@@ -317,12 +359,12 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
       prev.map((r) =>
         r.id === roomId
           ? {
-              ...r,
-              equipments: [
-                ...r.equipments,
-                { id: `eq-${Date.now()}`, chromebookId: clean, status: 'free' },
-              ],
-            }
+            ...r,
+            equipments: [
+              ...r.equipments,
+              { id: `eq-${Date.now()}`, chromebookId: clean, status: 'free' },
+            ],
+          }
           : r
       )
     );
@@ -335,6 +377,17 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
     setFloors(remaining);
     setDraftRooms((prev) => prev.filter((r) => r.floor !== floorId));
     if (selectedFloor === floorId) setSelectedFloor(remaining[0].id);
+    setPendingRemoveFloor(null);
+  };
+
+  const linked = new Map<string, string>(
+    draftRooms.flatMap((r) => r.equipments.map((e) => [e.chromebookId.toUpperCase(), r.name] as [string, string]))
+  );
+  const emptyFloors = floors.filter((f) => !draftRooms.some((r) => r.floor === f.id));
+
+  const selectFloor = (id: FloorId) => {
+    setSelectedFloor(id);
+    setSearch('');
     setPendingRemoveFloor(null);
   };
 
@@ -356,7 +409,7 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
 
   return createPortal(
     <div
-      onClick={onClose}
+      onClick={requestClose}
       className="fixed inset-0 z-50 bg-light-on-surface/50 dark:bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
     >
       <div
@@ -364,7 +417,7 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
         aria-modal="true"
         aria-labelledby="struct-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="modal-animate-in w-full sm:max-w-2xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-t-2xl sm:rounded-2xl flex flex-col max-h-[88vh] sm:max-h-[90vh] overflow-hidden shadow-2xl"
+        className="modal-animate-in w-full sm:max-w-4xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-t-2xl sm:rounded-2xl flex flex-col max-h-[88vh] sm:max-h-[90vh] overflow-hidden shadow-2xl"
       >
         {/* Mobile drag handle */}
         <div className="sm:hidden flex justify-center pt-2 pb-1">
@@ -389,14 +442,14 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
               >
                 Estrutura do prédio
               </h2>
-              <p className="font-body text-[11.5px] leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                Escolha o andar e cadastre salas e Chromebooks fixos.
+              <p className="font-body text-xs leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                {floors.length} {floors.length === 1 ? 'andar' : 'andares'} · {draftRooms.length} {draftRooms.length === 1 ? 'sala' : 'salas'} · {draftRooms.filter((r) => !r.equipments.length).length} sem Chromebook
               </p>
             </div>
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Fechar janela"
             className="w-8 h-8 grid place-items-center rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors shrink-0"
           >
@@ -407,97 +460,58 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
         </header>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-5 space-y-5 bg-[#EEF3F9] dark:bg-dark-surface/60">
-          {error && (
-            <div
-              role="alert"
-              className="rounded-lg border border-light-error/30 dark:border-dark-error/40 bg-light-error-container/40 dark:bg-dark-error-container/40 px-3 py-2 font-body text-[12px] text-light-on-error-container dark:text-dark-on-error-container"
-            >
-              {error}
-            </div>
-          )}
-
-          {/* 1. Andar */}
-          <section aria-labelledby="struct-floor-label">
-            <div className="flex items-center justify-between gap-3 mb-2">
-              <h3
-                id="struct-floor-label"
-                className="font-label text-[11px] font-semibold uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant"
-              >
-                Andar
-              </h3>
-              <div className="flex items-center gap-1.5">
-                {floors.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setPendingRemoveFloor(selectedFloor)}
-                    className="inline-flex items-center gap-1 h-8 px-2 rounded-lg font-label text-[11.5px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error dark:hover:text-dark-error hover:bg-light-error-container/40 dark:hover:bg-dark-error-container/30 transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                      delete
-                    </span>
-                    Excluir andar
-                  </button>
+        <div className="flex-1 min-h-0 flex flex-col sm:flex-row sm:min-h-[420px]">
+          <nav aria-label="Andares" className="shrink-0 sm:w-48 flex sm:flex-col gap-1 p-3 overflow-auto border-b sm:border-b-0 sm:border-r border-light-outline-variant dark:border-dark-outline-variant">
+            {floors.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                aria-current={selectedFloor === f.id}
+                onClick={() => selectFloor(f.id)}
+                className={cn(
+                  'h-10 px-3 rounded-lg flex items-center justify-between gap-3 whitespace-nowrap font-label text-sm shrink-0',
+                  selectedFloor === f.id
+                    ? 'bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary font-semibold'
+                    : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
                 )}
-                <button
-                  type="button"
-                  disabled={availableFloors.length === 0}
-                  onClick={() => {
-                    const next = availableFloors[0];
-                    if (!next) return;
-                    setFloors((prev) => [...prev, next]);
-                    setSelectedFloor(next.id);
-                    setSearch('');
-                    setPendingRemoveFloor(null);
-                  }}
-                  className={SECONDARY_BTN}
-                >
-                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                    add
-                  </span>
-                  {availableFloors.length === 0 ? 'Todos os andares' : 'Novo andar'}
-                </button>
+              >
+                {f.name}
+                <span className="tabular-nums text-xs">{draftRooms.filter((r) => r.floor === f.id).length}</span>
+              </button>
+            ))}
+            {availableFloors.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => {
+                  setFloors(FLOORS.filter((x) => x.id === f.id || floors.some((u) => u.id === x.id)));
+                  selectFloor(f.id);
+                }}
+                className="h-9 px-3 rounded-lg whitespace-nowrap text-left font-label text-xs shrink-0 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary"
+              >
+                + {f.name}
+              </button>
+            ))}
+          </nav>
+
+          <div className="flex-1 min-w-0 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#EEF3F9] dark:bg-dark-surface/60">
+            {error && (
+              <div role="alert" className="rounded-lg border border-light-error/30 bg-light-error-container/40 dark:bg-dark-error-container/40 px-3 py-2 text-sm text-light-on-error-container dark:text-dark-on-error-container">
+                {error}
               </div>
-            </div>
-
-            <div
-              role="tablist"
-              aria-label="Andares"
-              className="inline-flex flex-wrap items-center gap-0.5 p-0.5 rounded-lg bg-light-surface-container/70 dark:bg-dark-surface-container/70"
-            >
-              {floors.map((f) => {
-                const active = selectedFloor === f.id;
-                return (
-                  <button
-                    key={f.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => {
-                      setSelectedFloor(f.id);
-                      setSearch('');
-                      setPendingRemoveFloor(null);
-                    }}
-                    className={cn(
-                      'h-8 px-3 rounded-md font-label text-[12px] transition-colors whitespace-nowrap',
-                      active
-                        ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-semibold shadow-xs'
-                        : 'text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80 hover:text-light-on-surface dark:hover:text-dark-on-surface'
-                    )}
-                  >
-                    {f.name}
-                  </button>
-                );
-              })}
-            </div>
-
+            )}
+            {emptyFloors.length > 0 && (
+              <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Andares sem salas não são salvos: {emptyFloors.map((f) => f.name).join(', ')}.
+              </p>
+            )}
             {pendingRemoveFloor && (
               <div
                 role="alertdialog"
                 aria-label="Confirmar exclusão do andar"
                 className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-light-error/30 dark:border-dark-error/40 bg-light-error-container/40 dark:bg-dark-error-container/40 px-3 py-2"
               >
-                <span className="font-body text-[12px] text-light-on-error-container dark:text-dark-on-error-container">
+                <span className="font-body text-[13px] text-light-on-error-container dark:text-dark-on-error-container">
                   Excluir o andar {FLOOR_NAMES[pendingRemoveFloor]} e suas{' '}
                   {draftRooms.filter((r) => r.floor === pendingRemoveFloor).length} salas?
                 </span>
@@ -505,188 +519,195 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleRemoveFloor(pendingRemoveFloor)}
-                    className="h-7 px-2.5 rounded-md bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-[11.5px] font-semibold hover:opacity-95 transition-opacity"
+                    className="h-7 px-2.5 rounded-md bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-xs font-semibold hover:opacity-95 transition-opacity"
                   >
                     Excluir
                   </button>
                   <button
                     type="button"
                     onClick={() => setPendingRemoveFloor(null)}
-                    className="h-7 px-2.5 rounded-md border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-high font-label text-[11.5px] font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
+                    className="h-7 px-2.5 rounded-md border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-high font-label text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
                   >
                     Cancelar
                   </button>
                 </div>
               </div>
             )}
-          </section>
-
-          {/* 2. Salas do andar */}
-          <section aria-labelledby="struct-rooms-label">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <h3
-                  id="struct-rooms-label"
-                  className="font-headline text-[14px] font-semibold text-light-on-surface dark:text-dark-on-surface truncate"
-                >
-                  Salas do {FLOOR_NAMES[selectedFloor]}
-                </h3>
-                <span className="h-5 inline-flex items-center px-2 rounded-md bg-light-surface-container/70 dark:bg-dark-surface-container/70 font-mono text-[10.5px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums whitespace-nowrap">
-                  {roomsOnFloor.length}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                {showSearch && (
-                  <div className="relative">
-                    <span
-                      className="material-symbols-outlined text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                      aria-hidden="true"
-                    >
-                      search
-                    </span>
-                    <input
-                      type="text"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Buscar sala..."
-                      aria-label="Buscar sala ou Chromebook"
-                      className="w-full sm:w-40 h-8 pl-8 pr-2.5 rounded-lg border border-transparent bg-light-surface-container/70 dark:bg-dark-surface-container/70 font-body text-[12px] text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/80 dark:placeholder:text-dark-on-surface-variant/70 focus:bg-light-surface-container-lowest dark:focus:bg-dark-surface focus:border-light-primary/60 dark:focus:border-dark-primary/60 focus:outline-none transition-colors"
-                    />
-                  </div>
-                )}
-                <button type="button" onClick={handleAddRoom} className={SECONDARY_BTN}>
-                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                    add
+            {/* 2. Salas do andar */}
+            <section aria-labelledby="struct-rooms-label">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <h3
+                    id="struct-rooms-label"
+                    className="font-headline text-[14px] font-semibold text-light-on-surface dark:text-dark-on-surface truncate"
+                  >
+                    Salas do {FLOOR_NAMES[selectedFloor]}
+                  </h3>
+                  <span className="h-5 inline-flex items-center px-2 rounded-md bg-light-surface-container/70 dark:bg-dark-surface-container/70 font-mono text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums whitespace-nowrap">
+                    {roomsOnFloor.length}
                   </span>
-                  Nova sala
-                </button>
-              </div>
-            </div>
-
-            {floorRooms.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-4 py-6 flex flex-col items-center gap-2.5 text-center">
-                <span
-                  className="material-symbols-outlined text-[24px] text-light-on-surface-variant/50 dark:text-dark-on-surface-variant/50"
-                  aria-hidden="true"
-                >
-                  meeting_room
-                </span>
-                <div>
-                  <p className="font-headline text-[13px] font-semibold text-light-on-surface dark:text-dark-on-surface">
-                    {search.trim() ? 'Nenhuma sala encontrada' : 'Nenhuma sala neste andar'}
-                  </p>
-                  <p className="font-body text-[11.5px] text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
-                    {search.trim()
-                      ? 'Tente outro nome de sala ou código CHR.'
-                      : 'Crie a primeira sala para começar a vincular Chromebooks fixos.'}
-                  </p>
                 </div>
-                {search.trim() ? (
-                  <button
-                    type="button"
-                    onClick={() => setSearch('')}
-                    className={SECONDARY_BTN}
-                  >
-                    Limpar busca
+
+                <div className="flex items-center gap-1.5">
+                  {showSearch && (
+                    <div className="relative">
+                      <span
+                        className="material-symbols-outlined text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        aria-hidden="true"
+                      >
+                        search
+                      </span>
+                      <input
+                        type="text"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="Buscar sala..."
+                        aria-label="Buscar sala ou Chromebook"
+                        className="w-full sm:w-40 h-8 pl-8 pr-2.5 rounded-lg border border-transparent bg-light-surface-container/70 dark:bg-dark-surface-container/70 font-body text-[13px] text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/80 dark:placeholder:text-dark-on-surface-variant/70 focus:bg-light-surface-container-lowest dark:focus:bg-dark-surface focus:border-light-primary/60 dark:focus:border-dark-primary/60 focus:outline-none transition-colors"
+                      />
+                    </div>
+                  )}
+                  {floors.length > 1 && (
+                    <button type="button" onClick={() => setPendingRemoveFloor(selectedFloor)} className={SECONDARY_BTN}>
+                      Excluir andar
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setBatchOpen(true)} className={SECONDARY_BTN}>
+                    Criar em lote
                   </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleAddRoom}
-                    className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[11.5px] font-semibold hover:opacity-95 transition-opacity"
-                  >
+                  <button type="button" onClick={handleAddRoom} className={SECONDARY_BTN}>
                     <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                       add
                     </span>
-                    Criar primeira sala
+                    Nova sala
                   </button>
-                )}
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-light-outline-variant/70 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container overflow-hidden shadow-xs">
-                <div className="hidden sm:grid grid-cols-[minmax(0,1fr)_minmax(210px,260px)_32px] gap-2 px-4 py-1.5 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 bg-light-surface-container-low/50 dark:bg-dark-surface-container/40 font-label text-[10.5px] font-semibold uppercase tracking-wider text-light-on-surface-variant/90 dark:text-dark-on-surface-variant/90">
-                  <span>Sala</span>
-                  <span>Chromebook fixo</span>
-                  <span className="text-right">Ações</span>
-                </div>
-                <div className="divide-y divide-light-outline-variant/50 dark:divide-dark-outline-variant/50">
-                  {floorRooms.map((room) => (
-                    <RoomRow
-                      key={room.id}
-                      room={room}
-                      onRename={handleRenameRoom}
-                      onDelete={handleDeleteRoom}
-                      onAddEquipment={handleAddEquipment}
-                      onUnlinkEquipment={handleUnlinkEquipment}
-                    />
-                  ))}
                 </div>
               </div>
-            )}
 
-            {/* Adicionar em lote (recolhido por padrão) */}
-            <div className="mt-2">
-              {batchOpen ? (
-                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-2.5">
-                  <label
-                    htmlFor="struct-batch"
-                    className="font-label text-[11.5px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
+              {floorRooms.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-4 py-6 flex flex-col items-center gap-2.5 text-center">
+                  <span
+                    className="material-symbols-outlined text-[24px] text-light-on-surface-variant/50 dark:text-dark-on-surface-variant/50"
+                    aria-hidden="true"
                   >
-                    Salas em lote
-                  </label>
-                  <input
-                    id="struct-batch"
-                    type="text"
-                    value={batchText}
-                    onChange={(e) => setBatchText(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleCreateBatch();
-                    }}
-                    placeholder="Ex.: 201, 202, 203 ou 201-205"
-                    className={cn(FIELD, 'flex-1 min-w-[180px]')}
-                  />
-                  <button
-                    type="button"
-                    onClick={handleCreateBatch}
-                    disabled={!batchText.trim()}
-                    className="h-8 px-3 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[11.5px] font-semibold hover:opacity-95 disabled:opacity-50 transition-opacity"
-                  >
-                    Criar salas
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBatchOpen(false);
-                      setBatchText('');
-                    }}
-                    className="h-8 px-2.5 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 font-label text-[11.5px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
-                  >
-                    Fechar
-                  </button>
+                    meeting_room
+                  </span>
+                  <div>
+                    <p className="font-headline text-[13px] font-semibold text-light-on-surface dark:text-dark-on-surface">
+                      {search.trim() ? 'Nenhuma sala encontrada' : 'Nenhuma sala neste andar'}
+                    </p>
+                    <p className="font-body text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
+                      {search.trim()
+                        ? 'Tente outro nome de sala ou código CHR.'
+                        : 'Crie a primeira sala para começar a vincular Chromebooks fixos.'}
+                    </p>
+                  </div>
+                  {search.trim() ? (
+                    <button
+                      type="button"
+                      onClick={() => setSearch('')}
+                      className={SECONDARY_BTN}
+                    >
+                      Limpar busca
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleAddRoom}
+                      className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-xs font-semibold hover:opacity-95 transition-opacity"
+                    >
+                      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                        add
+                      </span>
+                      Criar primeira sala
+                    </button>
+                  )}
                 </div>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => setBatchOpen(true)}
-                  className="inline-flex items-center gap-1 h-7 px-1.5 rounded-md font-label text-[11.5px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                    playlist_add
-                  </span>
-                  Adicionar várias salas em lote
-                </button>
+                <div className="rounded-2xl border border-light-outline-variant/70 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container overflow-hidden shadow-xs">
+                  <div className="hidden sm:grid grid-cols-[minmax(0,1fr)_minmax(230px,300px)_36px] gap-2 px-4 py-1.5 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 bg-light-surface-container-low/50 dark:bg-dark-surface-container/40 font-label text-xs font-semibold uppercase tracking-wider text-light-on-surface-variant/90 dark:text-dark-on-surface-variant/90">
+                    <span>Sala</span>
+                    <span>Chromebook fixo</span>
+                    <span className="text-right">Ações</span>
+                  </div>
+                  <div className="divide-y divide-light-outline-variant/50 dark:divide-dark-outline-variant/50">
+                    {floorRooms.map((room) => (
+                      <RoomRow
+                        key={room.id}
+                        room={room}
+                        onRename={handleRenameRoom}
+                        onDelete={handleDeleteRoom}
+                        onAddEquipment={handleAddEquipment}
+                        onUnlinkEquipment={handleUnlinkEquipment}
+                        inventory={inventory}
+                        linked={linked}
+                      />
+                    ))}
+                  </div>
+                </div>
               )}
-            </div>
-          </section>
+
+              {/* Adicionar em lote (recolhido por padrão) */}
+              <div className="mt-2">
+                {batchOpen ? (
+                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-2.5">
+                    <label
+                      htmlFor="struct-batch"
+                      className="font-label text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
+                    >
+                      Salas em lote
+                    </label>
+                    <input
+                      id="struct-batch"
+                      type="text"
+                      value={batchText}
+                      onChange={(e) => setBatchText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleCreateBatch();
+                      }}
+                      placeholder="Ex.: 201, 202, 203 ou 201-205"
+                      className={cn(FIELD, 'flex-1 min-w-[180px]')}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleCreateBatch}
+                      disabled={!batchText.trim()}
+                      className="h-8 px-3 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-xs font-semibold hover:opacity-95 disabled:opacity-50 transition-opacity"
+                    >
+                      Criar salas
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBatchOpen(false);
+                        setBatchText('');
+                      }}
+                      className="h-8 px-2.5 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 font-label text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
+                    >
+                      Fechar
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            </section>
+          </div>
         </div>
 
         {/* Footer */}
-        <footer className="px-5 sm:px-6 py-3 border-t border-light-outline-variant/80 dark:border-dark-outline-variant bg-light-surface-container-low/70 dark:bg-dark-surface-container/70 flex items-center justify-end gap-2 shrink-0 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-3">
+        <footer className="px-5 sm:px-6 py-3 border-t border-light-outline-variant/80 dark:border-dark-outline-variant bg-light-surface-container-low/70 dark:bg-dark-surface-container/70 flex flex-wrap items-center justify-end gap-2 shrink-0 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-3">
+          <span role="status" className="mr-auto text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {confirmDiscard ? 'Descartar as alterações não salvas?' : dirty ? 'Alterações não salvas' : ''}
+          </span>
+          {confirmDiscard && (
+            <>
+              <button type="button" onClick={() => setConfirmDiscard(false)} className={SECONDARY_BTN}>Continuar editando</button>
+              <button type="button" onClick={onClose} className={cn(SECONDARY_BTN, 'text-light-error dark:text-dark-error')}>Descartar</button>
+            </>
+          )}
           <button
             type="button"
-            onClick={onClose}
-            className="h-9 px-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-[12.5px] font-medium transition-colors"
+            onClick={requestClose}
+            className="h-9 px-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-sm font-medium transition-colors"
           >
             Cancelar
           </button>
@@ -694,7 +715,7 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
             type="button"
             disabled={saving}
             onClick={() => void handleSave()}
-            className="h-9 px-4 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[12.5px] font-semibold shadow-xs hover:opacity-95 disabled:opacity-50 transition-opacity"
+            className="h-9 px-4 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-sm font-semibold shadow-xs hover:opacity-95 disabled:opacity-50 transition-opacity"
           >
             {saving ? 'Salvando...' : 'Salvar alterações'}
           </button>
