@@ -256,6 +256,7 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
+          kind: string
           name: string
           per_shelf: number
           shelves: number
@@ -266,6 +267,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          kind?: string
           name: string
           per_shelf?: number
           shelves?: number
@@ -275,6 +277,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          kind?: string
           name?: string
           per_shelf?: number
           shelves?: number
@@ -940,6 +943,7 @@ export type Database = {
       }
       rooms: {
         Row: {
+          area: string | null
           created_at: string
           floor: string
           geometry: Json | null
@@ -951,6 +955,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          area?: string | null
           created_at?: string
           floor?: string
           geometry?: Json | null
@@ -961,6 +966,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          area?: string | null
           created_at?: string
           floor?: string
           geometry?: Json | null
