@@ -107,7 +107,13 @@ export async function fetchBuildingData(): Promise<{ rooms: BuildingRoom[]; plan
   const shapes: FloorShape[] = [];
   const spaceGeo: Partial<Record<FloorId, SpaceGeometry>> = {};
 
+  const areaOrder: Partial<Record<FloorId, string[]>> = {};
+
   (planRes.data || []).forEach((row: any) => {
+    const orderFloor: unknown = row.floor;
+    if (isFloorId(orderFloor) && Array.isArray(row.space_geo?.order)) {
+      areaOrder[orderFloor] = row.space_geo.order;
+    }
     if (Array.isArray(row.shapes)) {
       (row.shapes as FloorShape[]).forEach((sh) => {
         if (sh && isFloorId(sh.floor)) shapes.push(sh);
@@ -126,7 +132,7 @@ export async function fetchBuildingData(): Promise<{ rooms: BuildingRoom[]; plan
     }
   });
 
-  return { rooms, plan: { shapes, roomGeo, spaceGeo } };
+  return { rooms, plan: { shapes, roomGeo, spaceGeo, areaOrder } };
 }
 
 /**
@@ -277,11 +283,20 @@ export async function saveBuildingPlan(plan: BuildingPlan): Promise<void> {
   const orgId = await getOrganizationId();
   const now = new Date().toISOString();
 
+  // A ordem dos espaços é gravada pelo editor de estrutura: preserva ao salvar a planta
+  const saved = await (supabase.from as any)('building_plans').select('floor, space_geo');
+  if (saved.error) throw saved.error;
+  const orderOf = new Map<string, string[] | undefined>(
+    (saved.data || []).map((r: any) => [r.floor, r.space_geo?.order])
+  );
+
   const rows = FLOOR_IDS.map((floor) => ({
     organization_id: orgId,
     floor,
     shapes: plan.shapes.filter((sh) => sh.floor === floor),
-    space_geo: floorSpaceGeo(plan.spaceGeo, floor),
+    space_geo: orderOf.get(floor)
+      ? { ...floorSpaceGeo(plan.spaceGeo, floor), order: orderOf.get(floor) }
+      : floorSpaceGeo(plan.spaceGeo, floor),
     updated_at: now,
   }));
 
@@ -298,4 +313,24 @@ export async function saveBuildingPlan(plan: BuildingPlan): Promise<void> {
       throw new Error(`Erro ao salvar a posição da sala: ${error.message}`);
     }
   }
+}
+
+/** Grava a ordem dos espaços sem mexer nos tamanhos e formas já salvos. */
+export async function saveAreaOrder(order: Partial<Record<FloorId, string[]>>): Promise<void> {
+  const orgId = await getOrganizationId();
+  const saved = await (supabase.from as any)('building_plans').select('floor, shapes, space_geo');
+  if (saved.error) throw saved.error;
+  const rows = Object.entries(order).map(([floor, list]) => {
+    const current = (saved.data || []).find((r: any) => r.floor === floor);
+    return {
+      organization_id: orgId,
+      floor,
+      shapes: current?.shapes ?? [],
+      space_geo: { ...current?.space_geo, order: list },
+      updated_at: new Date().toISOString(),
+    };
+  });
+  const { error } = await (supabase.from as any)('building_plans')
+    .upsert(rows, { onConflict: 'organization_id,floor' });
+  if (error) throw error;
 }
