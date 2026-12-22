@@ -376,7 +376,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
       className={cn(
         'flex-1 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/80 dark:border-dark-outline-variant/80 rounded-2xl shadow-sm flex flex-col overflow-hidden transition-shadow duration-200',
         bootAnim && 'boot',
-        fullscreen && 'fixed inset-2 sm:inset-4 z-50 shadow-2xl',
+        fullscreen && 'fixed inset-0 z-[60] rounded-none border-0 shadow-2xl',
         isSemanticDetail && 'fleet-detail'
       )}
     >
@@ -396,6 +396,17 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
             >
               {totalSlots} espaços em {snapshot.carts.length} carrinhos
             </p>
+            {fullscreen && (
+              <button
+                type="button"
+                onClick={() => setFullscreen(false)}
+                title="Sair da tela cheia (Esc)"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[12px] font-semibold shadow-sm hover:opacity-95 transition-opacity shrink-0"
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">close_fullscreen</span>
+                <span>Sair</span>
+              </button>
+            )}
             {filter !== 'all' && (
               <button
                 type="button"
@@ -634,7 +645,8 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
         {...canvasHandlers}
         style={{ touchAction: tool === 'pan' ? 'none' : 'pan-y' }}
         className={cn(
-          'relative flex-1 stitch-dot-canvas overflow-hidden min-h-[260px] sm:min-h-[380px] select-none',
+          'relative flex-1 stitch-dot-canvas min-h-[260px] sm:min-h-[380px] select-none',
+          fullscreen ? 'overflow-auto' : 'overflow-hidden',
           draggedId && 'dragging',
           tool === 'pan' ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
         )}

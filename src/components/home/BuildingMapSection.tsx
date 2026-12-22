@@ -11,6 +11,7 @@ import type {
 } from '@/types/zelote-home';
 import { StitchZoomToolbar } from './StitchZoomToolbar';
 import { StructureEditorModal } from './StructureEditorModal';
+import { RoomInspectorModal } from './RoomInspectorModal';
 import {
   fetchBuildingData,
   saveBuildingPlan,
@@ -74,6 +75,7 @@ export const BuildingMapSection: React.FC = () => {
   const [search, setSearch] = useState('');
   const [planEdit, setPlanEdit] = useState(false);
   const [structOpen, setStructOpen] = useState(false);
+  const [inspectedRoom, setInspectedRoom] = useState<BuildingRoom | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [localRooms, setLocalRooms] = useState<BuildingRoom[]>([]);
   const [targetFloor, setTargetFloor] = useState<Exclude<FloorTab, 'all'>>('2Andar');
@@ -459,7 +461,7 @@ export const BuildingMapSection: React.FC = () => {
       aria-labelledby="map-title"
       className={cn(
         'bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/80 dark:border-dark-outline-variant/80 rounded-2xl shadow-sm overflow-hidden flex flex-col transition-shadow duration-200',
-        fullscreen && 'fixed inset-2 sm:inset-4 z-50 shadow-2xl'
+        fullscreen && 'fixed inset-0 z-[60] rounded-none border-0 shadow-2xl'
       )}
     >
       {/* Header */}
@@ -746,7 +748,8 @@ export const BuildingMapSection: React.FC = () => {
         {...canvasHandlers}
         style={{ touchAction: tool === 'pan' ? 'none' : 'pan-y' }}
         className={cn(
-          'relative flex-1 stitch-dot-canvas overflow-hidden min-h-[240px] sm:min-h-[380px] select-none',
+          'relative flex-1 stitch-dot-canvas min-h-[240px] sm:min-h-[380px] select-none',
+          fullscreen ? 'overflow-auto' : 'overflow-hidden',
           tool === 'pan' ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
         )}
       >
@@ -996,6 +999,9 @@ export const BuildingMapSection: React.FC = () => {
                                 });
                               }}
                               style={{ left: geo.x, top: geo.y, width: geo.w, minHeight: geo.h }}
+                              onClick={() => {
+                                if (!planEdit) setInspectedRoom(room);
+                              }}
                               className={cn(
                                 'room-chip absolute z-10 flex flex-col justify-between rounded-xl border border-light-outline-variant/85 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container-high p-3 shadow-sm transition-shadow duration-150',
                                 planEdit ? 'cursor-move touch-none ring-2 ring-light-primary/20' : 'cursor-default'
@@ -1279,6 +1285,12 @@ export const BuildingMapSection: React.FC = () => {
           </div>
         </div>
       )}
+      <RoomInspectorModal
+        room={inspectedRoom}
+        floorLabel={inspectedRoom ? FLOOR_LABELS[inspectedRoom.floor as Exclude<FloorTab, 'all'>] : undefined}
+        onClose={() => setInspectedRoom(null)}
+        onEditStructure={isAdmin ? () => setStructOpen(true) : undefined}
+      />
     </section>
   );
 };

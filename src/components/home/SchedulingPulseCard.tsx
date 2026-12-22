@@ -1,7 +1,21 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { getReservationsForWeek, type Reservation } from '@/services/reservationService';
-import { formatLocalDate } from '@/utils/dateUtils';
+import { supabase } from '@/integrations/supabase/client';
+import { fromDbTime } from '@/services/reservationService';
+
+interface LiteReservation {
+  date: string;
+  time_slot: string;
+  quantity_requested: number;
+  is_minecraft?: boolean | null;
+}
+
+function toIsoDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
 
 interface SchedulingPulseCardProps {
   totalFleetCapacity: number;
@@ -24,9 +38,10 @@ export const SchedulingPulseCard: React.FC<SchedulingPulseCardProps> = ({
   totalFleetCapacity,
   onOpenScheduling,
 }) => {
-  const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [reservations, setReservations] = useState<LiteReservation[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedDay, setSelectedDay] = useState<string>(() => formatLocalDate(new Date()));
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [selectedDay, setSelectedDay] = useState<string>(() => toIsoDate(new Date()));
 
   const weekDays = useMemo(() => {
     const monday = getMondayOfCurrentWeek();
@@ -34,39 +49,52 @@ export const SchedulingPulseCard: React.FC<SchedulingPulseCardProps> = ({
       const d = new Date(monday);
       d.setDate(monday.getDate() + idx);
       return {
-        iso: formatLocalDate(d),
+        iso: toIsoDate(d),
         label: WEEKDAY_LABELS[idx],
         dayNum: d.getDate(),
       };
     });
   }, []);
 
-  useEffect(() => {
-    let active = true;
+  const fetchWeek = useCallback(async (isInitial = false) => {
     const start = weekDays[0]?.iso;
     const end = weekDays[weekDays.length - 1]?.iso;
     if (!start || !end) return;
 
-    setLoading(true);
-    getReservationsForWeek(start, end)
-      .then((data) => {
-        if (!active) return;
-        setReservations(data || []);
-      })
-      .catch(() => {
-        if (!active) return;
-        setReservations([]);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    if (isInitial) setLoading(true);
+    setLoadError(null);
+    const { data, error } = await supabase
+      .from('reservations')
+      .select('date, time_slot, quantity_requested, is_minecraft')
+      .gte('date', start)
+      .lte('date', end)
+      .order('date', { ascending: true })
+      .order('time_slot', { ascending: true });
 
-    return () => {
-      active = false;
-    };
+    if (error) {
+      setLoadError(error.message);
+      setReservations([]);
+    } else {
+      setReservations(
+        (data || []).map((r: any) => ({
+          date: String(r.date || '').slice(0, 10),
+          time_slot: fromDbTime(r.time_slot || ''),
+          quantity_requested: Number(r.quantity_requested) || 0,
+          is_minecraft: Boolean(r.is_minecraft),
+        }))
+      );
+    }
+    setLoading(false);
   }, [weekDays]);
 
-  const todayIso = useMemo(() => formatLocalDate(new Date()), []);
+  useEffect(() => {
+    void fetchWeek(true);
+    const onFocus = () => void fetchWeek(false);
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [fetchWeek]);
+
+  const todayIso = useMemo(() => toIsoDate(new Date()), []);
 
   const dayStats = useMemo(() => {
     const map = new Map<
@@ -305,7 +333,7 @@ export const SchedulingPulseCard: React.FC<SchedulingPulseCardProps> = ({
 
         {sortedSlots.length === 0 ? (
           <p className="py-2 text-center font-body text-[11.5px] text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/75">
-            Nenhum agendamento para este dia.
+            {loadError ? `Erro ao carregar: ${loadError}` : 'Nenhum agendamento para este dia.'}
           </p>
         ) : (
           <div className="flex flex-wrap gap-1.5">

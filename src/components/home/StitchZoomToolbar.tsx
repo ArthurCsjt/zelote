@@ -25,7 +25,7 @@ const DEFAULT_PRESETS = [
 ];
 
 const ICON_BTN =
-  'inline-flex items-center justify-center w-8 h-8 sm:w-7 sm:h-7 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/40 disabled:opacity-35 disabled:pointer-events-none';
+  'inline-flex items-center justify-center w-8 h-8 sm:w-7 sm:h-7 rounded-xl transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/40 disabled:opacity-35 disabled:pointer-events-none';
 
 export const StitchZoomToolbar: React.FC<StitchZoomToolbarProps> = ({
   zoom,
@@ -64,21 +64,21 @@ export const StitchZoomToolbar: React.FC<StitchZoomToolbarProps> = ({
   const atMin = zoom <= minZoom + 0.0001;
   const atMax = zoom >= maxZoom - 0.0001;
   const activeToolClass =
-    'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary shadow-xs';
+    'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-sm';
   const inactiveToolClass =
-    'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface';
+    'text-slate-600 dark:text-dark-on-surface-variant hover:text-slate-900 dark:hover:text-dark-on-surface hover:bg-white/70 dark:hover:bg-dark-surface-container-high/60';
   const ghostBtnClass =
-    'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface';
+    'text-slate-600 dark:text-dark-on-surface-variant hover:bg-slate-100 dark:hover:bg-dark-surface-container hover:text-slate-900 dark:hover:text-dark-on-surface';
 
   return (
     <div
       role="toolbar"
       aria-label="Controles de visualização do mapa"
       data-no-pan="true"
-      className="inline-flex items-center gap-0.5 p-1 rounded-2xl bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border border-light-outline-variant/70 dark:border-dark-outline-variant/70 shadow-sm"
+      className="inline-flex items-center gap-1 p-1.5 rounded-full bg-white/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border border-[#C9D4E4] dark:border-dark-outline-variant/80 shadow-[0_8px_28px_-6px_rgba(15,23,42,0.18),0_2px_6px_rgba(15,23,42,0.06)] dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.65)]"
     >
       {/* Ferramentas: selecionar / mover */}
-      <div className="inline-flex items-center gap-0.5 p-0.5 rounded-[10px] bg-light-surface-container/70 dark:bg-dark-surface-container/70">
+      <div className="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-[#EEF3F9] dark:bg-dark-surface-container border border-[#D5DEEB]/70 dark:border-dark-outline-variant/50">
         <button
           type="button"
           aria-pressed={tool === 'select'}
@@ -151,7 +151,7 @@ export const StitchZoomToolbar: React.FC<StitchZoomToolbarProps> = ({
         </button>
 
         {zoomMenuOpen && (
-          <div className="absolute bottom-full right-0 mb-2 w-40 p-1 rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/70 dark:border-dark-outline-variant/70 shadow-lg z-30">
+          <div className="absolute bottom-full right-0 mb-2.5 w-44 p-1.5 rounded-2xl bg-white dark:bg-dark-surface-container-low border border-[#C9D4E4] dark:border-dark-outline-variant/80 shadow-xl z-30">
             {presets.map((opt) => {
               const isCurrent = Math.abs(zoom - opt.v) < 0.001;
               return (
