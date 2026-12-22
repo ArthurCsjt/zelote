@@ -92,7 +92,7 @@ export const RecentActivityCard: React.FC<RecentActivityCardProps> = ({
   const showTimeline = !error && !(loading && items.length === 0) && entries.length > 0;
 
   return (
-    <div id="recent-activity" className="flex-1 flex flex-col gap-2">
+    <div id="recent-activity" className="flex flex-col gap-2">
       {/* Filtros ficam fora apenas nos estados sem timeline (erro/carregando/vazio) */}
       {!showTimeline && <div className="px-0.5">{filters}</div>}
 
@@ -138,7 +138,6 @@ export const RecentActivityCard: React.FC<RecentActivityCardProps> = ({
           filters={filters}
           onHistoryClick={onViewAll}
           historyLabel="Ver tudo"
-          className="flex-1"
         />
       )}
     </div>

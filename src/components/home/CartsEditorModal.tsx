@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import type { CartWithSlots } from '@/types/carts';
+import type { CartKind, CartWithSlots } from '@/types/carts';
 
 export interface EditableCart {
   id: string;
@@ -8,6 +8,7 @@ export interface EditableCart {
   code: string;
   shelves: number;
   per_shelf: number;
+  kind?: CartKind;
   occupiedCount: number;
 }
 
@@ -38,6 +39,7 @@ export const CartsEditorModal: React.FC<CartsEditorModalProps> = ({
           code: c.code,
           shelves: c.shelves,
           per_shelf: c.per_shelf,
+          kind: c.kind || 'cart',
           occupiedCount: c.slots.filter((s) => Boolean(s)).length,
         }))
       );
@@ -55,17 +57,18 @@ export const CartsEditorModal: React.FC<CartsEditorModalProps> = ({
 
   if (!open) return null;
 
-  const handleAddCart = () => {
+  const handleAddCart = (kind: CartKind = 'cart') => {
     const nextNum = draft.length + 1;
     const letter = String.fromCharCode(64 + nextNum);
     setDraft((prev) => [
       ...prev,
       {
         id: `new-cart-${Date.now()}`,
-        name: `Carrinho ${letter}`,
-        code: `CT-${100 + nextNum}`,
-        shelves: 2,
-        per_shelf: 18,
+        name: kind === 'space' ? `Novo espaço ${nextNum}` : `Carrinho ${letter}`,
+        code: kind === 'space' ? `SP-${100 + nextNum}` : `CT-${100 + nextNum}`,
+        shelves: kind === 'space' ? 1 : 2,
+        per_shelf: kind === 'space' ? 20 : 18,
+        kind,
         occupiedCount: 0,
       },
     ]);
@@ -279,13 +282,22 @@ export const CartsEditorModal: React.FC<CartsEditorModalProps> = ({
             );
           })}
 
-          <button
-            type="button"
-            onClick={handleAddCart}
-            className="inline-flex items-center gap-1.5 min-h-9 px-4 rounded-full border border-dashed border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary transition-colors"
-          >
-            + Adicionar novo carrinho
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleAddCart('cart')}
+              className="inline-flex items-center gap-1.5 min-h-9 px-4 rounded-full border border-dashed border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary transition-colors"
+            >
+              + Adicionar novo carrinho
+            </button>
+            <button
+              type="button"
+              onClick={() => handleAddCart('space')}
+              className="inline-flex items-center gap-1.5 min-h-9 px-4 rounded-full border border-dashed border-teal-500/50 hover:border-teal-500 font-label text-label-sm text-teal-700 dark:text-teal-300 transition-colors"
+            >
+              + Novo espaço livre (CPD / Sala)
+            </button>
+          </div>
         </div>
 
         {/* Footer */}

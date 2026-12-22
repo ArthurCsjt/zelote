@@ -21,6 +21,7 @@ export interface CartDraftInput {
   code: string;
   shelves: number;
   per_shelf: number;
+  kind?: 'cart' | 'space';
 }
 
 const EMPTY_SNAPSHOT: CartsSnapshot = {
@@ -303,6 +304,7 @@ export async function saveCartsPlan(
     code: d.code.trim().toUpperCase(),
     shelves: Math.max(1, Math.min(4, Math.round(Number(d.shelves) || 1))),
     per_shelf: Math.max(1, Math.min(40, Math.round(Number(d.per_shelf) || 1))),
+    kind: (d.kind === 'space' ? 'space' : 'cart') as 'cart' | 'space',
   }));
 
   for (const d of normalized) {
@@ -366,6 +368,7 @@ export async function saveCartsPlan(
         code: d.code,
         shelves: d.shelves,
         per_shelf: d.per_shelf,
+        kind: d.kind,
         is_active: true,
       });
       if (error) throw mapCartWriteError(error, `Erro ao criar "${d.name}"`);
@@ -376,7 +379,8 @@ export async function saveCartsPlan(
       prev.name !== d.name ||
       prev.code !== d.code ||
       prev.shelves !== d.shelves ||
-      prev.per_shelf !== d.per_shelf;
+      prev.per_shelf !== d.per_shelf ||
+      (prev.kind || 'cart') !== d.kind;
 
     if (!changed) continue;
 
@@ -386,6 +390,7 @@ export async function saveCartsPlan(
         code: d.code,
         shelves: d.shelves,
         per_shelf: d.per_shelf,
+        kind: d.kind,
       })
       .eq('id', d.id);
     if (error) throw mapCartWriteError(error, `Erro ao atualizar "${d.name}"`);

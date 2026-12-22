@@ -168,15 +168,10 @@ export const SchedulingPulseCard: React.FC<SchedulingPulseCardProps> = ({
   return (
     <section
       aria-label="Termômetro e agenda semanal"
-      className="relative overflow-hidden bg-white dark:bg-dark-surface-container-low border border-[#C9D4E4] dark:border-dark-outline-variant/80 rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_2px_rgba(15,23,42,0.05),0_8px_24px_-16px_rgba(15,23,42,0.22)] dark:shadow-sm p-4 sm:p-5 flex flex-col gap-4 transition-shadow duration-200 hover:shadow-md"
+      className="flex-1 bg-white dark:bg-dark-surface-container-low border border-[#C9D4E4] dark:border-dark-outline-variant/80 rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_2px_rgba(15,23,42,0.05),0_8px_24px_-16px_rgba(15,23,42,0.22)] dark:shadow-sm p-4 sm:p-5 flex flex-col gap-4"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none hidden dark:block absolute -top-16 -right-16 h-40 w-40 rounded-full bg-emerald-400/[0.07] blur-2xl"
-      />
-
       {/* Header */}
-      <div className="relative flex items-start justify-between gap-2">
+      <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-headline text-[15.5px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface truncate">
@@ -353,6 +348,36 @@ export const SchedulingPulseCard: React.FC<SchedulingPulseCardProps> = ({
             ))}
           </div>
         )}
+      </div>
+      {/* Resumo da semana (preenche a base do card de forma equilibrada) */}
+      <div className="mt-auto grid grid-cols-3 gap-2 pt-3 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50">
+        <div className="rounded-xl border border-[#DCE4F0] dark:border-dark-outline-variant/50 bg-[#F4F7FB] dark:bg-dark-surface-container/50 px-2.5 py-2 text-center">
+          <div className="font-mono text-[14px] font-bold text-slate-900 dark:text-dark-on-surface tabular-nums">
+            {Array.from(dayStats.values()).reduce((sum, d) => sum + d.total, 0)}
+          </div>
+          <div className="font-label text-[10px] font-medium text-slate-500 dark:text-dark-on-surface-variant">
+            Na semana
+          </div>
+        </div>
+        <div className="rounded-xl border border-[#DCE4F0] dark:border-dark-outline-variant/50 bg-[#F4F7FB] dark:bg-dark-surface-container/50 px-2.5 py-2 text-center">
+          <div className="font-mono text-[14px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+            {weekMinecraftTotal}
+          </div>
+          <div className="font-label text-[10px] font-medium text-slate-500 dark:text-dark-on-surface-variant">
+            Minecraft
+          </div>
+        </div>
+        <div className="rounded-xl border border-[#DCE4F0] dark:border-dark-outline-variant/50 bg-[#F4F7FB] dark:bg-dark-surface-container/50 px-2.5 py-2 text-center">
+          <div className="font-mono text-[14px] font-bold text-slate-900 dark:text-dark-on-surface tabular-nums">
+            {weekDays.reduce((best, d) => {
+              const st = dayStats.get(d.iso)?.total || 0;
+              return st > (dayStats.get(best.iso)?.total || 0) ? d : best;
+            }, weekDays[0])?.label || '—'}
+          </div>
+          <div className="font-label text-[10px] font-medium text-slate-500 dark:text-dark-on-surface-variant">
+            Dia pico
+          </div>
+        </div>
       </div>
     </section>
   );

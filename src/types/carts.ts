@@ -7,6 +7,8 @@ export type CartSlotState =
   | 'maint'
   | 'vago';
 
+export type CartKind = 'cart' | 'space';
+
 export interface CartRecord {
   id: string;
   code: string;
@@ -14,6 +16,7 @@ export interface CartRecord {
   shelves: number;
   per_shelf: number;
   is_active: boolean;
+  kind?: CartKind;
   created_at?: string;
 }
 

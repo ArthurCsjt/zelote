@@ -203,10 +203,10 @@ const Layout: React.FC<LayoutProps> = ({
 
       {/* Header */}
       <header className={cn("fixed top-0 left-0 right-0 z-50 transition-all duration-300 no-print", isStandalone ? 'safe-area-top' : '')}>
-        {/* Neo-Brutalism Header Background */}
-        <div className="absolute inset-0 bg-primary overflow-hidden">
-          {/* Bottom Gradient Border — faixa animada (primary → warning → success) */}
-          <div className="neo-header-flow absolute bottom-0 left-0 h-2 w-full" aria-hidden="true" />
+        {/* Header Background */}
+        <div className="absolute inset-0 bg-primary/95 backdrop-blur-md shadow-[0_4px_20px_-8px_rgba(15,23,42,0.4)] overflow-hidden">
+          {/* Bottom Gradient Border — faixa animada fina */}
+          <div className="neo-header-flow absolute bottom-0 left-0 h-[3px] w-full" aria-hidden="true" />
         </div>
 
         <div className="relative w-full px-3 sm:px-4 lg:px-5">
@@ -252,15 +252,15 @@ const Layout: React.FC<LayoutProps> = ({
                     <Button
                       variant="ghost"
                       className={cn(
-                        "h-9 pl-1 pr-2 sm:pr-3 rounded-full border border-white/20 bg-white/10 backdrop-blur-md hover:bg-white/20 flex items-center gap-2 transition-all duration-300",
-                        "text-white hover:text-white hover:border-white/40"
+                        "h-9 pl-1 pr-2.5 sm:pr-3 rounded-full border border-white/25 bg-white/10 backdrop-blur-md hover:bg-white/20 active:scale-[0.97] flex items-center gap-2 transition-all duration-150",
+                        "text-white hover:text-white hover:border-white/45"
                       )}
                       title="Abrir Linha do Tempo"
                     >
-                      <div className="h-7 w-7 rounded-full bg-amber-400 flex items-center justify-center text-black font-bold ring-2 ring-white/20">
+                      <div className="h-7 w-7 rounded-full bg-amber-400 flex items-center justify-center text-slate-950 font-bold shadow-xs">
                         <Clock className="h-3.5 w-3.5 stroke-[2.5]" />
                       </div>
-                      <span className="text-sm font-medium hidden sm:inline text-white/90">Timeline</span>
+                      <span className="text-[13px] font-semibold hidden sm:inline text-white/95">Timeline</span>
                     </Button>
                   </SheetTrigger>
                   <SheetContent

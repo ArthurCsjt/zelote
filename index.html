@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Zelote</title>
   <meta name="description" content="Sistema de controle de empréstimos e devoluções de Chromebooks" />
   <meta name="author" content="Lovable" />
@@ -32,10 +32,24 @@
 
 <body>
   <div id="root">
-    <div id="boot-fallback" style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;font-family:system-ui,sans-serif;background:#E9EFF7;color:#0F1829">
-      <strong style="font-size:15px">Carregando o Zelote...</strong>
-      <button id="boot-reload" type="button" hidden onclick="location.reload()" style="padding:10px 18px;border:2px solid #0F1829;background:#2F6BF0;color:#fff;font-weight:700;cursor:pointer">Recarregar</button>
-      <span id="boot-hint" hidden style="font-size:12px;color:#52607A">Não foi possível carregar o aplicativo. Verifique a conexão e toque em recarregar.</span>
+    <style>
+      @keyframes zl-spin { to { transform: rotate(360deg); } }
+      @media (prefers-color-scheme: dark) {
+        #boot-fallback { background: #0C111D !important; color: #F1F5F9 !important; }
+        #boot-sub { color: #94A3B8 !important; }
+        #boot-spinner { border-color: rgba(148,163,184,0.2) !important; border-top-color: #3B82F6 !important; }
+        #boot-hint { color: #94A3B8 !important; }
+      }
+    </style>
+    <div id="boot-fallback" style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-family:system-ui,-apple-system,sans-serif;background:#E9EFF7;color:#0F172A">
+      <img src="/icons/icon-192x192.png" alt="Zelote" width="64" height="64" style="border-radius:18px;box-shadow:0 10px 28px -8px rgba(15,23,42,0.28)" />
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <strong style="font-size:18px;font-weight:700;letter-spacing:-0.02em">Zelote</strong>
+        <span id="boot-sub" style="font-size:12.5px;color:#64748B">Preparando o aplicativo...</span>
+      </div>
+      <div id="boot-spinner" style="width:22px;height:22px;border-radius:999px;border:2.5px solid rgba(15,23,42,0.12);border-top-color:#2563EB;animation:zl-spin 0.8s linear infinite" aria-hidden="true"></div>
+      <button id="boot-reload" type="button" hidden onclick="location.reload()" style="margin-top:4px;padding:10px 20px;border:0;border-radius:12px;background:#2563EB;color:#fff;font-size:13.5px;font-weight:600;box-shadow:0 6px 18px -4px rgba(37,99,235,0.45);cursor:pointer">Recarregar</button>
+      <span id="boot-hint" hidden style="max-width:260px;font-size:12px;line-height:1.45;color:#64748B">Não foi possível carregar o aplicativo. Verifique a conexão e toque em recarregar.</span>
     </div>
     <script>
       (function () {
