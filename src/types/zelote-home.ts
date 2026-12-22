@@ -26,6 +26,8 @@ export interface BuildingPlan {
   shapes: FloorShape[];
   roomGeo: Record<string, RoomGeometry>;
   spaceGeo: Partial<Record<FloorId, SpaceGeometry>>;
+  /** Ordem dos espaços em cada andar; '' representa o espaço principal. */
+  areaOrder?: Partial<Record<FloorId, string[]>>;
 }
 
 export interface ActivityFeedItem {
