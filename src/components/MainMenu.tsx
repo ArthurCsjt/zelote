@@ -18,6 +18,7 @@ import {
 import { HeroBanner } from './home/HeroBanner';
 import { FleetSection } from './home/FleetSection';
 import { RecentActivityCard } from './home/RecentActivityCard';
+import { ScanCard } from './home/ScanCard';
 import { SchedulingPulseCard } from './home/SchedulingPulseCard';
 import { BuildingMapSection } from './home/BuildingMapSection';
 import { LiquidGlassTabBar, type LiquidGlassTabItem } from '@/components/ui/liquid-glass-tab-bar';
@@ -337,6 +338,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
 
   const [dockMounted, setDockMounted] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [highlightedChromebookId, setHighlightedChromebookId] = useState<string | null>(null);
   useEffect(() => {
     setDockMounted(true);
   }, []);
@@ -395,6 +397,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
               loading={fleetLoading}
               error={fleetError}
               onRefresh={refreshFleet}
+              highlightedChromebookId={highlightedChromebookId}
             />
           </div>
 
@@ -405,6 +408,11 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
               error={activityError}
               onRetry={() => void loadActivities()}
               onViewAll={() => onNavigate('history')}
+            />
+            <ScanCard
+              snapshot={snapshot}
+              onStartReturn={(chromebookId) => onNavigate('return', undefined, chromebookId)}
+              onLocate={(chromebookId) => setHighlightedChromebookId(chromebookId)}
             />
             <SchedulingPulseCard
               totalFleetCapacity={snapshot.carts.reduce(

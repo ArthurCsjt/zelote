@@ -31,7 +31,7 @@ export const RecentActivityCard: React.FC<RecentActivityCardProps> = ({
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  const maxItems = isMobile ? 5 : 20;
+  const maxItems = isMobile ? 5 : 8;
 
   const entries: ChangelogEntry[] = useMemo(() => {
     const filtered = items
@@ -133,7 +133,7 @@ export const RecentActivityCard: React.FC<RecentActivityCardProps> = ({
         <ChangelogTimeline
           entries={entries}
           title="Atividade recente"
-          visibleEntries={isMobile ? 5 : 16}
+          visibleEntries={isMobile ? 5 : 6}
           status={{ note: 'Movimentações do balcão' }}
           filters={filters}
           onHistoryClick={onViewAll}

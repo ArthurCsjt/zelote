@@ -29,6 +29,7 @@ interface FleetSectionProps {
   loading: boolean;
   error?: string | null;
   onRefresh: () => Promise<void>;
+  highlightedChromebookId?: string | null;
 }
 
 interface BulkTarget {
@@ -57,6 +58,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
   loading,
   error = null,
   onRefresh,
+  highlightedChromebookId = null,
 }) => {
   const { isAdmin } = useProfileRole();
   const { user } = useAuth();
@@ -72,6 +74,35 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
   useEffect(() => {
     setLocalSnapshot(snapshot);
   }, [snapshot]);
+
+  useEffect(() => {
+    if (!highlightedChromebookId) {
+      setSelectedSlot(null);
+      return;
+    }
+    const target = highlightedChromebookId.trim().toUpperCase();
+    for (const cart of localSnapshot.carts) {
+      const found = cart.slots.find(
+        (s) => s && s.chromebook_id.trim().toUpperCase() === target
+      );
+      if (found) {
+        setCollapsedCarts((prev) => {
+          if (!prev.has(cart.id)) return prev;
+          const next = new Set(prev);
+          next.delete(cart.id);
+          return next;
+        });
+        setSelectedSlot(found);
+        return;
+      }
+    }
+    const loose = localSnapshot.looseItems.find(
+      (i) => i.chromebook_id.trim().toUpperCase() === target
+    );
+    if (loose) {
+      setSelectedSlot(loose);
+    }
+  }, [highlightedChromebookId, localSnapshot]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [editCartsOpen, setEditCartsOpen] = useState(false);
   const [bulkTarget, setBulkTarget] = useState<BulkTarget | null>(null);
