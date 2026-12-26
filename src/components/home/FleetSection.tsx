@@ -18,6 +18,7 @@ import type {
 } from '@/types/carts';
 import type { FleetFilter, FleetSlotStatus } from '@/types/zelote-home';
 import { LooseSpaces, SpaceName, SPACE_CARD, TRAY_CODE } from './LooseSpaces';
+import { SlotSheet } from './SlotSheet';
 import { StitchZoomToolbar } from './StitchZoomToolbar';
 import { SlotTile } from './SlotTile';
 import { CartsEditorModal, type EditableCart } from './CartsEditorModal';
@@ -31,6 +32,7 @@ interface FleetSectionProps {
   error?: string | null;
   onRefresh: () => Promise<void>;
   highlightedChromebookId?: string | null;
+  onStartReturn?: (chromebookId: string) => void;
 }
 
 interface BulkTarget {
@@ -59,6 +61,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
   loading,
   error = null,
   onRefresh,
+  onStartReturn,
   highlightedChromebookId = null,
 }) => {
   const { isAdmin } = useProfileRole();
@@ -312,6 +315,8 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
     [isAdmin, onRefresh]
   );
 
+  const [detail, setDetail] = useState<CartSlotItem | null>(null);
+
   const handleSlotClick = (slot: CartSlotItem, cartId?: string, slotIndex?: number) => {
     if (!isAdmin) return;
 
@@ -327,13 +332,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
       return;
     }
 
-    if (slot.chromebook && (slot.status === 'free' || slot.status === 'loose')) {
-      if (selectedSlot?.chromebook?.id === slot.chromebook.id) {
-        setSelectedSlot(null);
-      } else {
-        setSelectedSlot(slot);
-      }
-    }
+    if (slot.chromebook) setDetail(slot);
   };
 
   const openBulkFromSelection = () => {
@@ -764,6 +763,12 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
                         <span className="opacity-60">/{cap}</span>
                       </span>
                     </div>
+                    <p className="text-xs opacity-75">{availCount} de {cap} disponíveis</p>
+                    {cart.slots.some((sl) => sl?.state === 'crit') && (
+                      <p className="text-xs font-semibold text-light-error dark:text-dark-error">
+                        ⚠ {cart.slots.filter((sl) => sl?.state === 'crit').length} em atraso
+                      </p>
+                    )}
 
                     <div className="h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
                       <div
@@ -999,6 +1004,29 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
               )}
             </div>
           </div>
+          <SlotSheet
+            item={detail?.chromebook ?? null}
+            place={
+              [...localSnapshot.carts, ...(localSnapshot.spaces || [])].find((c) => c.id === detail?.chromebook?.cart_id)?.name ||
+              tray?.name || 'Fora dos carrinhos'
+            }
+            onClose={() => setDetail(null)}
+            onReturn={onStartReturn}
+            onMove={() => {
+              setSelectedSlot(detail);
+              setDetail(null);
+              toast.info('Agora toque no destino.');
+            }}
+            onRemove={
+              detail?.chromebook?.cart_id
+                ? () => {
+                    const id = detail.chromebook!.id;
+                    setDetail(null);
+                    void handleRemoveToTray(id);
+                  }
+                : undefined
+            }
+          />
           <LooseSpaces
             spaces={(localSnapshot.spaces || []).filter((sp) => sp.code !== TRAY_CODE)}
             editable={isAdmin}
