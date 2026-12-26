@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { useSearchParams } from 'react-router-dom';
 import { ChevronRight, X } from 'lucide-react';
 import { fetchCartsWithSlots } from '@/services/cartService';
 import { getLoanHistory } from '@/services/loanService';
@@ -33,6 +34,22 @@ const HOME_DOCK_ITEMS: { target: HomeDockTarget; label: string }[] = HOME_DOCK_T
     label: target === 'more' ? 'Mais' : HOME_MODULES[target].shortLabel,
   })
 );
+
+const tabIcon = (name: string) => (
+  <span className="material-symbols-outlined text-[24px]" aria-hidden="true">{name}</span>
+);
+const MOBILE_TABS: LiquidGlassTabItem[] = [
+  { id: 'hoje', label: 'Hoje', icon: tabIcon('home') },
+  { id: 'carrinhos', label: 'Carrinhos', icon: tabIcon('shelves') },
+  { id: 'agenda', label: 'Agenda', icon: tabIcon('calendar_month') },
+  { id: 'more', label: 'Mais', icon: tabIcon('more_horiz') },
+];
+
+// O que saiu da barra inferior continua acessível em "Mais"
+const MOBILE_EXTRAS = [
+  { id: 'inventory', label: 'Inventário', icon: 'inventory_2' },
+  { id: 'dashboard', label: 'Painel', icon: 'monitoring' },
+] as const;
 
 const MORE_MENU_ITEMS: {
   id: HomeMoreMenuItemId;
@@ -343,15 +360,14 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
     setDockMounted(true);
   }, []);
 
-  const dockItems = useMemo<LiquidGlassTabItem[]>(
-    () =>
-      HOME_DOCK_ITEMS.map((item) => ({
-        id: item.target,
-        label: item.label,
-        icon: <DockIcon target={item.target} />,
-      })),
-    []
-  );
+  // Abas do celular ficam na URL para o botão Voltar funcionar
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get('aba') === 'carrinhos' ? 'carrinhos' : 'hoje';
+  const showOn = (name: 'hoje' | 'carrinhos') => (tab === name ? '' : 'max-lg:hidden');
+  const showTab = (name: 'hoje' | 'carrinhos') => {
+    if (name !== tab) setSearchParams(name === 'hoje' ? {} : { aba: name });
+    window.scrollTo({ top: 0 });
+  };
 
   const handleDockChange = useCallback(
     (id: string) => {
@@ -362,15 +378,11 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
       } catch {
         // Ignore unsupported browsers
       }
-      const item = HOME_DOCK_ITEMS.find((entry) => entry.target === id);
-      if (!item) return;
-      if (item.target === 'more') {
-        setMoreOpen(true);
-        return;
-      }
-      onNavigate(item.target);
+      if (id === 'hoje' || id === 'carrinhos') showTab(id);
+      else if (id === 'agenda') onNavigate('scheduling');
+      else setMoreOpen(true);
     },
-    [onNavigate]
+    [onNavigate, tab]
   );
 
   const handleMoreNavigate = useCallback(
@@ -384,14 +396,25 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
   return (
     <div className="zh-home min-h-screen pb-[calc(84px+env(safe-area-inset-bottom,0px))] lg:pb-8">
       <div className="flex-1 w-full max-w-none px-0 pt-0 pb-2 lg:pl-6 lg:pr-0 flex flex-col gap-4 sm:gap-5">
-        <HeroBanner
-          totalInCarts={(snapshot.counts.free || 0) + (snapshot.counts.loose || 0)}
-          totalActiveLoans={totalActiveLoans}
-          criticalCount={overdueCount}
-        />
+        <div className={showOn('hoje')}>
+          <HeroBanner
+            totalInCarts={(snapshot.counts.free || 0) + (snapshot.counts.loose || 0)}
+            totalActiveLoans={totalActiveLoans}
+            criticalCount={overdueCount}
+          />
+        </div>
+
+        <div className={`lg:hidden grid grid-cols-2 gap-3 px-3 ${showOn('hoje')}`}>
+          <button type="button" onClick={() => onNavigate('loan')} className="min-h-14 rounded-2xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-base font-semibold active:scale-[0.98] transition-transform">
+            Retirar
+          </button>
+          <button type="button" onClick={() => onNavigate('return')} className="min-h-14 rounded-2xl border border-light-primary text-light-primary dark:border-dark-primary dark:text-dark-primary text-base font-semibold active:scale-[0.98] transition-transform">
+            Devolver
+          </button>
+        </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-stretch">
-          <div className="xl:col-span-8 flex flex-col min-w-0">
+          <div className={`xl:col-span-8 flex flex-col min-w-0 ${showOn('carrinhos')}`}>
             <FleetSection
               snapshot={snapshot}
               loading={fleetLoading}
@@ -402,7 +425,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
             />
           </div>
 
-          <aside className="xl:col-span-4 flex flex-col gap-4 sm:gap-5 min-w-0">
+          <aside className={`xl:col-span-4 flex flex-col gap-4 sm:gap-5 min-w-0 ${showOn('hoje')}`}>
             <RecentActivityCard
               items={activities}
               loading={activityLoading}
@@ -410,11 +433,16 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
               onRetry={() => void loadActivities()}
               onViewAll={() => onNavigate('history')}
             />
-            <ScanCard
-              snapshot={snapshot}
-              onStartReturn={(chromebookId) => onNavigate('return', undefined, chromebookId)}
-              onLocate={(chromebookId) => setHighlightedChromebookId(chromebookId)}
-            />
+            <div className="max-lg:order-first">
+              <ScanCard
+                snapshot={snapshot}
+                onStartReturn={(chromebookId) => onNavigate('return', undefined, chromebookId)}
+                onLocate={(chromebookId) => {
+                  setHighlightedChromebookId(chromebookId);
+                  showTab('carrinhos');
+                }}
+              />
+            </div>
             <SchedulingPulseCard
               totalFleetCapacity={snapshot.carts.reduce(
                 (acc, c) => acc + c.shelves * c.per_shelf,
@@ -425,7 +453,9 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
           </aside>
         </div>
 
-        <BuildingMapSection />
+        <div className={showOn('carrinhos')}>
+          <BuildingMapSection />
+        </div>
       </div>
 
       {/* Mobile Bottom Dock — Liquid Glass, em portal para ficar sempre fixo na viewport */}
@@ -433,8 +463,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
         createPortal(
           <div className="lg-nav-portal lg:hidden fixed left-0 right-0 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 flex justify-center px-3 pointer-events-none">
             <LiquidGlassTabBar
-              items={dockItems}
-              value=""
+              items={MOBILE_TABS}
+              value={moreOpen ? 'more' : tab}
               onChange={handleDockChange}
               ariaLabel="Atalhos rápidos"
               semantics="navigation"
@@ -470,13 +500,26 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
                   <button
                     type="button"
                     aria-label="Fechar"
-                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-light-surface-container text-light-on-surface-variant transition-colors hover:bg-light-surface-container-high dark:bg-dark-surface-container dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-high"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-light-surface-container text-light-on-surface-variant transition-colors hover:bg-light-surface-container-high dark:bg-dark-surface-container dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-high"
                   >
                     <X className="h-4 w-4" />
                   </button>
                 </SheetClose>
               </div>
               <div className="space-y-1 border-t border-light-outline-variant/50 px-2.5 pb-3 pt-2.5 dark:border-dark-outline-variant/50">
+                <div className="grid grid-cols-2 gap-2 lg:hidden">
+                  {MOBILE_EXTRAS.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => { setMoreOpen(false); onNavigate(item.id); }}
+                      className="min-h-16 rounded-2xl bg-light-surface-container dark:bg-dark-surface-container flex flex-col items-center justify-center text-sm font-semibold text-light-on-surface dark:text-dark-on-surface"
+                    >
+                      {tabIcon(item.icon)}
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
                 {MORE_MENU_ITEMS.map((item) => (
                   <button
                     key={item.id}
