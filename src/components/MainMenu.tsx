@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
-import { ChevronRight, X } from 'lucide-react';
+import { ChevronRight, QrCode, X } from 'lucide-react';
+import { requestCamera } from '@/lib/cameraRequest';
 import { fetchCartsWithSlots } from '@/services/cartService';
 import { getLoanHistory } from '@/services/loanService';
 import { supabase } from '@/integrations/supabase/client';
@@ -404,13 +405,28 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
           />
         </div>
 
-        <div className={`lg:hidden grid grid-cols-2 gap-3 px-3 ${showOn('hoje')}`}>
-          <button type="button" onClick={() => onNavigate('loan')} className="min-h-14 rounded-2xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-base font-semibold active:scale-[0.98] transition-transform">
-            Retirar
-          </button>
-          <button type="button" onClick={() => onNavigate('return')} className="min-h-14 rounded-2xl border border-light-primary text-light-primary dark:border-dark-primary dark:text-dark-primary text-base font-semibold active:scale-[0.98] transition-transform">
-            Devolver
-          </button>
+        <div className={`lg:hidden grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 px-3 ${showOn('hoje')}`}>
+          {([
+            { view: 'loan', label: 'Empréstimo', tone: 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary', line: 'border-white/30 dark:border-black/20' },
+            { view: 'return', label: 'Devolução', tone: 'border border-light-primary text-light-primary dark:border-dark-primary dark:text-dark-primary', line: 'border-light-primary/40 dark:border-dark-primary/40' },
+          ] as const).map(({ view, label, tone, line }) => (
+            <div key={view} className={`flex min-h-14 overflow-hidden rounded-2xl ${tone}`}>
+              <button type="button" onClick={() => onNavigate(view)} className="flex-1 min-w-0 px-2 text-base font-semibold active:opacity-70">
+                {label}
+              </button>
+              <button
+                type="button"
+                aria-label={`${label} com a câmera`}
+                onClick={() => {
+                  requestCamera();
+                  onNavigate(view);
+                }}
+                className={`grid w-12 shrink-0 place-items-center border-l active:bg-black/10 ${line}`}
+              >
+                <QrCode className="h-6 w-6" aria-hidden="true" />
+              </button>
+            </div>
+          ))}
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-stretch">
