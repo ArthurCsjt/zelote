@@ -338,3 +338,31 @@ body:has(.ag-overlay) .lg-sidebar-portal {
 .lg-home-dock button {
   min-height: 52px;
 }
+
+/* Menu "Mais": mesmo vidro da barra, um pouco mais denso para o texto continuar legível */
+.lg-sheet-glass {
+  background: linear-gradient(180deg, rgba(248, 250, 252, 0.82) 0%, rgba(241, 245, 249, 0.72) 55%, rgba(248, 250, 252, 0.80) 100%);
+  -webkit-backdrop-filter: blur(24px) saturate(1.9);
+  backdrop-filter: blur(24px) saturate(1.9);
+  box-shadow:
+    0 16px 36px -10px rgba(15, 23, 42, 0.30),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.96),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.70),
+    0 0 0 1px rgba(15, 23, 42, 0.11);
+}
+
+.dark .lg-sheet-glass,
+[data-theme="dark"] .lg-sheet-glass {
+  background: linear-gradient(180deg, rgba(18, 18, 22, 0.78) 0%, rgba(10, 10, 13, 0.72) 55%, rgba(16, 16, 20, 0.80) 100%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%) brightness(0.95);
+  backdrop-filter: blur(24px) saturate(160%) brightness(0.95);
+  box-shadow:
+    0 16px 40px -8px rgba(0, 0, 0, 0.72),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.16),
+    0 0 0 1px rgba(255, 255, 255, 0.10);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .lg-sheet-glass { background: #f8fafc; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .dark .lg-sheet-glass { background: #121216; }
+}
