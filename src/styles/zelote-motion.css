@@ -1,0 +1,18 @@
+/* Movimento do Zelote: curto, em sequência e desligado para quem pede menos movimento. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes zm-rise { from { opacity: 0; transform: translateY(14px) scale(0.985); } }
+  @keyframes zm-word { from { opacity: 0; transform: translateY(0.5em); filter: blur(8px); } }
+  @keyframes zm-pop { from { opacity: 0; transform: scale(0.6); } }
+  @keyframes zm-shimmer { to { background-position: -200% 0; } }
+
+  .zh-home .zm-in { animation: zm-rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: var(--zm, 0ms); }
+  .zm-word { display: inline-block; animation: zm-word 600ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .zm-pop { display: inline-block; animation: zm-pop 450ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards 250ms; }
+  .zm-skeleton {
+    background: linear-gradient(100deg, rgba(128, 145, 170, 0.12) 30%, rgba(128, 145, 170, 0.26) 50%, rgba(128, 145, 170, 0.12) 70%);
+    background-size: 200% 100%;
+    animation: zm-shimmer 1.2s linear infinite;
+  }
+  button:not(:disabled) { -webkit-tap-highlight-color: transparent; }
+  .zh-home button:not(:disabled):not(.slot-tile):active { scale: 0.97; }
+}

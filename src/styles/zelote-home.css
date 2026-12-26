@@ -77,7 +77,7 @@
 
 .boot .slot-tile {
   animation: zl-dock 400ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  animation-delay: var(--d, 0ms);
+  animation-delay: calc(var(--d, 0ms) * 0.25);
 }
 
 .slot-tile:hover,
