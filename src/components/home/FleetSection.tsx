@@ -178,7 +178,9 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
   } = useCanvasViewport();
 
   const counts = localSnapshot.counts;
-  const looseItems = localSnapshot.looseItems || [];
+  const spaceIds = new Set((localSnapshot.spaces || []).map((s) => s.id));
+  // O bloco "Fora dos carrinhos" não repete o que já aparece em um espaço
+  const looseItems = (localSnapshot.looseItems || []).filter((i) => !i.cart_id || !spaceIds.has(i.cart_id));
   const totalSlots = counts.totalSlots || localSnapshot.carts.reduce((acc, c) => acc + c.shelves * c.per_shelf, 0);
 
   const handleAssign = useCallback(
