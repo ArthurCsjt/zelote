@@ -1,7 +1,7 @@
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
-import { ChevronRight, QrCode, X } from 'lucide-react';
+import { QrCode, X } from 'lucide-react';
 import { requestCamera } from '@/lib/cameraRequest';
 import { fetchCartsWithSlots } from '@/services/cartService';
 import { getLoanHistory } from '@/services/loanService';
@@ -382,8 +382,27 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
     window.scrollTo({ top: 0 });
   };
 
+  // Puxar a barra para cima abre o "Mais"; puxar o painel para baixo fecha
+  const pull = useRef<{ x: number; y: number } | null>(null);
+  const pulled = useRef(false);
+  const [dragY, setDragY] = useState(0);
+  const startPull = (e: React.PointerEvent) => {
+    pull.current = { x: e.clientX, y: e.clientY };
+    pulled.current = false;
+  };
+  const movePull = (e: React.PointerEvent) => {
+    if (!pull.current || pulled.current) return;
+    const up = pull.current.y - e.clientY;
+    // Só conta um gesto claramente vertical: de lado continua movendo a lente
+    if (up > 32 && up > Math.abs(e.clientX - pull.current.x) * 1.5) {
+      pulled.current = true;
+      setMoreOpen(true);
+    }
+  };
+
   const handleDockChange = useCallback(
     (id: string) => {
+      if (pulled.current) return;
       try {
         if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
           navigator.vibrate(8);
@@ -489,7 +508,12 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
       {/* Mobile Bottom Dock — Liquid Glass, em portal para ficar sempre fixo na viewport */}
       {dockMounted &&
         createPortal(
-          <div className="lg-nav-portal lg:hidden fixed left-0 right-0 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 flex justify-center px-3 pointer-events-none">
+          <div
+            onPointerDownCapture={startPull}
+            onPointerMoveCapture={movePull}
+            onPointerUpCapture={() => { pull.current = null; }}
+            style={{ touchAction: 'none' }}
+            className="lg-nav-portal lg:hidden fixed left-0 right-0 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 flex justify-center px-3 pointer-events-none">
             <LiquidGlassTabBar
               items={MOBILE_TABS}
               value={moreOpen ? 'more' : tab}
@@ -510,7 +534,23 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
           className="border-0 bg-transparent p-0 shadow-none"
         >
           <div className="mx-auto w-full max-w-md px-3 pb-[calc(14px+env(safe-area-inset-bottom,0px))] pt-2">
-            <div className="lg-sheet-glass overflow-hidden rounded-[28px]">
+            <div
+              onTouchStart={(e) => { pull.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
+              onTouchMove={(e) => {
+                const list = e.currentTarget.querySelector('[data-more-list]');
+                if (pull.current && !list?.scrollTop) setDragY(Math.max(0, e.touches[0].clientY - pull.current.y));
+              }}
+              onTouchEnd={() => {
+                if (dragY > 80) setMoreOpen(false);
+                setDragY(0);
+                pull.current = null;
+              }}
+              style={{
+                transform: `translateY(${dragY}px)`,
+                transition: dragY ? 'none' : 'transform 350ms cubic-bezier(0.34, 1.4, 0.64, 1)',
+                touchAction: 'none',
+              }}
+              className="lg-sheet-glass overflow-hidden rounded-[28px]">
               <div
                 className="mx-auto mt-2 h-1 w-10 rounded-full bg-light-outline-variant dark:bg-dark-outline-variant"
                 aria-hidden="true"
@@ -534,7 +574,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
                   </button>
                 </SheetClose>
               </div>
-              <div className="space-y-1 border-t border-light-outline-variant/50 px-2.5 pb-3 pt-2.5 dark:border-dark-outline-variant/50">
+              <div data-more-list className="grid grid-cols-2 gap-2 max-h-[60vh] overflow-y-auto border-t border-light-outline-variant/50 p-3 dark:border-dark-outline-variant/50">
                 {SHEET_ITEMS.map((item) => (
                   <button
                     key={item.id}
@@ -545,7 +585,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
                         onNavigate(item.id);
                       } else handleMoreNavigate(item.id);
                     }}
-                    className="flex w-full items-center gap-3 rounded-2xl border border-transparent min-h-16 px-2.5 py-2.5 text-left transition-colors duration-150 hover:border-light-outline-variant/50 hover:bg-light-surface-container active:scale-[0.98] active:bg-light-surface-container-high dark:hover:border-dark-outline-variant/50 dark:hover:bg-dark-surface-container dark:active:bg-dark-surface-container-high"
+                    className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-white/45 p-2 text-center active:scale-[0.96] transition-transform dark:bg-white/10"
                   >
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-light-primary/15 bg-light-primary/10 text-light-primary dark:border-dark-primary/20 dark:bg-dark-primary/15 dark:text-dark-primary">
                       {item.id === 'inventory' || item.id === 'dashboard' ? (
@@ -554,18 +594,9 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
                         <MoreMenuIcon id={item.id} />
                       )}
                     </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-headline text-base font-semibold leading-tight text-light-on-surface dark:text-dark-on-surface">
-                        {item.label}
-                      </span>
-                      <span className="mt-0.5 block font-body text-[13px] leading-5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {item.description}
-                      </span>
+                    <span className="font-headline text-sm font-semibold leading-tight text-light-on-surface dark:text-dark-on-surface">
+                      {item.label}
                     </span>
-                    <ChevronRight
-                      className="h-4 w-4 shrink-0 text-light-outline dark:text-dark-outline"
-                      aria-hidden="true"
-                    />
                   </button>
                 ))}
               </div>
