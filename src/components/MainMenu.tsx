@@ -28,6 +28,13 @@ import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@
 import { toast } from 'sonner';
 import '@/styles/zelote-home.css';
 import '@/styles/liquid-glass-nav.css';
+import '@/styles/zelote-motion.css';
+
+// Última leitura dos carrinhos: ao voltar ao início eles aparecem na hora
+let cachedFleet: CartsSnapshot | null = null;
+supabase.auth.onAuthStateChange?.((event) => {
+  if (event === 'SIGNED_OUT' || event === 'SIGNED_IN') cachedFleet = null;
+});
 
 const HOME_DOCK_ITEMS: { target: HomeDockTarget; label: string }[] = HOME_DOCK_TARGETS.map(
   (target) => ({
@@ -258,7 +265,7 @@ export function buildActivityFeed(history: LoanHistoryItem[]): ActivityFeedItem[
 }
 
 export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
-  const [snapshot, setSnapshot] = useState<CartsSnapshot>(EMPTY_SNAPSHOT);
+  const [snapshot, setSnapshot] = useState<CartsSnapshot>(() => cachedFleet ?? EMPTY_SNAPSHOT);
   const [fleetLoading, setFleetLoading] = useState(true);
   const [fleetError, setFleetError] = useState<string | null>(null);
   const [activities, setActivities] = useState<ActivityFeedItem[]>([]);
@@ -270,6 +277,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
     setFleetError(null);
     try {
       const fleetRes = await fetchCartsWithSlots();
+      cachedFleet = fleetRes;
       setSnapshot(fleetRes);
     } catch (err: any) {
       const message = err?.message || 'Não foi possível carregar os carrinhos.';
@@ -397,7 +405,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
   return (
     <div className="zh-home min-h-screen pb-[calc(84px+env(safe-area-inset-bottom,0px))] lg:pb-8">
       <div className="flex-1 w-full max-w-none px-0 pt-0 pb-2 lg:pl-6 lg:pr-0 flex flex-col gap-4 sm:gap-5">
-        <div className={showOn('hoje')}>
+        <div className={`zm-in ${showOn('hoje')}`}>
           <HeroBanner
             totalInCarts={(snapshot.counts.free || 0) + (snapshot.counts.loose || 0)}
             totalActiveLoans={totalActiveLoans}
@@ -405,7 +413,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
           />
         </div>
 
-        <div className={`lg:hidden grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 px-3 ${showOn('hoje')}`}>
+        <div style={{ '--zm': '60ms' } as React.CSSProperties} className={`zm-in lg:hidden grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 px-3 ${showOn('hoje')}`}>
           {([
             { view: 'loan', label: 'Empréstimo', tone: 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary', line: 'border-white/30 dark:border-black/20' },
             { view: 'return', label: 'Devolução', tone: 'border border-light-primary text-light-primary dark:border-dark-primary dark:text-dark-primary', line: 'border-light-primary/40 dark:border-dark-primary/40' },
@@ -430,7 +438,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-stretch">
-          <div className={`xl:col-span-8 flex flex-col min-w-0 ${showOn('carrinhos')}`}>
+          <div style={{ '--zm': '80ms' } as React.CSSProperties} className={`zm-in xl:col-span-8 flex flex-col min-w-0 ${showOn('carrinhos')}`}>
             <FleetSection
               snapshot={snapshot}
               loading={fleetLoading}
@@ -441,7 +449,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
             />
           </div>
 
-          <aside className={`xl:col-span-4 flex flex-col gap-4 sm:gap-5 min-w-0 ${showOn('hoje')}`}>
+          <aside style={{ '--zm': '140ms' } as React.CSSProperties} className={`zm-in xl:col-span-4 flex flex-col gap-4 sm:gap-5 min-w-0 ${showOn('hoje')}`}>
             <RecentActivityCard
               items={activities}
               loading={activityLoading}
