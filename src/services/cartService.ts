@@ -123,7 +123,7 @@ export async function fetchCartsWithSlots(): Promise<CartsSnapshot> {
       crit: 0,
       maint: 0,
       vago: 0,
-      totalCarts: cartsData.length,
+      totalCarts: cartsData.filter((c) => c.kind !== 'space').length,
       totalSlots: 0,
       occupiedSlots: 0,
     };
@@ -131,7 +131,7 @@ export async function fetchCartsWithSlots(): Promise<CartsSnapshot> {
     const cartsMap = new Map<string, CartWithSlots>();
     for (const c of cartsData) {
       const total = c.shelves * c.per_shelf;
-      counts.totalSlots += total;
+      if (c.kind !== 'space') counts.totalSlots += total;
       cartsMap.set(c.id, {
         ...c,
         slots: new Array(total).fill(null),
@@ -176,8 +176,13 @@ export async function fetchCartsWithSlots(): Promise<CartsSnapshot> {
         !targetCart.slots[cb.cart_slot]
       ) {
         targetCart.slots[cb.cart_slot] = item;
-        counts.occupiedSlots++;
-        counts[state]++;
+        if (targetCart.kind === 'space') {
+          // Espaço livre não é carrinho: o equipamento continua "fora do carrinho"
+          if (item.state === 'free') item.state = 'loose';
+        } else {
+          counts.occupiedSlots++;
+        }
+        counts[item.state]++;
       } else {
         if (item.state === 'free') item.state = 'loose';
         looseItems.push(item);
@@ -190,7 +195,8 @@ export async function fetchCartsWithSlots(): Promise<CartsSnapshot> {
     counts.vago = Math.max(0, counts.totalSlots - counts.occupiedSlots);
 
     return {
-      carts: Array.from(cartsMap.values()),
+      carts: Array.from(cartsMap.values()).filter((c) => c.kind !== 'space'),
+      spaces: Array.from(cartsMap.values()).filter((c) => c.kind === 'space'),
       looseItems,
       counts,
     };
