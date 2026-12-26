@@ -38,6 +38,7 @@ export type ChangelogTimelineProps = ContainerProps & {
   onHistoryClick?: () => void;
   /** Controles opcionais exibidos dentro do card, abaixo do cabeçalho. */
   filters?: React.ReactNode;
+  headerExtra?: React.ReactNode;
   onClose?: () => void;
   expandOnHover?: boolean;
   expanded?: string | null;
@@ -91,6 +92,7 @@ export function ChangelogTimeline({
   historyLabel = "Histórico completo",
   onHistoryClick,
   filters,
+  headerExtra,
   onClose,
   expandOnHover = true,
   expanded,
@@ -269,6 +271,7 @@ export function ChangelogTimeline({
         <h2 id={titleId} className="font-headline text-[17px] font-bold tracking-tight whitespace-nowrap">
           {title}
         </h2>
+        {headerExtra && <div className="ml-auto min-w-0">{headerExtra}</div>}
         {onClose && (
           <button
             type="button"
