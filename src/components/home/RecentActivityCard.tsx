@@ -35,7 +35,11 @@ export const RecentActivityCard: React.FC<RecentActivityCardProps> = ({
 
   const entries: ChangelogEntry[] = useMemo(() => {
     const filtered = items
-      .filter((item) => (filter === 'all' ? true : item.kind === filter))
+      .filter((item) => {
+        if (filter === 'all') return true;
+        if (filter === 'dia') return Date.now() - new Date(item.isoDate).getTime() < 24 * 60 * 60 * 1000;
+        return item.kind === filter;
+      })
       .slice(0, maxItems);
 
     return filtered.map((item) => {
@@ -58,13 +62,14 @@ export const RecentActivityCard: React.FC<RecentActivityCardProps> = ({
     <div
       role="tablist"
       aria-label="Filtrar atividade recente"
-      className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-light-surface-container/70 dark:bg-dark-surface-container/70 border border-light-outline-variant/50 dark:border-dark-outline-variant/50"
+      className="inline-flex items-center gap-px p-0.5 rounded-full bg-light-surface-container/70 dark:bg-dark-surface-container/70 max-w-full overflow-x-auto no-scrollbar"
     >
       {(
         [
           { id: 'all', label: 'Tudo' },
-          { id: 'retirada', label: 'Retiradas' },
-          { id: 'devolucao', label: 'Devoluções' },
+          { id: 'dia', label: '24h' },
+          { id: 'retirada', label: 'Saídas' },
+          { id: 'devolucao', label: 'Voltas' },
         ] as { id: ActivityFilter; label: string }[]
       ).map((tab) => {
         const active = filter === tab.id;
@@ -76,10 +81,10 @@ export const RecentActivityCard: React.FC<RecentActivityCardProps> = ({
             aria-selected={active}
             onClick={() => setFilter(tab.id)}
             className={cn(
-              'h-7 px-3 rounded-lg font-label text-[12px] transition-all duration-150 whitespace-nowrap',
+              'h-6 px-2 rounded-full font-label text-[11px] leading-none transition-all duration-150 whitespace-nowrap',
               active
-                ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-semibold shadow-sm ring-1 ring-light-outline-variant/40 dark:ring-dark-outline-variant/40'
-                : 'text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80 hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-lowest/40 dark:hover:bg-dark-surface-container-high/40'
+                ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-semibold shadow-sm'
+                : 'text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80 hover:text-light-on-surface dark:hover:text-dark-on-surface'
             )}
           >
             {tab.label}
@@ -125,17 +130,18 @@ export const RecentActivityCard: React.FC<RecentActivityCardProps> = ({
         <div className="flex-1 flex items-center justify-center rounded-md border border-dashed border-light-outline-variant p-6 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
           {filter === 'all'
             ? 'Nenhuma movimentação registrada ainda.'
-            : filter === 'retirada'
-              ? 'Nenhuma retirada registrada.'
-              : 'Nenhuma devolução registrada.'}
+            : filter === 'dia'
+              ? 'Nenhuma movimentação nas últimas 24 horas.'
+              : filter === 'retirada'
+                ? 'Nenhuma retirada registrada.'
+                : 'Nenhuma devolução registrada.'}
         </div>
       ) : (
         <ChangelogTimeline
           entries={entries}
           title="Atividade recente"
           visibleEntries={isMobile ? 5 : 6}
-          status={{ note: 'Movimentações do balcão' }}
-          filters={filters}
+          headerExtra={filters}
           onHistoryClick={onViewAll}
           historyLabel="Ver tudo"
         />
