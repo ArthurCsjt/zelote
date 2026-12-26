@@ -710,8 +710,13 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
           className="pt-10 sm:pt-11 pb-12 sm:pb-14 px-3 sm:px-5 flex flex-col gap-3 sm:gap-5 transition-transform duration-150 ease-out origin-top-left"
         >
           {loading && localSnapshot.carts.length === 0 ? (
-            <div className="py-12 text-center font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Carregando mapa dos carrinhos...
+            <div role="status" aria-label="Carregando carrinhos" className="space-y-4">
+              {[0, 1].map((n) => (
+                <div key={n} className="grid grid-cols-1 sm:grid-cols-[172px_1fr] gap-3">
+                  <div className="zm-skeleton h-24 rounded-xl" />
+                  <div className="zm-skeleton h-40 rounded-xl" />
+                </div>
+              ))}
             </div>
           ) : localSnapshot.carts.length === 0 ? (
             <div className="py-12 text-center font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">

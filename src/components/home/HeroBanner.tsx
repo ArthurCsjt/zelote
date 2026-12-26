@@ -152,7 +152,14 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
             id="hero-greeting"
             className="font-headline text-[21px] sm:text-[26px] lg:text-[30px] leading-[1.15] font-bold text-light-on-surface dark:text-dark-on-surface tracking-tight"
           >
-            {displayNameCapitalized ? `${greeting}, ${displayNameCapitalized}` : greeting}
+            {(displayNameCapitalized ? `${greeting}, ${displayNameCapitalized}` : greeting)
+              .split(' ')
+              .map((word, i) => (
+                <React.Fragment key={`${word}-${i}`}>
+                  <span className="zm-word" style={{ animationDelay: `${i * 90}ms` }}>{word}</span>{' '}
+                </React.Fragment>
+              ))}
+            <span className="zm-pop" aria-hidden="true">{greeting === 'Bom dia' ? '☀️' : greeting === 'Boa tarde' ? '🌤️' : '🌙'}</span>
           </h1>
 
           <div
