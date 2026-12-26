@@ -59,5 +59,6 @@ export interface CartStateCounts {
 export interface CartsSnapshot {
   carts: CartWithSlots[];
   looseItems: CartChromebookItem[];
+  spaces?: CartWithSlots[];
   counts: CartStateCounts;
 }
