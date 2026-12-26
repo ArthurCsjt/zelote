@@ -179,6 +179,7 @@ export async function fetchCartsWithSlots(): Promise<CartsSnapshot> {
         if (targetCart.kind === 'space') {
           // Espaço livre não é carrinho: o equipamento continua "fora do carrinho"
           if (item.state === 'free') item.state = 'loose';
+          looseItems.push(item); // busca, Scan e retirada em lote continuam enxergando o aparelho
         } else {
           counts.occupiedSlots++;
         }
