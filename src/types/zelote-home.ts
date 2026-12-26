@@ -4,7 +4,7 @@ export type FleetFilter = 'all' | FleetSlotStatus;
 
 export type CanvasTool = 'select' | 'pan';
 
-export type ActivityFilter = 'all' | 'retirada' | 'devolucao';
+export type ActivityFilter = 'all' | 'retirada' | 'devolucao' | 'dia';
 
 export type FloorId = 'Terreo' | '1Andar' | '2Andar' | 'Subsolo';
 
