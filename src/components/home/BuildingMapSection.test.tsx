@@ -24,7 +24,7 @@ it('separa as alas, acomoda salas e mantém formas somente na primeira caixa', a
     },
   });
   const { container } = render(<BuildingMapSection />);
-  await screen.findByText('Biblioteca');
+  await screen.findAllByText('Biblioteca');
   const primary = container.querySelector('[data-space-box="Terreo"]') as HTMLElement;
   const named = container.querySelector('[data-space-box="Terreo:Biblioteca"]') as HTMLElement;
   expect(primary.textContent).toContain('Sala 1');

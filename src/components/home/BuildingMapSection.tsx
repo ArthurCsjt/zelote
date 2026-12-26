@@ -9,6 +9,7 @@ import type {
   FloorTab,
   RoomGeometry,
 } from '@/types/zelote-home';
+import { MobileRoomList } from './MobileRoomList';
 import { StitchZoomToolbar } from './StitchZoomToolbar';
 import { StructureEditorModal } from './StructureEditorModal';
 import { RoomInspectorModal } from './RoomInspectorModal';
@@ -293,7 +294,7 @@ export const BuildingMapSection: React.FC = () => {
     zoomOut,
     resetView,
     canvasHandlers,
-  } = useCanvasViewport();
+  } = useCanvasViewport({ minZoom: 0.25 });
 
   const startPlanDrag = (
     e: React.PointerEvent<HTMLElement>,
@@ -517,6 +518,16 @@ export const BuildingMapSection: React.FC = () => {
     setRoomGeo(next);
     markPlanDirty();
     toast.info(`Salas de ${FLOOR_LABELS[targetFloor]} alinhadas em grade. Salve a planta para confirmar.`);
+  };
+
+  // Reduz a planta até a largura caber na tela
+  const fitPlan = () => {
+    resetView();
+    const view = viewportRef.current;
+    const stage = view?.querySelector<HTMLElement>('#map-stage');
+    if (view && stage?.scrollWidth) {
+      setZoom(Math.max(minZoom, Math.min(1, view.clientWidth / stage.scrollWidth)));
+    }
   };
 
   return (
@@ -750,6 +761,20 @@ export const BuildingMapSection: React.FC = () => {
       )}
 
       {/* Spatial dot-grid canvas */}
+      {!fullscreen && (
+        <MobileRoomList
+          rooms={localRooms}
+          areaOrder={areaOrder}
+          spaceLabel={getSpaceLabel}
+          onSelect={setInspectedRoom}
+          onShowPlan={() => {
+            setFullscreen(true);
+            setTool('pan');
+            window.setTimeout(fitPlan, 80);
+          }}
+        />
+      )}
+
       <div
         ref={viewportRef}
         id="map-viewport"
@@ -757,6 +782,7 @@ export const BuildingMapSection: React.FC = () => {
         style={{ touchAction: tool === 'pan' ? 'none' : 'pan-y' }}
         className={cn(
           'relative flex-1 stitch-dot-canvas min-h-[240px] sm:min-h-[380px] select-none',
+          !fullscreen && 'max-sm:hidden',
           fullscreen ? 'overflow-auto' : 'overflow-hidden',
           tool === 'pan' ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
         )}
@@ -1192,6 +1218,7 @@ export const BuildingMapSection: React.FC = () => {
         </div>
 
         <div className="absolute bottom-3.5 right-3.5 z-20">
+          <div className={fullscreen ? 'contents' : 'contents max-sm:hidden'}>
           <StitchZoomToolbar
             zoom={zoom}
             tool={tool}
@@ -1199,7 +1226,8 @@ export const BuildingMapSection: React.FC = () => {
             onToolChange={setTool}
             onZoomIn={zoomIn}
             onZoomOut={zoomOut}
-            onReset={resetView}
+            onReset={window.innerWidth < 640 ? fitPlan : resetView}
+            simpleOnMobile
             onSetZoom={setZoom}
             onToggleFullscreen={() => setFullscreen((v) => !v)}
             minZoom={minZoom}
@@ -1212,6 +1240,7 @@ export const BuildingMapSection: React.FC = () => {
               { v: 1.5, label: '150%' },
             ]}
           />
+          </div>
         </div>
       </div>
 

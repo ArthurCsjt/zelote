@@ -10,6 +10,7 @@ interface StitchZoomToolbarProps {
   onZoomIn: () => void;
   onZoomOut: () => void;
   onReset: () => void;
+  simpleOnMobile?: boolean;
   onSetZoom?: (zoom: number) => void;
   onToggleFullscreen?: () => void;
   presets?: { v: number; label: string }[];
@@ -25,7 +26,7 @@ const DEFAULT_PRESETS = [
 ];
 
 const ICON_BTN =
-  'inline-flex items-center justify-center w-8 h-8 sm:w-7 sm:h-7 rounded-xl transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/40 disabled:opacity-35 disabled:pointer-events-none';
+  'inline-flex items-center justify-center w-11 h-11 sm:w-7 sm:h-7 rounded-xl transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/40 disabled:opacity-35 disabled:pointer-events-none';
 
 export const StitchZoomToolbar: React.FC<StitchZoomToolbarProps> = ({
   zoom,
@@ -35,6 +36,7 @@ export const StitchZoomToolbar: React.FC<StitchZoomToolbarProps> = ({
   onZoomIn,
   onZoomOut,
   onReset,
+  simpleOnMobile,
   onSetZoom,
   onToggleFullscreen,
   presets = DEFAULT_PRESETS,
@@ -78,7 +80,7 @@ export const StitchZoomToolbar: React.FC<StitchZoomToolbarProps> = ({
       className="inline-flex items-center gap-1 p-1.5 rounded-full bg-white/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border border-[#C9D4E4] dark:border-dark-outline-variant/80 shadow-[0_8px_28px_-6px_rgba(15,23,42,0.18),0_2px_6px_rgba(15,23,42,0.06)] dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.65)]"
     >
       {/* Ferramentas: selecionar / mover */}
-      <div className="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-[#EEF3F9] dark:bg-dark-surface-container border border-[#D5DEEB]/70 dark:border-dark-outline-variant/50">
+      <div className={cn(simpleOnMobile && 'max-sm:hidden', "inline-flex items-center gap-0.5 p-0.5 rounded-full bg-[#EEF3F9] dark:bg-dark-surface-container border border-[#D5DEEB]/70 dark:border-dark-outline-variant/50")}>
         <button
           type="button"
           aria-pressed={tool === 'select'}
@@ -125,7 +127,7 @@ export const StitchZoomToolbar: React.FC<StitchZoomToolbarProps> = ({
         </span>
       </button>
 
-      <div ref={zoomMenuRef} className="relative">
+      <div ref={zoomMenuRef} className={cn('relative', simpleOnMobile && 'max-sm:hidden')}>
         <button
           type="button"
           aria-haspopup="true"
