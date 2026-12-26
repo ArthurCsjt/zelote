@@ -17,6 +17,7 @@ import type {
   CartWithSlots,
 } from '@/types/carts';
 import type { FleetFilter, FleetSlotStatus } from '@/types/zelote-home';
+import { LooseSpaces, SpaceName, SPACE_CARD, TRAY_CODE } from './LooseSpaces';
 import { StitchZoomToolbar } from './StitchZoomToolbar';
 import { SlotTile } from './SlotTile';
 import { CartsEditorModal, type EditableCart } from './CartsEditorModal';
@@ -391,6 +392,8 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
     exitSelectionMode();
     await onRefresh();
   };
+
+  const tray = localSnapshot.spaces?.find((s) => s.code === TRAY_CODE);
 
   const handleSaveCarts = async (updated: EditableCart[]) => {
     await saveCartsPlan(
@@ -910,12 +913,15 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
               const cbId = e.dataTransfer.getData('text/plain');
               if (cbId) void handleRemoveToTray(cbId);
             }}
-            className="pt-4 border-t border-dashed border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-1 sm:grid-cols-[164px_1fr] gap-3 items-center"
+            className="pt-4 border-t border-dashed border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-1 sm:grid-cols-[172px_1fr] gap-3 items-center"
           >
-            <div>
-              <div className="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface">
-                Fora dos carrinhos
-              </div>
+            <div className={SPACE_CARD}>
+              <SpaceName
+                id={tray?.id}
+                name={tray?.name || 'Fora dos carrinhos'}
+                editable={isAdmin}
+                onSaved={onRefresh}
+              />
               <div className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {looseItems.length} equipamentos
               </div>
@@ -991,6 +997,16 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
               )}
             </div>
           </div>
+          <LooseSpaces
+            spaces={(localSnapshot.spaces || []).filter((sp) => sp.code !== TRAY_CODE)}
+            editable={isAdmin}
+            selected={selectedSlot?.chromebook ?? undefined}
+            onPick={(spaceId, i) => {
+              const cb = localSnapshot.spaces?.find((sp) => sp.id === spaceId)?.slots[i];
+              if (cb) handleSlotClick({ cartId: spaceId, slotIndex: i, status: 'loose', chromebook: cb }, spaceId, i);
+            }}
+            onDone={async () => { setSelectedSlot(null); await onRefresh(); }}
+          />
         </div>
 
         <div className="absolute bottom-3 right-3 z-20">
