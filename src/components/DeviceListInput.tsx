@@ -1,5 +1,6 @@
 // @ts-nocheck
 import React, { useState, useCallback, useEffect } from 'react';
+import { consumeCameraRequest } from '@/lib/cameraRequest';
 import { Label } from './ui/label';
 import { Computer, ChevronLeft, ChevronRight, CheckCircle, LayoutGrid, List, X } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
@@ -51,6 +52,9 @@ export function DeviceListInput({
 }: DeviceListInputProps) {
   const [deviceList, setDeviceList] = useState<DeviceListItem[]>([]);
   const [isQRReaderOpen, setIsQRReaderOpen] = useState(false);
+  useEffect(() => {
+    if (consumeCameraRequest()) setIsQRReaderOpen(true);
+  }, []);
   const { chromebooks, loading: searchLoading, fetchChromebooks } = useChromebookSearch();
   const { getActiveLoans, returnChromebookById, syncChromebookStatus } = useDatabase();
   const queryClient = useQueryClient();
