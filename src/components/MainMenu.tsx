@@ -53,12 +53,6 @@ const MOBILE_TABS: LiquidGlassTabItem[] = [
   { id: 'more', label: 'Mais', icon: tabIcon('more_horiz') },
 ];
 
-// O que saiu da barra inferior continua acessível em "Mais"
-const MOBILE_EXTRAS = [
-  { id: 'inventory', label: 'Inventário', icon: 'inventory_2' },
-  { id: 'dashboard', label: 'Painel', icon: 'monitoring' },
-] as const;
-
 const MORE_MENU_ITEMS: {
   id: HomeMoreMenuItemId;
   label: string;
@@ -68,6 +62,16 @@ const MORE_MENU_ITEMS: {
   label: HOME_MODULES[id].label,
   description: HOME_MODULES[id].description,
 }));
+
+// O que saiu da barra inferior aparece na mesma lista do "Mais"
+const SHEET_ITEMS = [
+  ...(['inventory', 'dashboard'] as const).map((id) => ({
+    id,
+    label: HOME_MODULES[id].label,
+    description: HOME_MODULES[id].description,
+  })),
+  ...MORE_MENU_ITEMS,
+];
 
 /* Ícones preenchidos autorais no estilo SF Symbols — mesmo padrão da barra do Agendamento */
 const DockIcon: React.FC<{ target: HomeDockTarget }> = React.memo(({ target }) => {
@@ -506,7 +510,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
           className="border-0 bg-transparent p-0 shadow-none"
         >
           <div className="mx-auto w-full max-w-md px-3 pb-[calc(14px+env(safe-area-inset-bottom,0px))] pt-2">
-            <div className="overflow-hidden rounded-[28px] border border-light-outline-variant/70 bg-light-surface-container-lowest/95 shadow-[0_24px_64px_-16px_rgba(15,23,42,0.5)] backdrop-blur-2xl dark:border-dark-outline-variant/70 dark:bg-dark-surface-container-low/95">
+            <div className="lg-sheet-glass overflow-hidden rounded-[28px]">
               <div
                 className="mx-auto mt-2 h-1 w-10 rounded-full bg-light-outline-variant dark:bg-dark-outline-variant"
                 aria-hidden="true"
@@ -531,34 +535,30 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
                 </SheetClose>
               </div>
               <div className="space-y-1 border-t border-light-outline-variant/50 px-2.5 pb-3 pt-2.5 dark:border-dark-outline-variant/50">
-                <div className="grid grid-cols-2 gap-2 lg:hidden">
-                  {MOBILE_EXTRAS.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => { setMoreOpen(false); onNavigate(item.id); }}
-                      className="min-h-16 rounded-2xl bg-light-surface-container dark:bg-dark-surface-container flex flex-col items-center justify-center text-sm font-semibold text-light-on-surface dark:text-dark-on-surface"
-                    >
-                      {tabIcon(item.icon)}
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-                {MORE_MENU_ITEMS.map((item) => (
+                {SHEET_ITEMS.map((item) => (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => handleMoreNavigate(item.id)}
-                    className="flex w-full items-center gap-3 rounded-2xl border border-transparent px-2.5 py-2.5 text-left transition-colors duration-150 hover:border-light-outline-variant/50 hover:bg-light-surface-container active:scale-[0.98] active:bg-light-surface-container-high dark:hover:border-dark-outline-variant/50 dark:hover:bg-dark-surface-container dark:active:bg-dark-surface-container-high"
+                    onClick={() => {
+                      if (item.id === 'inventory' || item.id === 'dashboard') {
+                        setMoreOpen(false);
+                        onNavigate(item.id);
+                      } else handleMoreNavigate(item.id);
+                    }}
+                    className="flex w-full items-center gap-3 rounded-2xl border border-transparent min-h-16 px-2.5 py-2.5 text-left transition-colors duration-150 hover:border-light-outline-variant/50 hover:bg-light-surface-container active:scale-[0.98] active:bg-light-surface-container-high dark:hover:border-dark-outline-variant/50 dark:hover:bg-dark-surface-container dark:active:bg-dark-surface-container-high"
                   >
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-light-primary/15 bg-light-primary/10 text-light-primary dark:border-dark-primary/20 dark:bg-dark-primary/15 dark:text-dark-primary">
-                      <MoreMenuIcon id={item.id} />
+                      {item.id === 'inventory' || item.id === 'dashboard' ? (
+                        <DockIcon target={item.id} />
+                      ) : (
+                        <MoreMenuIcon id={item.id} />
+                      )}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block font-headline text-[13.5px] font-semibold leading-tight text-light-on-surface dark:text-dark-on-surface">
+                      <span className="block font-headline text-base font-semibold leading-tight text-light-on-surface dark:text-dark-on-surface">
                         {item.label}
                       </span>
-                      <span className="mt-0.5 block font-body text-[11px] leading-4 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <span className="mt-0.5 block font-body text-[13px] leading-5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         {item.description}
                       </span>
                     </span>
