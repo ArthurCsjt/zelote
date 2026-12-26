@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { assignChromebookToSlot } from '@/services/cartService';
+import { toastUndo } from './undoMove';
 
 /** Cartão lateral igual ao dos carrinhos, com o nome editável no próprio lugar. */
 export const SPACE_CARD =
@@ -44,15 +45,18 @@ interface Props {
   selected?: { id: string; chromebook_id: string };
   onPick: (spaceId: string, slotIndex: number) => void;
   onDone: () => unknown;
+  originOf: (chromebookId: string) => Parameters<typeof toastUndo>[2];
 }
 
-export const LooseSpaces: React.FC<Props> = ({ spaces, editable, selected, onPick, onDone }) => {
+export const LooseSpaces: React.FC<Props> = ({ spaces, editable, selected, onPick, onDone, originOf }) => {
   const move = async (chromebookId: string, space: Space) => {
     const free = space.slots.findIndex((s) => !s);
     if (!chromebookId || space.slots.some((s) => s?.id === chromebookId)) return;
     if (free < 0) return void toast.error('Este espaço está cheio.');
+    const origin = originOf(chromebookId);
     try {
       await assignChromebookToSlot(chromebookId, space.id, free);
+      toastUndo('Equipamento movido', chromebookId, origin, onDone);
       await onDone();
     } catch (err: any) {
       toast.error(err?.message || 'Não foi possível mover.');

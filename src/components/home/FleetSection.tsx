@@ -18,6 +18,7 @@ import type {
 } from '@/types/carts';
 import type { FleetFilter, FleetSlotStatus } from '@/types/zelote-home';
 import { LooseSpaces, SpaceName, SPACE_CARD, TRAY_CODE } from './LooseSpaces';
+import { originOf, toastUndo } from './undoMove';
 import { SlotSheet } from './SlotSheet';
 import { StitchZoomToolbar } from './StitchZoomToolbar';
 import { SlotTile } from './SlotTile';
@@ -239,7 +240,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
 
       try {
         await assignChromebookToSlot(chromebookId, cartId, slotIndex);
-        toast.success('Equipamento posicionado no nicho');
+        toastUndo('Equipamento movido', chromebookId, originOf(rollbackSnapshot, chromebookId), onRefresh);
         await onRefresh();
       } catch (err: any) {
         if (rollbackSnapshot) setLocalSnapshot(rollbackSnapshot);
@@ -302,7 +303,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
 
       try {
         await removeChromebookToTray(chromebookId);
-        toast.success('Equipamento movido para fora dos carrinhos');
+        toastUndo('Equipamento movido para fora dos carrinhos', chromebookId, originOf(rollbackSnapshot, chromebookId), onRefresh);
         await onRefresh();
       } catch (err: any) {
         if (rollbackSnapshot) setLocalSnapshot(rollbackSnapshot);
@@ -1028,6 +1029,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
             }
           />
           <LooseSpaces
+            originOf={(id) => originOf(localSnapshot, id)}
             spaces={(localSnapshot.spaces || []).filter((sp) => sp.code !== TRAY_CODE)}
             editable={isAdmin}
             selected={selectedSlot?.chromebook ?? undefined}
