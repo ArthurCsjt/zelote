@@ -398,6 +398,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
               error={fleetError}
               onRefresh={refreshFleet}
               highlightedChromebookId={highlightedChromebookId}
+              onStartReturn={(chromebookId) => onNavigate('return', undefined, chromebookId)}
             />
           </div>
 
