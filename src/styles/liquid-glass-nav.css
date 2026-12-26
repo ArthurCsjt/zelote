@@ -334,3 +334,7 @@ body:has(.ag-overlay) .lg-sidebar-portal {
     transition-duration: 0.01ms;
   }
 }
+/* Alvo de toque das abas da home */
+.lg-home-dock button {
+  min-height: 52px;
+}
