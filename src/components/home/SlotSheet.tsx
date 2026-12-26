@@ -28,7 +28,7 @@ export const SlotSheet: React.FC<Props> = ({ item, place, onClose, onReturn, onM
   const movable = item ? item.state === 'free' || item.state === 'loose' : false;
   return (
     <Sheet open={!!item} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent side="bottom" className="mx-auto max-w-md rounded-t-2xl pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
+      <SheetContent side="bottom" className="mx-auto max-w-md rounded-t-2xl bg-white dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
         {item && (
           <>
             <SheetHeader className="text-left">
