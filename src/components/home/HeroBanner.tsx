@@ -159,7 +159,6 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                   <span className="zm-word" style={{ animationDelay: `${i * 90}ms` }}>{word}</span>{' '}
                 </React.Fragment>
               ))}
-            <span className="zm-pop" aria-hidden="true">{greeting === 'Bom dia' ? '☀️' : greeting === 'Boa tarde' ? '🌤️' : '🌙'}</span>
           </h1>
 
           <div
