@@ -49,7 +49,7 @@ const tabIcon = (name: string) => (
 const MOBILE_TABS: LiquidGlassTabItem[] = [
   { id: 'hoje', label: 'Hoje', icon: tabIcon('home') },
   { id: 'carrinhos', label: 'Carrinhos', icon: tabIcon('shelves') },
-  { id: 'agenda', label: 'Agenda', icon: tabIcon('calendar_month') },
+  { id: 'salas', label: 'Salas', icon: tabIcon('door_front') },
   { id: 'more', label: 'Mais', icon: tabIcon('more_horiz') },
 ];
 
@@ -65,7 +65,7 @@ const MORE_MENU_ITEMS: {
 
 // O que saiu da barra inferior aparece na mesma lista do "Mais"
 const SHEET_ITEMS = [
-  ...(['inventory', 'dashboard'] as const).map((id) => ({
+  ...(['scheduling', 'inventory', 'dashboard'] as const).map((id) => ({
     id,
     label: HOME_MODULES[id].label,
     description: HOME_MODULES[id].description,
@@ -375,9 +375,10 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
 
   // Abas do celular ficam na URL para o botão Voltar funcionar
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab = searchParams.get('aba') === 'carrinhos' ? 'carrinhos' : 'hoje';
-  const showOn = (name: 'hoje' | 'carrinhos') => (tab === name ? '' : 'max-lg:hidden');
-  const showTab = (name: 'hoje' | 'carrinhos') => {
+  const aba = searchParams.get('aba');
+  const tab = aba === 'carrinhos' || aba === 'salas' ? aba : 'hoje';
+  const showOn = (name: 'hoje' | 'carrinhos' | 'salas') => (tab === name ? '' : 'max-lg:hidden');
+  const showTab = (name: 'hoje' | 'carrinhos' | 'salas') => {
     if (name !== tab) setSearchParams(name === 'hoje' ? {} : { aba: name });
     window.scrollTo({ top: 0 });
   };
@@ -410,8 +411,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
       } catch {
         // Ignore unsupported browsers
       }
-      if (id === 'hoje' || id === 'carrinhos') showTab(id);
-      else if (id === 'agenda') onNavigate('scheduling');
+      if (id === 'hoje' || id === 'carrinhos' || id === 'salas') showTab(id);
       else setMoreOpen(true);
     },
     [onNavigate, tab]
@@ -500,7 +500,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
           </aside>
         </div>
 
-        <div className={showOn('carrinhos')}>
+        <div className={showOn('salas')}>
           <BuildingMapSection />
         </div>
       </div>
@@ -580,7 +580,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
                     key={item.id}
                     type="button"
                     onClick={() => {
-                      if (item.id === 'inventory' || item.id === 'dashboard') {
+                      if (item.id === 'scheduling' || item.id === 'inventory' || item.id === 'dashboard') {
                         setMoreOpen(false);
                         onNavigate(item.id);
                       } else handleMoreNavigate(item.id);
@@ -588,7 +588,9 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
                     className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-white/45 p-2 text-center active:scale-[0.96] transition-transform dark:bg-white/10"
                   >
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-light-primary/15 bg-light-primary/10 text-light-primary dark:border-dark-primary/20 dark:bg-dark-primary/15 dark:text-dark-primary">
-                      {item.id === 'inventory' || item.id === 'dashboard' ? (
+                      {item.id === 'scheduling' ? (
+                        tabIcon('calendar_month')
+                      ) : item.id === 'inventory' || item.id === 'dashboard' ? (
                         <DockIcon target={item.id} />
                       ) : (
                         <MoreMenuIcon id={item.id} />
