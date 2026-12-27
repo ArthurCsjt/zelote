@@ -62,3 +62,37 @@ html[data-theme="black"] #fleet { --cab: #16181d; --cab-line: #2b2f38; --shelf: 
 #fleet #legend i { box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); }
 #fleet #pbar,
 #fleet .zl-track { box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4); }
+
+/* Espaço vazio não reage ao mouse (continua reagindo ao arrastar um aparelho) */
+#fleet button.slot-tile.st-vago:not(.drag-over-ok):hover {
+  transform: none;
+  box-shadow: inset 0 2px 5px var(--shelf-shadow);
+}
+
+/* Azul e preto: buraco mais escuro que a prateleira, com a borda de baixo iluminada */
+html[data-theme="azul"] #fleet { --shelf: #111c33; }
+html[data-theme="black"] #fleet { --shelf: #101115; }
+html[data-theme="azul"] #fleet button.slot-tile.st-vago:not(.drag-over-ok) {
+  background: #050914;
+  border: 1px solid #0a1122;
+  border-bottom-color: #4a639a;
+  box-shadow: inset 0 3px 6px #000;
+}
+html[data-theme="black"] #fleet button.slot-tile.st-vago:not(.drag-over-ok) {
+  background: #000;
+  border: 1px solid #060607;
+  border-bottom-color: #464c59;
+  box-shadow: inset 0 3px 6px #000;
+}
+
+/* Toque: sem efeito de mouse "preso" depois de tocar */
+@media (hover: none) {
+  #fleet button.slot-tile:not(.sel-src):not(.drag-src):not(.drag-over-ok):hover { transform: none; }
+}
+
+/* Celular: menos moldura, mais largura para os blocos */
+@media (max-width: 639px) {
+  #fleet .zl-cab { padding: 6px; border-radius: 14px; }
+  #fleet .zl-cab > div:first-child { max-width: none; }
+  #fleet .zl-shelf { padding: 5px 5px 8px 0; grid-template-columns: 14px 1fr; column-gap: 4px; }
+}
