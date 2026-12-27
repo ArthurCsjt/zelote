@@ -26,6 +26,7 @@ import { CartsEditorModal, type EditableCart } from './CartsEditorModal';
 import { CartBulkLoanModal, type BulkLoanFormValues } from './CartBulkLoanModal';
 import { CartQrModal } from './CartQrModal';
 import { toast } from 'sonner';
+import '@/styles/zelote-fleet-depth.css';
 
 interface FleetSectionProps {
   snapshot: CartsSnapshot;
@@ -734,8 +735,8 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
               const isCollapsed = collapsedCarts.has(cart.id);
 
               return (
-                <div key={cart.id} className="grid grid-cols-1 sm:grid-cols-[172px_1fr] gap-3 items-center">
-                  <div className="w-full max-w-[168px] space-y-2 rounded-xl border border-light-outline-variant/75 dark:border-dark-outline-variant/60 bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-low/90 p-2.5 shadow-sm backdrop-blur-sm transition-shadow duration-150 hover:shadow-md">
+                <div key={cart.id} className="zl-cab grid grid-cols-1 sm:grid-cols-[172px_1fr] gap-3 items-center">
+                  <div className="w-full max-w-[168px] space-y-2 p-1">
                     <button
                       type="button"
                       aria-expanded={!isCollapsed}
@@ -769,14 +770,13 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
                         <span className="opacity-60">/{cap}</span>
                       </span>
                     </div>
-                    <p className="text-xs opacity-75">{availCount} de {cap} disponíveis</p>
                     {cart.slots.some((sl) => sl?.state === 'crit') && (
                       <p className="text-xs font-semibold text-light-error dark:text-dark-error">
                         ⚠ {cart.slots.filter((sl) => sl?.state === 'crit').length} em atraso
                       </p>
                     )}
 
-                    <div className="h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+                    <div className="zl-track h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
                       <div
                         className="h-full rounded-full bg-gradient-to-r from-light-primary to-light-primary/75 dark:from-dark-primary dark:to-dark-primary/75 transition-[width] duration-300"
                         style={{ width: `${Math.min(100, (availCount / Math.max(1, cap)) * 100)}%` }}
@@ -809,7 +809,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
 
                   <div className={cn('space-y-1.5', isCollapsed && 'hidden')}>
                     {rows.map((rowSlots, shelfIdx) => (
-                      <div key={shelfIdx} className="grid grid-cols-[18px_1fr] gap-2 items-center">
+                      <div key={shelfIdx} className="zl-shelf grid grid-cols-[18px_1fr] gap-2 items-center">
                         <span className="font-mono text-mono-xs text-light-on-surface-variant dark:text-dark-on-surface-variant text-center">
                           {shelfIdx + 1}
                         </span>
