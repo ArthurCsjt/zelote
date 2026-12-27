@@ -10,7 +10,6 @@ import type {
   FloorTab,
   RoomGeometry,
 } from '@/types/zelote-home';
-import { MobileRoomList } from './MobileRoomList';
 import { StitchZoomToolbar } from './StitchZoomToolbar';
 import { StructureEditorModal } from './StructureEditorModal';
 import { RoomInspectorModal } from './RoomInspectorModal';
@@ -564,9 +563,24 @@ export const BuildingMapSection: React.FC = () => {
     const view = viewportRef.current;
     const stage = view?.querySelector<HTMLElement>('#map-stage');
     if (view && stage?.scrollWidth) {
-      setZoom(Math.max(minZoom, Math.min(1, view.clientWidth / stage.scrollWidth)));
+      setZoom(Math.max(window.innerWidth < 640 ? 0.5 : minZoom, Math.min(1, view.clientWidth / stage.scrollWidth)));
     }
   };
+
+  const fitRef = useRef(fitPlan);
+  fitRef.current = fitPlan;
+  useEffect(() => {
+    const view = viewportRef.current;
+    if (loadingBuilding || !view || typeof ResizeObserver === 'undefined') return;
+    let width = 0;
+    const observer = new ResizeObserver(() => {
+      const next = view.clientWidth;
+      if (next && next !== width && window.innerWidth < 640) fitRef.current();
+      width = next;
+    });
+    observer.observe(view);
+    return () => observer.disconnect();
+  }, [floor, loadingBuilding, viewportRef]);
 
   return (
     <section
@@ -584,7 +598,7 @@ export const BuildingMapSection: React.FC = () => {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0 max-sm:contents">
             <h2
               id="map-title"
-              className="font-headline text-[17px] sm:text-[18px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface whitespace-nowrap max-sm:order-1 max-sm:flex-1 max-sm:whitespace-normal max-sm:leading-tight"
+              className="font-headline text-[17px] sm:text-[18px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface whitespace-nowrap max-sm:order-1 max-sm:basis-full max-sm:!text-[15px]"
             >
               Chromebooks fixos nas salas
             </h2>
@@ -593,7 +607,7 @@ export const BuildingMapSection: React.FC = () => {
               id="map-summary"
               role="group"
               aria-label="Filtrar salas por situação"
-              className="flex flex-wrap items-center gap-1.5 max-sm:order-5 max-sm:w-full max-sm:grid max-sm:grid-cols-2 max-sm:gap-2 max-sm:[&>button]:h-11 max-sm:[&>button]:justify-center max-sm:[&>button]:rounded-xl max-sm:[&>button]:text-[13px]"
+              className="flex flex-wrap items-center gap-1.5 max-sm:order-5 max-sm:w-full max-sm:flex-nowrap max-sm:justify-between max-sm:gap-1 max-sm:overflow-x-auto max-sm:no-scrollbar max-sm:[&>button]:h-6 max-sm:[&>button]:shrink-0 max-sm:[&>button]:gap-1 max-sm:[&>button]:px-1.5 max-sm:[&>button]:border-transparent max-sm:[&>button]:bg-transparent max-sm:[&>button]:text-[11px]"
             >
               {(
                 [
@@ -659,8 +673,8 @@ export const BuildingMapSection: React.FC = () => {
               window.setTimeout(fitPlan, 750);
             }}
             className={cn(
-              !fullscreen && 'max-sm:!hidden',
-              'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border font-label text-[12px] font-medium shrink-0 transition-colors max-sm:order-2 max-sm:h-11',
+              'max-sm:flex-1 max-sm:justify-center',
+              'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border font-label text-[12px] font-medium shrink-0 transition-colors max-sm:order-2 max-sm:h-10',
               maquete
                 ? 'border-light-primary dark:border-dark-primary bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
                 : 'border-light-outline-variant/70 dark:border-dark-outline-variant/70'
@@ -670,7 +684,7 @@ export const BuildingMapSection: React.FC = () => {
             Maquete
           </button>
 
-          <div className="inline-flex items-center rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container overflow-hidden shrink-0 max-sm:order-2 max-sm:[&>button]:h-11 max-sm:[&>button]:min-w-11 max-sm:[&>button]:justify-center">
+          <div className="inline-flex items-center rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container overflow-hidden shrink-0 max-sm:order-2 max-sm:flex-[1.4] max-sm:[&>button]:h-10 max-sm:[&>button]:min-w-11 max-sm:[&>button]:justify-center">
             <button
               id="btn-map-plan"
               type="button"
@@ -694,7 +708,7 @@ export const BuildingMapSection: React.FC = () => {
                 toast.info('Planta virtual ativa: arraste salas e formas livremente ou redimensione pelas bordas.');
               }}
               className={cn(
-                !fullscreen && 'max-sm:!hidden',
+                'max-sm:flex-1',
                 'inline-flex items-center gap-1.5 h-8 px-2.5 font-label text-[12px] font-medium transition-colors disabled:opacity-50 border-r border-light-outline-variant/60 dark:border-dark-outline-variant/60',
                 planEdit
                   ? 'bg-light-primary/10 text-light-primary dark:text-dark-primary'
@@ -731,7 +745,7 @@ export const BuildingMapSection: React.FC = () => {
 
         {/* Linha 2: busca à esquerda, filtro de andar à direita */}
         <div className="flex flex-wrap items-center justify-between gap-2 max-sm:contents">
-          <div className="relative flex-1 min-w-0 max-sm:order-3 max-sm:basis-full sm:min-w-[180px] sm:max-w-[280px]">
+          <div className="relative flex-1 min-w-0 max-sm:order-3 sm:min-w-[180px] sm:max-w-[280px]">
             <span
               className="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
@@ -745,7 +759,7 @@ export const BuildingMapSection: React.FC = () => {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filtrar sala ou CHR..."
               aria-label="Filtrar sala ou Chromebook fixo"
-              className="w-full h-8 max-sm:h-11 max-sm:!text-base pl-8 pr-3 rounded-lg border border-transparent bg-light-surface-container/70 dark:bg-dark-surface-container/70 font-body text-[12px] text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/80 dark:placeholder:text-dark-on-surface-variant/70 focus:bg-light-surface-container-lowest dark:focus:bg-dark-surface focus:border-light-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/40 transition-colors"
+              className="w-full h-8 max-sm:h-9 max-sm:!text-base pl-8 pr-3 rounded-lg border border-transparent bg-light-surface-container/70 dark:bg-dark-surface-container/70 font-body text-[12px] text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/80 dark:placeholder:text-dark-on-surface-variant/70 focus:bg-light-surface-container-lowest dark:focus:bg-dark-surface focus:border-light-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/40 transition-colors"
             />
           </div>
 
@@ -753,9 +767,9 @@ export const BuildingMapSection: React.FC = () => {
             id="map-floor-tabs"
             role="tablist"
             aria-label="Filtrar por andar"
-            className="inline-flex max-sm:order-4 w-full sm:w-auto items-center gap-0.5 p-0.5 rounded-lg bg-light-surface-container/70 dark:bg-dark-surface-container/70 overflow-x-auto no-scrollbar"
+            className="inline-flex max-sm:order-4 max-w-full w-auto items-center gap-0.5 p-0.5 rounded-lg bg-light-surface-container/70 dark:bg-dark-surface-container/70 overflow-x-auto no-scrollbar"
           >
-            {FLOOR_TABS.map((tab) => {
+            {FLOOR_TABS.filter((t) => t.id === 'all' || localRooms.some((r) => r.floor === t.id)).map((tab) => {
               const active = floor === tab.id;
               return (
                 <button
@@ -765,7 +779,7 @@ export const BuildingMapSection: React.FC = () => {
                   aria-selected={active}
                   onClick={() => setFloor(tab.id)}
                   className={cn(
-                    'h-7 max-sm:h-10 flex-1 sm:flex-initial px-1.5 sm:px-2.5 rounded-md font-label text-[12px] transition-colors whitespace-nowrap',
+                    'h-7 max-sm:h-8 flex-1 sm:flex-initial px-1.5 sm:px-2.5 rounded-md font-label text-[12px] transition-colors whitespace-nowrap',
                     active
                       ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-semibold shadow-xs'
                       : 'text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80 hover:text-light-on-surface dark:hover:text-dark-on-surface'
@@ -821,22 +835,6 @@ export const BuildingMapSection: React.FC = () => {
       )}
 
       {/* Spatial dot-grid canvas */}
-      {!fullscreen && (
-        <MobileRoomList
-          rooms={filteredRooms}
-          loading={loadingBuilding}
-          error={buildingError}
-          onRetry={() => void loadBuilding()}
-          areaOrder={areaOrder}
-          spaceLabel={getSpaceLabel}
-          onSelect={setInspectedRoom}
-          onShowPlan={() => {
-            setFullscreen(true);
-            setTool('pan');
-            window.setTimeout(fitPlan, 80);
-          }}
-        />
-      )}
 
       <div
         ref={viewportRef}
@@ -845,7 +843,7 @@ export const BuildingMapSection: React.FC = () => {
         style={{ touchAction: tool === 'pan' ? 'none' : 'pan-y' }}
         className={cn(
           'relative flex-1 stitch-dot-canvas min-h-[240px] sm:min-h-[380px] select-none',
-          !fullscreen && 'max-sm:hidden',
+          !fullscreen && 'max-sm:!h-[60dvh] max-sm:!min-h-0',
           fullscreen ? 'overflow-auto' : 'overflow-hidden',
           tool === 'pan' ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
         )}
@@ -1291,7 +1289,7 @@ export const BuildingMapSection: React.FC = () => {
         </div>
 
         <div className="absolute bottom-3.5 right-3.5 z-20">
-          <div className={fullscreen ? 'contents' : 'contents max-sm:hidden'}>
+          <div className="contents">
           <StitchZoomToolbar
             zoom={zoom}
             tool={tool}
