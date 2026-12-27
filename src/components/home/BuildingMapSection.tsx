@@ -576,7 +576,7 @@ export const BuildingMapSection: React.FC = () => {
       <div className="px-4 sm:px-5 py-3 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-low/25 dark:bg-dark-surface-container/20 flex flex-col gap-2.5">
         {/* Linha 1: título + indicadores à esquerda, ações de edição discretas à direita */}
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0 max-sm:w-full">
             <h2
               id="map-title"
               className="font-headline text-[17px] sm:text-[18px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface whitespace-nowrap"
@@ -588,7 +588,7 @@ export const BuildingMapSection: React.FC = () => {
               id="map-summary"
               role="group"
               aria-label="Filtrar salas por situação"
-              className="flex flex-wrap items-center gap-1.5"
+              className="flex flex-wrap items-center gap-1.5 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:w-full max-sm:no-scrollbar max-sm:[&>button]:shrink-0 max-sm:[&>button]:h-9"
             >
               {(
                 [
@@ -668,6 +668,7 @@ export const BuildingMapSection: React.FC = () => {
                 toast.info('Planta virtual ativa: arraste salas e formas livremente ou redimensione pelas bordas.');
               }}
               className={cn(
+                !fullscreen && 'max-sm:!hidden',
                 'inline-flex items-center gap-1.5 h-8 px-2.5 font-label text-[12px] font-medium transition-colors disabled:opacity-50 border-r border-light-outline-variant/60 dark:border-dark-outline-variant/60',
                 planEdit
                   ? 'bg-light-primary/10 text-light-primary dark:text-dark-primary'
@@ -704,7 +705,7 @@ export const BuildingMapSection: React.FC = () => {
 
         {/* Linha 2: busca à esquerda, filtro de andar à direita */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="relative flex-1 min-w-0 sm:min-w-[180px] sm:max-w-[280px]">
+          <div className="relative flex-1 min-w-0 max-sm:basis-full sm:min-w-[180px] sm:max-w-[280px]">
             <span
               className="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
@@ -718,7 +719,7 @@ export const BuildingMapSection: React.FC = () => {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filtrar sala ou CHR..."
               aria-label="Filtrar sala ou Chromebook fixo"
-              className="w-full h-8 pl-8 pr-3 rounded-lg border border-transparent bg-light-surface-container/70 dark:bg-dark-surface-container/70 font-body text-[12px] text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/80 dark:placeholder:text-dark-on-surface-variant/70 focus:bg-light-surface-container-lowest dark:focus:bg-dark-surface focus:border-light-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/40 transition-colors"
+              className="w-full h-8 max-sm:h-11 max-sm:!text-base pl-8 pr-3 rounded-lg border border-transparent bg-light-surface-container/70 dark:bg-dark-surface-container/70 font-body text-[12px] text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/80 dark:placeholder:text-dark-on-surface-variant/70 focus:bg-light-surface-container-lowest dark:focus:bg-dark-surface focus:border-light-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/40 transition-colors"
             />
           </div>
 
@@ -738,7 +739,7 @@ export const BuildingMapSection: React.FC = () => {
                   aria-selected={active}
                   onClick={() => setFloor(tab.id)}
                   className={cn(
-                    'h-7 flex-1 sm:flex-initial px-1.5 sm:px-2.5 rounded-md font-label text-[12px] transition-colors whitespace-nowrap',
+                    'h-7 max-sm:h-10 flex-1 sm:flex-initial px-1.5 sm:px-2.5 rounded-md font-label text-[12px] transition-colors whitespace-nowrap',
                     active
                       ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-semibold shadow-xs'
                       : 'text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80 hover:text-light-on-surface dark:hover:text-dark-on-surface'
@@ -796,7 +797,7 @@ export const BuildingMapSection: React.FC = () => {
       {/* Spatial dot-grid canvas */}
       {!fullscreen && (
         <MobileRoomList
-          rooms={search.trim() ? filteredRooms : localRooms}
+          rooms={filteredRooms}
           areaOrder={areaOrder}
           spaceLabel={getSpaceLabel}
           onSelect={setInspectedRoom}
