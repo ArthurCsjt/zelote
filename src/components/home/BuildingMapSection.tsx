@@ -298,7 +298,7 @@ export const BuildingMapSection: React.FC = () => {
     resetView,
     canvasHandlers,
     setPan,
-  } = useCanvasViewport({ minZoom: 0.25 });
+  } = useCanvasViewport({ minZoom: 0.25, touchPan: true });
 
   const startPlanDrag = (
     e: React.PointerEvent<HTMLElement>,
@@ -843,7 +843,7 @@ export const BuildingMapSection: React.FC = () => {
         style={{ touchAction: tool === 'pan' ? 'none' : 'pan-y' }}
         className={cn(
           'relative flex-1 stitch-dot-canvas min-h-[240px] sm:min-h-[380px] select-none',
-          !fullscreen && 'max-sm:!h-[60dvh] max-sm:!min-h-0',
+          !fullscreen && 'max-sm:!h-[60dvh] max-sm:!min-h-0 max-sm:touch-none',
           fullscreen ? 'overflow-auto' : 'overflow-hidden',
           tool === 'pan' ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
         )}
@@ -1135,7 +1135,7 @@ export const BuildingMapSection: React.FC = () => {
                           return (
                             <div
                               key={room.id}
-                              data-no-pan="true"
+                              data-no-pan={planEdit ? 'true' : 'mouse'}
                               data-room-id={room.id}
                               data-match={matchIds.includes(room.id) ? 'true' : search.trim() ? 'false' : undefined}
                               role={planEdit ? undefined : 'button'}
