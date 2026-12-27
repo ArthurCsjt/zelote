@@ -578,13 +578,13 @@ export const BuildingMapSection: React.FC = () => {
       )}
     >
       {/* Header */}
-      <div className="px-4 sm:px-5 py-3 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-low/25 dark:bg-dark-surface-container/20 flex flex-col gap-2.5">
+      <div className="px-4 sm:px-5 py-3 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-low/25 dark:bg-dark-surface-container/20 flex flex-col gap-2.5 max-sm:flex-row max-sm:flex-wrap max-sm:items-center">
         {/* Linha 1: título + indicadores à esquerda, ações de edição discretas à direita */}
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0 max-sm:w-full">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 max-sm:contents">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0 max-sm:contents">
             <h2
               id="map-title"
-              className="font-headline text-[17px] sm:text-[18px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface whitespace-nowrap"
+              className="font-headline text-[17px] sm:text-[18px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface whitespace-nowrap max-sm:order-1 max-sm:flex-1 max-sm:whitespace-normal max-sm:leading-tight"
             >
               Chromebooks fixos nas salas
             </h2>
@@ -593,7 +593,7 @@ export const BuildingMapSection: React.FC = () => {
               id="map-summary"
               role="group"
               aria-label="Filtrar salas por situação"
-              className="flex flex-wrap items-center gap-1.5 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:w-full max-sm:no-scrollbar max-sm:[&>button]:shrink-0 max-sm:[&>button]:h-9"
+              className="flex flex-wrap items-center gap-1.5 max-sm:order-5 max-sm:w-full max-sm:grid max-sm:grid-cols-2 max-sm:gap-2 max-sm:[&>button]:h-11 max-sm:[&>button]:justify-center max-sm:[&>button]:rounded-xl max-sm:[&>button]:text-[13px]"
             >
               {(
                 [
@@ -660,7 +660,7 @@ export const BuildingMapSection: React.FC = () => {
             }}
             className={cn(
               !fullscreen && 'max-sm:!hidden',
-              'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border font-label text-[12px] font-medium shrink-0 transition-colors',
+              'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border font-label text-[12px] font-medium shrink-0 transition-colors max-sm:order-2 max-sm:h-11',
               maquete
                 ? 'border-light-primary dark:border-dark-primary bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
                 : 'border-light-outline-variant/70 dark:border-dark-outline-variant/70'
@@ -670,7 +670,7 @@ export const BuildingMapSection: React.FC = () => {
             Maquete
           </button>
 
-          <div className="inline-flex items-center rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container overflow-hidden shrink-0">
+          <div className="inline-flex items-center rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container overflow-hidden shrink-0 max-sm:order-2 max-sm:[&>button]:h-11 max-sm:[&>button]:min-w-11 max-sm:[&>button]:justify-center">
             <button
               id="btn-map-plan"
               type="button"
@@ -724,14 +724,14 @@ export const BuildingMapSection: React.FC = () => {
               className="inline-flex items-center gap-1.5 h-8 px-2.5 font-label text-[12px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors aria-disabled:opacity-50 aria-disabled:cursor-not-allowed"
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
-              Editar estrutura
+              <span className="max-sm:sr-only">Editar estrutura</span>
             </button>
           </div>
         </div>
 
         {/* Linha 2: busca à esquerda, filtro de andar à direita */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="relative flex-1 min-w-0 max-sm:basis-full sm:min-w-[180px] sm:max-w-[280px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 max-sm:contents">
+          <div className="relative flex-1 min-w-0 max-sm:order-3 max-sm:basis-full sm:min-w-[180px] sm:max-w-[280px]">
             <span
               className="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
@@ -753,7 +753,7 @@ export const BuildingMapSection: React.FC = () => {
             id="map-floor-tabs"
             role="tablist"
             aria-label="Filtrar por andar"
-            className="inline-flex w-full sm:w-auto items-center gap-0.5 p-0.5 rounded-lg bg-light-surface-container/70 dark:bg-dark-surface-container/70 overflow-x-auto no-scrollbar"
+            className="inline-flex max-sm:order-4 w-full sm:w-auto items-center gap-0.5 p-0.5 rounded-lg bg-light-surface-container/70 dark:bg-dark-surface-container/70 overflow-x-auto no-scrollbar"
           >
             {FLOOR_TABS.map((tab) => {
               const active = floor === tab.id;
