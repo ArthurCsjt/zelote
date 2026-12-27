@@ -1,3 +1,4 @@
+import '@/styles/zelote-map.css';
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { cn } from '@/lib/utils';
 import { useCanvasViewport } from '@/hooks/useCanvasViewport';
@@ -294,6 +295,7 @@ export const BuildingMapSection: React.FC = () => {
     zoomOut,
     resetView,
     canvasHandlers,
+    setPan,
   } = useCanvasViewport({ minZoom: 0.25 });
 
   const startPlanDrag = (
@@ -410,31 +412,62 @@ export const BuildingMapSection: React.FC = () => {
     return { inRoom, outRoom, maint, emptyRooms };
   }, [localRooms]);
 
-  const filteredRooms = useMemo(() => {
-    const q = search.trim().toLowerCase();
+  const planRooms = useMemo(() => {
     return localRooms.filter((room) => {
       if (floor !== 'all' && room.floor !== floor) return false;
       if (statusFilter === 'free' && !room.equipments.some((e) => e.status === 'free')) return false;
       if (statusFilter === 'use' && !room.equipments.some((e) => e.status === 'use' || e.status === 'warn' || e.status === 'crit')) return false;
       if (statusFilter === 'maint' && !room.equipments.some((e) => e.status === 'maint')) return false;
       if (statusFilter === 'empty' && room.equipments.length > 0) return false;
-      if (!q) return true;
-      return (
-        room.name.toLowerCase().includes(q) ||
-        room.equipments.some((eq) => eq.chromebookId.toLowerCase().includes(q))
-      );
+      return true;
     });
-  }, [localRooms, floor, statusFilter, search]);
+  }, [localRooms, floor, statusFilter]);
+
+  const matchIds = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return [] as string[];
+    return planRooms
+      .filter(
+        (room) =>
+          room.name.toLowerCase().includes(q) ||
+          room.equipments.some((eq) => eq.chromebookId.toLowerCase().includes(q))
+      )
+      .map((room) => room.id);
+  }, [planRooms, search]);
+
+  const filteredRooms = useMemo(
+    () => (search.trim() ? planRooms.filter((room) => matchIds.includes(room.id)) : planRooms),
+    [planRooms, matchIds, search]
+  );
+
+  // Desliza a planta até a primeira sala encontrada
+  const firstMatch = matchIds[0];
+  useEffect(() => {
+    if (!firstMatch) return;
+    const timer = window.setTimeout(() => {
+      const view = viewportRef.current;
+      const el = view?.querySelector<HTMLElement>(`[data-room-id="${firstMatch}"]`);
+      if (!view || !el) return;
+      const v = view.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      if (!v.width) return;
+      setPan((p) => ({
+        x: p.x + (v.left + v.width / 2) - (r.left + r.width / 2),
+        y: p.y + (v.top + v.height / 2) - (r.top + r.height / 2),
+      }));
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [firstMatch, setPan, viewportRef]);
 
   const groupedByFloor = useMemo(() => {
     const map = new Map<Exclude<FloorTab, 'all'>, BuildingRoom[]>();
-    filteredRooms.forEach((room) => {
+    planRooms.forEach((room) => {
       const list = map.get(room.floor) || [];
       list.push(room);
       map.set(room.floor, list);
     });
     // Também exibe andares que tenham formas da planta, mesmo sem salas ainda
-    if (!search.trim()) {
+    {
       shapes.forEach((sh) => {
         if (floor !== 'all' && sh.floor !== floor) return;
         if (!map.has(sh.floor)) {
@@ -443,7 +476,7 @@ export const BuildingMapSection: React.FC = () => {
       });
     }
     return Array.from(map.entries());
-  }, [filteredRooms, shapes, floor, search]);
+  }, [planRooms, shapes, floor]);
 
   useEffect(() => {
     if (groupedByFloor.length === 0) return;
@@ -763,7 +796,7 @@ export const BuildingMapSection: React.FC = () => {
       {/* Spatial dot-grid canvas */}
       {!fullscreen && (
         <MobileRoomList
-          rooms={localRooms}
+          rooms={search.trim() ? filteredRooms : localRooms}
           areaOrder={areaOrder}
           spaceLabel={getSpaceLabel}
           onSelect={setInspectedRoom}
@@ -1075,6 +1108,16 @@ export const BuildingMapSection: React.FC = () => {
                             <div
                               key={room.id}
                               data-no-pan="true"
+                              data-room-id={room.id}
+                              data-match={matchIds.includes(room.id) ? 'true' : search.trim() ? 'false' : undefined}
+                              role={planEdit ? undefined : 'button'}
+                              tabIndex={planEdit ? undefined : 0}
+                              aria-label={planEdit ? undefined : `Abrir ${room.name}`}
+                              onKeyDown={(e) => {
+                                if (planEdit || (e.key !== 'Enter' && e.key !== ' ')) return;
+                                e.preventDefault();
+                                setInspectedRoom(room);
+                              }}
                               onPointerDown={(e) => {
                                 if (!planEdit) return;
                                 if ((e.target as HTMLElement).closest('[data-resize-room]')) return;
@@ -1093,7 +1136,7 @@ export const BuildingMapSection: React.FC = () => {
                               }}
                               className={cn(
                                 'room-chip absolute z-10 flex flex-col justify-between rounded-xl border border-light-outline-variant/85 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container-high p-3 shadow-sm transition-shadow duration-150',
-                                planEdit ? 'cursor-move touch-none ring-2 ring-light-primary/20' : 'cursor-default'
+                                planEdit ? 'cursor-move touch-none ring-2 ring-light-primary/20' : 'room-open cursor-pointer'
                               )}
                             >
                               <div className="flex items-center justify-between gap-2 pb-2 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50">
