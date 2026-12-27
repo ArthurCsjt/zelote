@@ -2,12 +2,17 @@ import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import type { BuildingRoom } from '@/types/zelote-home';
+import { RoomDeviceActions } from './RoomDeviceActions';
 
 interface RoomInspectorModalProps {
   room: BuildingRoom | null;
   floorLabel?: string;
   onClose: () => void;
   onEditStructure?: () => void;
+  rooms?: BuildingRoom[];
+  /** Só administradores recebem as ações. */
+  canManage?: boolean;
+  onChanged?: () => void;
 }
 
 const STATUS_META: Record<string, { label: string; dot: string; badge: string }> = {
@@ -43,6 +48,9 @@ export const RoomInspectorModal: React.FC<RoomInspectorModalProps> = ({
   floorLabel,
   onClose,
   onEditStructure,
+  rooms = [],
+  canManage = false,
+  onChanged,
 }) => {
   useEffect(() => {
     if (!room) return;
@@ -122,27 +130,18 @@ export const RoomInspectorModal: React.FC<RoomInspectorModalProps> = ({
 
         {/* Body */}
         <div className="p-5 space-y-4 overflow-y-auto bg-[#F4F7FB] dark:bg-dark-surface/40">
-          {/* KPI strip */}
-          <div className="grid grid-cols-4 gap-2">
-            {[
-              { label: 'Na sala', value: counts.free, color: 'text-emerald-600 dark:text-emerald-400' },
-              { label: 'Em uso', value: counts.use, color: 'text-blue-600 dark:text-blue-400' },
-              { label: 'Atraso', value: counts.overdue, color: 'text-amber-600 dark:text-amber-400' },
-              { label: 'Manut.', value: counts.maint, color: 'text-rose-600 dark:text-rose-400' },
-            ].map((stat) => (
-              <div
-                key={stat.label}
-                className="rounded-xl border border-[#D5DEEB] dark:border-dark-outline-variant/60 bg-white dark:bg-dark-surface-container p-2.5 text-center"
-              >
-                <div className={cn('font-mono text-[16px] font-bold tabular-nums', stat.color)}>
-                  {stat.value}
-                </div>
-                <div className="font-label text-[10px] font-medium text-slate-500 dark:text-dark-on-surface-variant">
-                  {stat.label}
-                </div>
-              </div>
-            ))}
-          </div>
+          {total > 0 && (
+            <p className="text-[13px] font-medium text-slate-700 dark:text-dark-on-surface">
+              {[
+                counts.free && `${counts.free} na sala`,
+                counts.use && `${counts.use} em uso`,
+                counts.overdue && `${counts.overdue} em atraso`,
+                counts.maint && `${counts.maint} em manutenção`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          )}
 
           {/* Equipment list */}
           {total === 0 ? (
@@ -161,8 +160,9 @@ export const RoomInspectorModal: React.FC<RoomInspectorModalProps> = ({
                 return (
                   <div
                     key={eq.id}
-                    className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-[#D5DEEB] dark:border-dark-outline-variant/60 bg-white dark:bg-dark-surface-container"
+                    className="space-y-2 px-3 py-2.5 rounded-xl border border-[#D5DEEB] dark:border-dark-outline-variant/60 bg-white dark:bg-dark-surface-container"
                   >
+                    <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className={cn('w-2 h-2 rounded-full shrink-0', meta.dot)} aria-hidden="true" />
                       <span className="min-w-0">
@@ -184,6 +184,10 @@ export const RoomInspectorModal: React.FC<RoomInspectorModalProps> = ({
                     >
                       {meta.label}
                     </span>
+                    </div>
+                    {canManage && (
+                      <RoomDeviceActions equipment={eq} roomId={room.id} rooms={rooms} onChanged={() => onChanged?.()} />
+                    )}
                   </div>
                 );
               })}

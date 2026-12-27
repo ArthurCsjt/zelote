@@ -1457,6 +1457,9 @@ export const BuildingMapSection: React.FC = () => {
       )}
       <RoomInspectorModal
         room={openRoom}
+        rooms={localRooms}
+        canManage={isAdmin}
+        onChanged={() => void loadBuilding(true)}
         floorLabel={openRoom ? FLOOR_LABELS[openRoom.floor as Exclude<FloorTab, 'all'>] : undefined}
         onClose={() => setInspectedRoom(null)}
         onEditStructure={isAdmin ? () => setStructOpen(true) : undefined}
