@@ -917,7 +917,7 @@ export const BuildingMapSection: React.FC = () => {
                 return (
                   <div key={JSON.stringify([floorKey, area])} className="space-y-2.5">
                     {areaIndex === 0 && (
-                    <div className="flex items-center gap-2">
+                    <div className="zl-floor-title flex items-center gap-2">
                       <span className="w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary" />
                       <span className="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface">
                         {FLOOR_LABELS[floorKey]}
@@ -937,7 +937,7 @@ export const BuildingMapSection: React.FC = () => {
                     >
                       {/* Cabeçalho da caixa do espaço */}
                       <div className="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
-                        <div className="flex items-center gap-2 min-w-0">
+                        <div className="zl-space-name flex items-center gap-2 min-w-0">
                           {namedArea ? (
                             <span className="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface truncate">{area}</span>
                           ) : editingSpaceName === floorKey ? (
