@@ -151,6 +151,7 @@ export function useCanvasViewport(options: UseCanvasViewportOptions = {}) {
   }, []);
 
   return {
+    setPan,
     viewportRef,
     zoom,
     minZoom,
