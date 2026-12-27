@@ -78,6 +78,7 @@ export const BuildingMapSection: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<RoomStatusFilter>('all');
   const [search, setSearch] = useState('');
   const [planEdit, setPlanEdit] = useState(false);
+  const [maquete, setMaquete] = useState(false);
   const [structOpen, setStructOpen] = useState(false);
   const [inspectedRoom, setInspectedRoom] = useState<BuildingRoom | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -645,6 +646,26 @@ export const BuildingMapSection: React.FC = () => {
             </div>
           </div>
 
+          <button
+            type="button"
+            aria-pressed={maquete}
+            onClick={() => {
+              setPlanEdit(false);
+              setMaquete((m) => !m);
+              window.setTimeout(fitPlan, 750);
+            }}
+            className={cn(
+              !fullscreen && 'max-sm:!hidden',
+              'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border font-label text-[12px] font-medium shrink-0 transition-colors',
+              maquete
+                ? 'border-light-primary dark:border-dark-primary bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                : 'border-light-outline-variant/70 dark:border-dark-outline-variant/70'
+            )}
+          >
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">view_in_ar</span>
+            Maquete
+          </button>
+
           <div className="inline-flex items-center rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container overflow-hidden shrink-0">
             <button
               id="btn-map-plan"
@@ -664,6 +685,7 @@ export const BuildingMapSection: React.FC = () => {
                 planBaselineRef.current = clonePlanSnapshot({ shapes, roomGeo, spaceGeo });
                 planRevisionRef.current = 0;
                 setPlanDirty(false);
+                setMaquete(false);
                 setPlanEdit(true);
                 toast.info('Planta virtual ativa: arraste salas e formas livremente ou redimensione pelas bordas.');
               }}
@@ -835,7 +857,7 @@ export const BuildingMapSection: React.FC = () => {
           }}
           className="p-4 pt-10 pb-12 sm:p-6 sm:pt-12 sm:pb-16 transition-transform duration-150 ease-out origin-top-left"
         >
-          <div id="building-floors" className="flex flex-wrap gap-x-8 gap-y-5 items-start">
+          <div id="building-floors" data-maquete={maquete ? 'true' : undefined} className="flex flex-wrap gap-x-8 gap-y-5 items-start">
             {loadingBuilding ? (
               <div className="w-full py-12 text-center font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 Carregando salas e planta...
