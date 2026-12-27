@@ -254,8 +254,8 @@ export const useInventoryAudit = () => {
   };
 
   // Contar item
-  const countItem = async (identifier: string, method: 'manual_id' | 'qr_code') => {
-    if (!activeAudit || !user) return;
+  const countItem = async (identifier: string, method: 'manual_id' | 'qr_code', silent = false): Promise<{ ok: boolean; message?: string }> => {
+    if (!activeAudit || !user) return { ok: false, message: 'Nenhuma contagem ativa.' };
 
     // Normaliza o identificador: '008' => 'CHR008'; 'chr001' => 'CHR001'
     const raw = identifier.trim();
@@ -267,8 +267,8 @@ export const useInventoryAudit = () => {
         : raw; // Se não for CHR nem dígito, usa o raw
 
     if (countedItems.some(i => i.display_id === normalized || i.display_id === raw)) {
-      toast({ title: 'Item já contado', description: `O Chromebook "${identifier}" já está na lista.`, variant: 'destructive' });
-      return;
+      if (!silent) toast({ title: 'Item já contado', description: `O Chromebook "${identifier}" já está na lista.`, variant: 'destructive' });
+      return { ok: false, message: `${normalized} já foi contado` };
     }
 
     try {
@@ -323,9 +323,11 @@ export const useInventoryAudit = () => {
       } as DisplayCountedItem;
 
       setCountedItems(prev => [display, ...prev]);
-      toast({ title: 'Item contado!', description: `ID: ${chromebook.chromebook_id} - ${chromebook.model}`, duration: 2000 });
+      if (!silent) toast({ title: 'Item contado!', description: `ID: ${chromebook.chromebook_id} - ${chromebook.model}`, duration: 2000 });
+      return { ok: true };
     } catch (e: any) {
-      toast({ title: 'Erro ao contar item', description: e.message, variant: 'destructive' });
+      if (!silent) toast({ title: 'Erro ao contar item', description: e.message, variant: 'destructive' });
+      return { ok: false, message: e.message };
     } finally {
       setIsProcessing(false);
     }
