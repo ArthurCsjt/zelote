@@ -147,9 +147,8 @@ export const ScanCard: React.FC<ScanCardProps> = ({ snapshot, onStartReturn, onL
     handleLookup(query);
   };
 
-  const handleQrScan = (data: string) => {
-    setScannerOpen(false);
-    handleLookup(data);
+  const handleQrScan = (_data: string, code: string) => {
+    handleLookup(code);
   };
 
   const isActiveLoan =
@@ -287,6 +286,7 @@ export const ScanCard: React.FC<ScanCardProps> = ({ snapshot, onStartReturn, onL
         onOpenChange={setScannerOpen}
         onScan={handleQrScan}
         title="Scan"
+        continuous={false}
       />
     </>
   );
