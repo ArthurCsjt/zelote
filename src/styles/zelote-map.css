@@ -109,22 +109,48 @@ html[data-theme="black"] #building-map .room-chip { --lado: #202329; --frente: #
 }
 
 /* Nomes como placas 3D: ficam de frente para quem olha (desfazem a inclinação da maquete) */
+#building-map { --placa: #ffffff; --placa-borda: #d5ddea; --placa-base: #c3cde0; --placa-texto: #1e293b; --placa-andar: #eaf0ff; --placa-andar-texto: #2b47b8; }
+.dark #building-map { --placa: #2a2f3b; --placa-borda: #454c5c; --placa-base: #161920; --placa-texto: #f1f5f9; --placa-andar: #2b3456; --placa-andar-texto: #c7d4ff; }
+html[data-theme="azul"] #building-map { --placa: #233457; --placa-borda: #3d5688; --placa-base: #101b30; }
+html[data-theme="black"] #building-map { --placa: #1c1e24; --placa-borda: #383c46; --placa-base: #000; --placa-andar: #1b2138; }
+
 #building-map [data-maquete] .zl-floor-title,
 #building-map [data-maquete] .zl-space-name {
+  position: relative;
   width: max-content;
-  padding: 5px 12px;
-  border-radius: 9px;
-  background: #1f2a44;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 4px 0 #0b1020, 0 12px 14px -6px rgba(0, 0, 0, 0.45);
+  gap: 8px;
+  padding: 6px 14px 6px 12px;
+  border-radius: 999px;
+  background: var(--placa);
+  border: 1px solid var(--placa-borda);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 0 var(--placa-base), 0 10px 18px -8px rgba(15, 23, 42, 0.35);
   transform-origin: left bottom;
 }
-#building-map [data-maquete] .zl-floor-title { transform: translateZ(80px) rotateZ(22deg) rotateX(-46deg); }
+#building-map [data-maquete] .zl-floor-title { background: var(--placa-andar); transform: translateZ(80px) rotateZ(22deg) rotateX(-46deg); }
 #building-map [data-maquete] .zl-space-name { transform: translateZ(58px) rotateZ(22deg) rotateX(-46deg); }
-#building-map [data-maquete] .zl-floor-title *,
-#building-map [data-maquete] .zl-space-name * { color: #fff; }
-html[data-theme="black"] #building-map [data-maquete] .zl-floor-title,
-html[data-theme="black"] #building-map [data-maquete] .zl-space-name { background: #2b2f38; box-shadow: 0 4px 0 #000, 0 12px 14px -6px #000; }
+#building-map [data-maquete] .zl-floor-title > span { color: var(--placa-andar-texto); font-weight: 700; }
+#building-map [data-maquete] .zl-space-name * { color: var(--placa-texto); font-weight: 600; }
+#building-map [data-maquete] .zl-floor-title > span:first-child { background: var(--placa-andar-texto); }
+#building-map [data-maquete] .zl-space-name::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4c6ff5;
+  box-shadow: 0 0 0 3px rgba(76, 111, 245, 0.18);
+}
+/* Haste que prende a placa do espaço ao piso */
+#building-map [data-maquete] .zl-space-name::after {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: calc(100% + 3px);
+  width: 2px;
+  height: 16px;
+  border-radius: 2px;
+  background: linear-gradient(var(--placa-base), transparent);
+}
 
 /* Piso um pouco abaixo das salas e nomes: no mesmo plano o navegador recorta pedaços dele */
 #building-map [data-maquete] [data-space-box] { background: transparent; border-color: transparent; box-shadow: none; }
