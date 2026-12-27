@@ -582,6 +582,61 @@ export const BuildingMapSection: React.FC = () => {
     return () => observer.disconnect();
   }, [floor, loadingBuilding, viewportRef]);
 
+  const startPlanEdit = () => {
+                if (!isAdmin) {
+                  toast.error('Apenas administradores podem editar a planta.');
+                  return;
+                }
+                if (savingPlan) return;
+                if (planEdit) {
+                  toast.info('Use "Salvar" ou "Cancelar" para concluir a edição da planta.');
+                  return;
+                }
+                planBaselineRef.current = clonePlanSnapshot({ shapes, roomGeo, spaceGeo });
+                planRevisionRef.current = 0;
+                setPlanDirty(false);
+                setMaquete(false);
+                setPlanEdit(true);
+                toast.info('Planta virtual ativa: arraste salas e formas livremente ou redimensione pelas bordas.');
+              };
+  const openStructure = () => {
+                if (planEdit) {
+                  toast.info('Salve ou cancele a edição da planta antes de editar a estrutura.');
+                  return;
+                }
+                if (!isAdmin) {
+                  toast.error('Apenas administradores podem editar a estrutura de salas.');
+                  return;
+                }
+                setStructOpen(true);
+              };
+  const toggleMaquete = () => {
+              setPlanEdit(false);
+              setMaquete((m) => !m);
+              window.setTimeout(fitPlan, 750);
+            };
+
+  // Celular: uma barra fina; busca e filtros abrem num painel
+  const [mobilePanel, setMobilePanel] = useState(false);
+  const filtering = Boolean(search.trim()) || floor !== 'all' || statusFilter !== 'all';
+  const barButton = (active: boolean) =>
+    cn(
+      'h-9 min-w-9 px-2 inline-flex items-center justify-center gap-1.5 rounded-full text-[12px] font-semibold transition-all duration-200 active:scale-95',
+      active
+        ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-3'
+        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+    );
+  const chip = (active: boolean) =>
+    cn(
+      'h-8 shrink-0 px-3 rounded-full text-[12px] font-medium border transition-colors',
+      active
+        ? 'border-light-primary bg-light-primary/10 text-light-primary dark:border-dark-primary dark:text-dark-primary'
+        : 'border-light-outline-variant/70 dark:border-dark-outline-variant/70'
+    );
+  const icon = (name: string) => (
+    <span className="material-symbols-outlined text-[19px]" aria-hidden="true">{name}</span>
+  );
+
   return (
     <section
       id="building-map"
@@ -591,8 +646,68 @@ export const BuildingMapSection: React.FC = () => {
         fullscreen && 'fixed inset-0 z-[60] rounded-none border-0 shadow-2xl'
       )}
     >
+      <div className="sm:hidden px-3 py-2 space-y-2">
+        <div role="toolbar" aria-label="Ferramentas da planta" className="flex items-center justify-between gap-1 p-1 rounded-full bg-light-surface-container/70 dark:bg-dark-surface-container/70">
+          <div className="flex items-center gap-1">
+            <button type="button" aria-pressed={maquete} onClick={toggleMaquete} className={barButton(maquete)}>
+              {icon('view_in_ar')}
+              <span>Maquete</span>
+            </button>
+            <button type="button" aria-pressed={planEdit} disabled={savingPlan} onClick={startPlanEdit} className={barButton(planEdit)}>
+              {icon('architecture')}
+              <span>Editar</span>
+            </button>
+          </div>
+          <div className="flex items-center">
+            <button type="button" aria-label="Buscar e filtrar" aria-expanded={mobilePanel} onClick={() => setMobilePanel((v) => !v)} className={cn(barButton(mobilePanel), 'relative')}>
+              {icon(mobilePanel ? 'close' : 'search')}
+              {filtering && !mobilePanel && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary" />}
+            </button>
+            <button type="button" aria-label="Editar estrutura" onClick={openStructure} className={barButton(false)}>
+              {icon('settings')}
+            </button>
+          </div>
+        </div>
+
+        {mobilePanel && (
+          <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-200">
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Sala ou CHR…"
+              aria-label="Buscar sala ou Chromebook"
+              className="w-full h-10 px-4 rounded-full border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-transparent text-base"
+            />
+            <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+              {FLOOR_TABS.filter((t) => t.id === 'all' || localRooms.some((r) => r.floor === t.id)).map((t) => (
+                <button key={t.id} type="button" aria-pressed={floor === t.id} onClick={() => setFloor(t.id)} className={chip(floor === t.id)}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+              {(
+                [
+                  ['free', summary.inRoom, 'na sala'],
+                  ['use', summary.outRoom, 'fora'],
+                  ['maint', summary.maint, 'manutenção'],
+                  ['empty', summary.emptyRooms, 'sem fixo'],
+                ] as const
+              )
+                .filter(([key, count]) => count > 0 || statusFilter === key)
+                .map(([key, count, label]) => (
+                  <button key={key} type="button" aria-pressed={statusFilter === key} onClick={() => setStatusFilter(statusFilter === key ? 'all' : key)} className={chip(statusFilter === key)}>
+                    {count} {label}
+                  </button>
+                ))}
+            </div>
+          </div>
+        )}
+      </div>
+
       {/* Header */}
-      <div className="px-4 sm:px-5 py-3 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-low/25 dark:bg-dark-surface-container/20 flex flex-col gap-2.5 max-sm:flex-row max-sm:flex-wrap max-sm:items-center">
+      <div className="px-4 sm:px-5 py-3 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-low/25 dark:bg-dark-surface-container/20 flex flex-col gap-2.5 max-sm:hidden">
         {/* Linha 1: título + indicadores à esquerda, ações de edição discretas à direita */}
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 max-sm:contents">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0 max-sm:contents">
@@ -667,11 +782,7 @@ export const BuildingMapSection: React.FC = () => {
           <button
             type="button"
             aria-pressed={maquete}
-            onClick={() => {
-              setPlanEdit(false);
-              setMaquete((m) => !m);
-              window.setTimeout(fitPlan, 750);
-            }}
+            onClick={toggleMaquete}
             className={cn(
               'max-sm:flex-1 max-sm:justify-center',
               'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border font-label text-[12px] font-medium shrink-0 transition-colors max-sm:order-2 max-sm:h-10',
@@ -690,23 +801,7 @@ export const BuildingMapSection: React.FC = () => {
               type="button"
               aria-pressed={planEdit}
               disabled={savingPlan}
-              onClick={() => {
-                if (!isAdmin) {
-                  toast.error('Apenas administradores podem editar a planta.');
-                  return;
-                }
-                if (savingPlan) return;
-                if (planEdit) {
-                  toast.info('Use "Salvar" ou "Cancelar" para concluir a edição da planta.');
-                  return;
-                }
-                planBaselineRef.current = clonePlanSnapshot({ shapes, roomGeo, spaceGeo });
-                planRevisionRef.current = 0;
-                setPlanDirty(false);
-                setMaquete(false);
-                setPlanEdit(true);
-                toast.info('Planta virtual ativa: arraste salas e formas livremente ou redimensione pelas bordas.');
-              }}
+              onClick={startPlanEdit}
               className={cn(
                 'max-sm:flex-1',
                 'inline-flex items-center gap-1.5 h-8 px-2.5 font-label text-[12px] font-medium transition-colors disabled:opacity-50 border-r border-light-outline-variant/60 dark:border-dark-outline-variant/60',
@@ -724,17 +819,7 @@ export const BuildingMapSection: React.FC = () => {
               type="button"
               aria-disabled={planEdit}
               title={planEdit ? 'Salve ou cancele a edição da planta antes de editar a estrutura.' : undefined}
-              onClick={() => {
-                if (planEdit) {
-                  toast.info('Salve ou cancele a edição da planta antes de editar a estrutura.');
-                  return;
-                }
-                if (!isAdmin) {
-                  toast.error('Apenas administradores podem editar a estrutura de salas.');
-                  return;
-                }
-                setStructOpen(true);
-              }}
+              onClick={openStructure}
               className="inline-flex items-center gap-1.5 h-8 px-2.5 font-label text-[12px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors aria-disabled:opacity-50 aria-disabled:cursor-not-allowed"
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
