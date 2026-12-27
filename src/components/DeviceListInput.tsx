@@ -180,7 +180,7 @@ export function DeviceListInput({
     return { chromebook: { ...chromebook, status: computedStatus, loanStatus } as DeviceListItem };
   }, [deviceList, chromebooks, actionLabel, activeLoansCache, syncChromebookStatus]);
 
-  const addDevice = useCallback(async (chromebook: ChromebookSearchResult) => {
+  const addDevice = useCallback(async (chromebook: ChromebookSearchResult, silent = false): Promise<{ ok: boolean; message?: string }> => {
     const validation = await validateAndNormalizeInput(chromebook.chromebook_id);
 
     if (validation.mustQuickReturn) {
@@ -191,23 +191,23 @@ export function DeviceListInput({
           chromebook: validation.chromebook,
           activeLoan: validation.activeLoan
         });
-        return;
+        return { ok: false };
       }
 
       // Se não tiver empréstimo ativo registrado, adiciona normalmente
     }
 
     if (validation.error) {
-      toast({
+      if (!silent) toast({
         title: "Erro de Validação",
         description: validation.error,
         variant: "destructive",
       });
-      return;
+      return { ok: false, message: validation.error };
     }
 
     const itemToAdd = validation.chromebook;
-    if (!itemToAdd) return;
+    if (!itemToAdd) return { ok: false };
     const targetId = itemToAdd.chromebook_id;
 
     setDeviceIds(prev => prev.includes(targetId) ? prev : [targetId, ...prev]);
@@ -219,12 +219,13 @@ export function DeviceListInput({
     });
     setAddedDevicesPage(1); // Volta para a página 1 para ver o item recém-adicionado
 
-    toast({
+    if (!silent) toast({
       title: "✓ Dispositivo adicionado",
       description: `${chromebook.chromebook_id} (${chromebook.model})`,
       variant: "success",
       duration: 2000,
     });
+    return { ok: true };
   }, [validateAndNormalizeInput, setDeviceIds]);
 
   const handleConfirmQuickReturn = async () => {
@@ -303,32 +304,12 @@ export function DeviceListInput({
 
   const handleQRCodeScan = async (data: string) => {
     const sanitizedId = sanitizeQRCodeData(data);
+    if (!sanitizedId) return { ok: false, message: 'QR Code sem um código válido.' };
 
-    if (typeof sanitizedId === 'string' && sanitizedId) {
-      const normalized = normalizeChromebookId(sanitizedId);
-      if (normalized && deviceIds.includes(normalized)) {
-        toast({
-          title: "Dispositivo já adicionado",
-          description: `O Chromebook ${normalized} já está na lista.`,
-          variant: "warning",
-          duration: 2000,
-        });
-        return;
-      }
-
-      const validation = await validateAndNormalizeInput(sanitizedId);
-      if (validation.error) {
-        toast({
-          title: "Erro de Validação",
-          description: validation.error,
-          variant: "destructive",
-        });
-        return;
-      }
-      if (validation.chromebook) {
-        addDevice(validation.chromebook);
-      }
-    }
+    const validation = await validateAndNormalizeInput(sanitizedId);
+    if (validation.error) return { ok: false, message: validation.error };
+    if (!validation.chromebook) return { ok: false };
+    return addDevice(validation.chromebook, true);
   };
 
   const removeDevice = (deviceId: string) => {
@@ -602,7 +583,8 @@ export function DeviceListInput({
         open={isQRReaderOpen}
         onOpenChange={setIsQRReaderOpen}
         onScan={handleQRCodeScan}
-        initialCount={deviceList.length}
+        onUndo={removeDevice}
+        ready={!searchLoading && !isLoanCacheLoading}
         existingCodes={deviceList.map(d => d.chromebook_id)}
         title={actionLabel === 'Empréstimo' ? 'Escanear para Empréstimo' : 'Escanear para Devolução'}
       />

@@ -369,6 +369,7 @@ export function IntelligentChromebookForm({ onRegistrationSuccess }: { onRegistr
         open={isScannerOpen}
         onOpenChange={setIsScannerOpen}
         onScan={handleScanSuccess}
+        continuous={false}
       />
     </div>
   );
