@@ -54,10 +54,7 @@ export const AuditScanner = () => {
   const [manualId, setManualId] = useState('');
   const [itemToRemove, setItemToRemove] = useState<string | null>(null);
 
-  const handleScanSuccess = (scannedData: string) => {
-    countItem(scannedData, 'qr_code');
-    setIsScannerOpen(false);
-  };
+  const handleScanSuccess = (_data: string, code: string) => countItem(code, 'qr_code', true);
 
   const handleAddManualId = () => {
     if (manualId.trim()) {
@@ -305,7 +302,6 @@ export const AuditScanner = () => {
         open={isScannerOpen}
         onOpenChange={setIsScannerOpen}
         onScan={handleScanSuccess}
-        initialCount={countedItems.length}
         existingCodes={countedItems.map(c => c.chromebook_id)}
         title="Auditoria de Inventário"
       />
