@@ -928,12 +928,12 @@ export const BuildingMapSection: React.FC = () => {
         style={{ touchAction: tool === 'pan' ? 'none' : 'pan-y' }}
         className={cn(
           'relative flex-1 stitch-dot-canvas min-h-[240px] sm:min-h-[380px] select-none',
-          !fullscreen && 'max-sm:!h-[60dvh] max-sm:!min-h-0 max-sm:touch-none',
+          !fullscreen && 'max-sm:!h-[max(300px,calc(100dvh-300px))] max-sm:!min-h-0 max-sm:touch-none',
           fullscreen ? 'overflow-auto' : 'overflow-hidden',
           tool === 'pan' ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
         )}
       >
-        <div className="pointer-events-none absolute top-3 left-3.5 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-surface-container-lowest/85 dark:bg-dark-surface-container-low/85 backdrop-blur-sm border border-light-outline-variant/70 dark:border-dark-outline-variant/70 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-[calc(100%-28px)]">
+        <div className="max-sm:hidden pointer-events-none absolute top-3 left-3.5 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-surface-container-lowest/85 dark:bg-dark-surface-container-low/85 backdrop-blur-sm border border-light-outline-variant/70 dark:border-dark-outline-variant/70 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-[calc(100%-28px)]">
           <span className="material-symbols-outlined text-[14px] shrink-0" aria-hidden="true">open_with</span>
           <span className="sm:hidden">Pinça para zoom · Mover: use a barra</span>
           <span className="hidden sm:inline">Arraste para mover · Ctrl + Scroll para zoom</span>
@@ -1373,7 +1373,7 @@ export const BuildingMapSection: React.FC = () => {
           </div>
         </div>
 
-        <div className="absolute bottom-3.5 right-3.5 z-20">
+        <div className="absolute bottom-3.5 right-3.5 z-20 max-sm:bottom-auto max-sm:top-2 max-sm:right-2">
           <div className="contents">
           <StitchZoomToolbar
             zoom={zoom}
