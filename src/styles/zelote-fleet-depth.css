@@ -1,0 +1,64 @@
+/* Profundidade dos carrinhos: fundo > móvel > prateleira afundada > Chromebook em relevo.
+   O #fleet dá prioridade sobre os estilos de cada tema, sem trocar as cores deles. */
+#fleet {
+  --cab: #ffffff;
+  --cab-line: #c5d0e0;
+  --cab-shadow: rgba(15, 23, 42, 0.16);
+  --shelf: #d7dfeb;
+  --shelf-shadow: rgba(15, 23, 42, 0.22);
+}
+.dark #fleet { --cab: #252932; --cab-line: #3b414d; --cab-shadow: rgba(0, 0, 0, 0.55); --shelf: #0f1116; --shelf-shadow: rgba(0, 0, 0, 0.75); }
+html[data-theme="azul"] #fleet { --cab: #1b2945; --cab-line: #324772; --shelf: #0a1120; }
+html[data-theme="black"] #fleet { --cab: #16181d; --cab-line: #2b2f38; --shelf: #050506; }
+
+/* Móvel */
+#fleet .zl-cab {
+  padding: 10px;
+  border-radius: 18px;
+  background: var(--cab);
+  border: 1px solid var(--cab-line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 5px 0 -1px var(--cab-line), 0 16px 26px -12px var(--cab-shadow);
+}
+
+/* Prateleira */
+#fleet .zl-shelf {
+  padding: 6px 7px 9px 4px;
+  border-radius: 10px;
+  background: var(--shelf);
+  box-shadow: inset 0 3px 6px -2px var(--shelf-shadow), 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+/* Chromebook: borda de baixo como tecla */
+#fleet .slot-tile { --edge: #94a3b8; }
+.dark #fleet .slot-tile { --edge: #12141a; }
+#fleet .slot-tile.st-loose { --edge: #0f766e; }
+#fleet .slot-tile.st-warn { --edge: #b45309; }
+#fleet .slot-tile.st-crit { --edge: #b91c1c; }
+#fleet .slot-tile.st-maint { --edge: #64748b; }
+
+#fleet .st-free,
+#fleet .st-loose,
+#fleet .st-maint {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 3px 0 var(--edge), 0 5px 6px -2px rgba(0, 0, 0, 0.3);
+}
+#fleet .st-warn { box-shadow: 0 3px 0 var(--edge), 0 0 10px rgba(245, 158, 11, 0.45); }
+#fleet .st-crit { box-shadow: 0 3px 0 var(--edge), 0 0 10px rgba(239, 68, 68, 0.5); }
+
+/* Emprestado e vago: encaixes afundados */
+#fleet .st-use { border-style: solid; border-width: 1.5px; box-shadow: inset 0 3px 6px rgba(15, 23, 42, 0.32); }
+#fleet .st-vago { border-style: solid; box-shadow: inset 0 2px 5px var(--shelf-shadow); }
+
+#fleet button.slot-tile:not(.sel-src):not(.drag-src):not(.drag-over-ok):hover,
+#fleet button.slot-tile:not(.sel-src):not(.drag-src):focus-visible {
+  transform: translateY(-2px) scale(1.06);
+  box-shadow: 0 0 0 2px currentColor, 0 5px 0 var(--edge), 0 10px 12px -4px rgba(0, 0, 0, 0.45);
+}
+#fleet button.slot-tile:not(.st-vago):not(.st-use):not(.sel-src):active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--edge);
+}
+
+/* Legenda e barra de ocupação */
+#fleet #legend i { box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); }
+#fleet #pbar,
+#fleet .zl-track { box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4); }
