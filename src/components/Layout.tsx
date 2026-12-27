@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { ZeloteLogo } from './ZeloteLogo';
 import React from 'react';
 import { isToday } from 'date-fns';
 import { User, LogOut, ArrowLeft, Bell, Settings, Sun, Moon, Loader2, Activity, BellRing, BellOff, History, Clock, Search, X, Building2, Shield } from 'lucide-react';
@@ -222,11 +223,7 @@ const Layout: React.FC<LayoutProps> = ({
               )}
               <div className="flex flex-col">
                 <div className="flex items-center gap-3">
-                  <img
-                    src="/logo-header.svg"
-                    alt="Zelote"
-                    className="h-7 sm:h-10 w-auto object-contain neo-brutal-logo"
-                  />
+                  <ZeloteLogo />
                   {organization.slug !== 'saojudas' && (
                     <span className="hidden sm:inline-block text-xs font-black uppercase tracking-wider px-2 py-0.5 bg-white/15 border border-white/30 text-primary-foreground">
                       {organization.name}
