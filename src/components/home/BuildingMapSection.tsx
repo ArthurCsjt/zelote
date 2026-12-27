@@ -141,8 +141,9 @@ export const BuildingMapSection: React.FC = () => {
     setPlanDirty(true);
   }, []);
 
-  const loadBuilding = useCallback(async () => {
-    setLoadingBuilding(true);
+  // silent: atualização em segundo plano, mantém a planta na tela
+  const loadBuilding = useCallback(async (silent = false) => {
+    if (!silent) setLoadingBuilding(true);
     setBuildingError(null);
     try {
       const data = await fetchBuildingData();
@@ -167,6 +168,7 @@ export const BuildingMapSection: React.FC = () => {
     } catch (err: any) {
       const message =
         err?.message || 'Não foi possível carregar as salas e a planta do banco de dados.';
+      if (silent) return; // mantém o que já está na tela
       setBuildingError(message);
       setLocalRooms([]);
       toast.error('Falha ao carregar as salas fixas', { description: message });
@@ -186,7 +188,7 @@ export const BuildingMapSection: React.FC = () => {
       if (timer !== null) window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         timer = null;
-        void loadBuilding();
+        void loadBuilding(true);
       }, 450);
     };
 
@@ -440,6 +442,8 @@ export const BuildingMapSection: React.FC = () => {
     () => (search.trim() ? planRooms.filter((room) => matchIds.includes(room.id)) : planRooms),
     [planRooms, matchIds, search]
   );
+
+  const openRoom = inspectedRoom ? localRooms.find((r) => r.id === inspectedRoom.id) ?? null : null;
 
   // Desliza a planta até a primeira sala encontrada
   const firstMatch = matchIds[0];
@@ -820,6 +824,9 @@ export const BuildingMapSection: React.FC = () => {
       {!fullscreen && (
         <MobileRoomList
           rooms={filteredRooms}
+          loading={loadingBuilding}
+          error={buildingError}
+          onRetry={() => void loadBuilding()}
           areaOrder={areaOrder}
           spaceLabel={getSpaceLabel}
           onSelect={setInspectedRoom}
@@ -1449,8 +1456,8 @@ export const BuildingMapSection: React.FC = () => {
         </div>
       )}
       <RoomInspectorModal
-        room={inspectedRoom}
-        floorLabel={inspectedRoom ? FLOOR_LABELS[inspectedRoom.floor as Exclude<FloorTab, 'all'>] : undefined}
+        room={openRoom}
+        floorLabel={openRoom ? FLOOR_LABELS[openRoom.floor as Exclude<FloorTab, 'all'>] : undefined}
         onClose={() => setInspectedRoom(null)}
         onEditStructure={isAdmin ? () => setStructOpen(true) : undefined}
       />

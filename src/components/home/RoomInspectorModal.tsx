@@ -165,8 +165,15 @@ export const RoomInspectorModal: React.FC<RoomInspectorModalProps> = ({
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span className={cn('w-2 h-2 rounded-full shrink-0', meta.dot)} aria-hidden="true" />
-                      <span className="font-mono text-[12.5px] font-semibold text-slate-900 dark:text-dark-on-surface truncate">
-                        {eq.chromebookId}
+                      <span className="min-w-0">
+                        <span className="block font-mono text-[12.5px] font-semibold text-slate-900 dark:text-dark-on-surface truncate">
+                          {eq.chromebookId}
+                        </span>
+                        {eq.borrowerName && (
+                          <span className="block text-[11.5px] text-slate-500 dark:text-dark-on-surface-variant break-words">
+                            Com {eq.borrowerName}
+                          </span>
+                        )}
                       </span>
                     </div>
                     <span

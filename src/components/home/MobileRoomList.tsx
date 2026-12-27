@@ -9,6 +9,9 @@ interface Props {
   spaceLabel: (floor: FloorId) => string;
   onSelect: (room: BuildingRoom) => void;
   onShowPlan: () => void;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
 const DOT: Record<string, string> = {
@@ -20,7 +23,7 @@ const DOT: Record<string, string> = {
 };
 
 /** Visão de celular: andar, espaço e sala, sem precisar arrastar o mapa. */
-export const MobileRoomList: React.FC<Props> = ({ rooms, areaOrder, spaceLabel, onSelect, onShowPlan }) => (
+export const MobileRoomList: React.FC<Props> = ({ rooms, areaOrder, spaceLabel, onSelect, onShowPlan, loading, error, onRetry }) => (
   <div className="sm:hidden px-3 py-3 space-y-5">
     <div className="flex justify-end">
       <button
@@ -33,7 +36,18 @@ export const MobileRoomList: React.FC<Props> = ({ rooms, areaOrder, spaceLabel, 
       </button>
     </div>
 
-    {rooms.length === 0 && <p className="py-8 text-center text-sm opacity-70">Nenhuma sala para este filtro.</p>}
+    {error ? (
+      <div role="alert" className="py-6 px-4 flex flex-col items-center gap-3 text-center rounded-2xl border border-dashed border-light-error/50">
+        <p className="text-sm">Não foi possível carregar as salas.</p>
+        <button type="button" onClick={onRetry} className="h-11 px-5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-sm font-semibold">
+          Tentar novamente
+        </button>
+      </div>
+    ) : loading && rooms.length === 0 ? (
+      <p role="status" className="py-8 text-center text-sm opacity-70">Carregando salas…</p>
+    ) : rooms.length === 0 ? (
+      <p className="py-8 text-center text-sm opacity-70">Nenhuma sala para este filtro.</p>
+    ) : null}
 
     {FLOOR_IDS.map((floor) => {
       const onFloor = rooms.filter((r) => r.floor === floor);
