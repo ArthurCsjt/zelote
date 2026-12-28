@@ -880,27 +880,24 @@ export const BuildingMapSection: React.FC = () => {
 
       {/* Contextual Virtual Floor Plan Toolbar */}
       {planEdit && (
-        <div
-          id="map-plan-bar"
-          className="px-4 sm:px-5 py-2.5 bg-gradient-to-r from-light-primary/[0.07] via-light-primary/[0.03] to-transparent dark:from-dark-primary/15 dark:via-dark-primary/5 dark:to-transparent border-b border-light-primary/20 dark:border-dark-primary/25 flex flex-wrap items-center justify-end gap-2.5"
-        >
-          {planDirty && (
-            <span
-              role="status"
-              className="mr-auto inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-warning/40 bg-warning-container/60 font-label text-[11.5px] font-semibold text-on-warning-container"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true" />
-              Alterações não salvas
-            </span>
-          )}
-
-          <div className="flex items-center gap-2">
+        // Flutua sobre o mapa: a altura zero não empurra a planta para baixo
+        <div className="relative h-0 z-30">
+          <div
+            id="map-plan-bar"
+            className="absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-1 p-1 rounded-full whitespace-nowrap bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-high/95 backdrop-blur-md border border-light-outline-variant/80 dark:border-dark-outline-variant shadow-lg animate-in fade-in slide-in-from-top-2 duration-200"
+          >
+            {planDirty && (
+              <span role="status" className="inline-flex items-center gap-1.5 px-2 font-label text-[11.5px] font-medium">
+                <span className="w-2 h-2 rounded-full bg-warning" aria-hidden="true" />
+                <span className="max-sm:sr-only">Alterações não salvas</span>
+              </span>
+            )}
             <button
               id="btn-plan-cancel"
               type="button"
               disabled={savingPlan}
               onClick={handleCancelPlan}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-label text-[12px] font-medium transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1 h-8 px-3 rounded-full font-label text-[12px] font-medium hover:bg-light-surface-container dark:hover:bg-dark-surface-container disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">close</span>
               Cancelar
@@ -910,7 +907,7 @@ export const BuildingMapSection: React.FC = () => {
               type="button"
               disabled={savingPlan || !planDirty}
               onClick={() => void handleSavePlan()}
-              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-light-primary text-light-on-primary shadow-sm hover:opacity-95 font-label text-[12px] font-semibold transition-colors active:scale-[0.98] disabled:opacity-50"
+              className="inline-flex items-center gap-1 h-8 px-3.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[12px] font-semibold active:scale-[0.98] disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">check</span>
               {savingPlan ? 'Salvando...' : 'Salvar'}
