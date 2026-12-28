@@ -77,7 +77,11 @@ export const StitchZoomToolbar: React.FC<StitchZoomToolbarProps> = ({
       role="toolbar"
       aria-label="Controles de visualização do mapa"
       data-no-pan="true"
-      className="inline-flex items-center gap-1 p-1.5 rounded-full bg-white/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border border-[#C9D4E4] dark:border-dark-outline-variant/80 shadow-[0_8px_28px_-6px_rgba(15,23,42,0.18),0_2px_6px_rgba(15,23,42,0.06)] dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.65)]"
+      className={cn(
+        "inline-flex items-center gap-1 p-1.5 rounded-full bg-white/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border border-[#C9D4E4] dark:border-dark-outline-variant/80 shadow-[0_8px_28px_-6px_rgba(15,23,42,0.18),0_2px_6px_rgba(15,23,42,0.06)] dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.65)]",
+        simpleOnMobile &&
+          'max-sm:flex-col max-sm:gap-0 max-sm:p-0.5 max-sm:[&_button]:!h-8 max-sm:[&_button]:!w-8 max-sm:[&_button]:!min-w-0 max-sm:[&>span]:!w-4 max-sm:[&>span]:!h-px max-sm:[&>span]:!m-0 max-sm:[&>span:first-of-type]:hidden'
+      )}
     >
       {/* Ferramentas: selecionar / mover */}
       <div className={cn(simpleOnMobile && 'max-sm:hidden', "inline-flex items-center gap-0.5 p-0.5 rounded-full bg-[#EEF3F9] dark:bg-dark-surface-container border border-[#D5DEEB]/70 dark:border-dark-outline-variant/50")}>
@@ -191,7 +195,7 @@ export const StitchZoomToolbar: React.FC<StitchZoomToolbarProps> = ({
         title="Aumentar zoom"
         disabled={atMax}
         onClick={onZoomIn}
-        className={cn(ICON_BTN, ghostBtnClass)}
+        className={cn(ICON_BTN, ghostBtnClass, simpleOnMobile && 'max-sm:-order-1')}
       >
         <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
           add
