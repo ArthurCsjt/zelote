@@ -30,19 +30,13 @@ describe('espaço das salas', () => {
     expect((await fetchBuildingData()).rooms[0].area).toBe('Biblioteca');
     expect(selects).toHaveBeenCalledWith('rooms', 'id, name, floor, area, kind, geometry');
   });
-  it('atualiza uma mudança somente de área', async () => {
-    const { updates } = mockDatabase([{ id: 'r', name: 'Sala 1', floor: 'Terreo', area: null }]);
-    await saveRoomsStructure([{ id: 'r', name: 'Sala 1', floor: 'Terreo', area: 'Biblioteca', equipments: [] }]);
-    expect(updates).toHaveBeenCalledWith('rooms', expect.objectContaining({ area: 'Biblioteca' }));
-  });
-  it('grava null ao voltar ao principal', async () => {
-    const { updates } = mockDatabase([{ id: 'r', name: 'Sala 1', floor: 'Terreo', area: 'Biblioteca' }]);
-    await saveRoomsStructure([{ id: 'r', name: 'Sala 1', floor: 'Terreo', area: null, equipments: [] }]);
-    expect(updates).toHaveBeenCalledWith('rooms', expect.objectContaining({ area: null }));
-  });
-  it('inclui a área no insert de uma sala nova', async () => {
-    const { inserts } = mockDatabase();
-    await saveRoomsStructure([{ id: 'draft', name: 'Sala 2', floor: 'Terreo', area: 'Biblioteca', equipments: [] }]);
-    expect(inserts).toHaveBeenCalledWith('rooms', { name: 'Sala 2', floor: 'Terreo', area: 'Biblioteca', kind: 'sala' });
+  it('envia a estrutura inteira em uma única chamada', async () => {
+    const rpc = vi.fn(async () => ({ error: null }));
+    (supabase as any).rpc = rpc;
+    await saveRoomsStructure([{ id: 'r', name: ' Sala 1 ', floor: 'Terreo', area: '', equipments: [] }], ['r']);
+    expect(rpc).toHaveBeenCalledWith('salvar_estrutura_salas', {
+      p_salas: [{ id: 'r', name: 'Sala 1', floor: 'Terreo', area: null, codes: [] }],
+      p_conhecidas: ['r'],
+    });
   });
 });

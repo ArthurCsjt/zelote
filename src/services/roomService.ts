@@ -139,125 +139,35 @@ export async function fetchBuildingData(): Promise<{ rooms: BuildingRoom[]; plan
  * Salva a estrutura do prédio: salas (inclusive vazias), andares, e vínculo
  * dos chromebooks fixos (chromebooks.room_id + location sincronizada).
  */
-export async function saveRoomsStructure(updated: BuildingRoom[]): Promise<void> {
+/**
+ * Salva a estrutura em uma única transação no banco (função salvar_estrutura_salas).
+ * knownIds: salas que existiam quando o editor foi aberto; só elas podem ser excluídas.
+ */
+export async function saveRoomsStructure(updated: BuildingRoom[], knownIds: string[]): Promise<void> {
   const seenNames = new Set<string>();
-  for (const room of updated) {
+  const rooms = updated.map((room) => {
     const name = room.name.trim();
     if (!name) throw new Error('Toda sala precisa de um nome.');
     if (!isFloorId(room.floor)) throw new Error(`Andar inválido para a sala "${name}".`);
-    const key = name.toLowerCase();
-    if (seenNames.has(key)) throw new Error(`A sala "${name}" está repetida.`);
-    seenNames.add(key);
-
-    const seenCodes = new Set<string>();
-    for (const eq of room.equipments) {
-      const code = eq.chromebookId.trim().toUpperCase();
-      if (!code) continue;
-      if (seenCodes.has(code)) {
-        throw new Error(`O equipamento ${code} está repetido na sala "${name}".`);
-      }
-      seenCodes.add(code);
-    }
-  }
-
-  const [roomsRes, cbsRes] = await Promise.all([
-    (supabase.from as any)('rooms').select('id, name, floor, area').eq('kind', 'sala'),
-    (supabase.from as any)('chromebooks').select('id, chromebook_id, room_id, location, cart_id'),
-  ]);
-  if (roomsRes.error) throw roomsRes.error;
-  if (cbsRes.error) throw cbsRes.error;
-
-  const existingById = new Map<string, any>(
-    (roomsRes.data || []).map((r: any) => [r.id, r])
-  );
-  const cbByCode = new Map<string, any>();
-  (cbsRes.data || []).forEach((cb: any) => {
-    cbByCode.set(String(cb.chromebook_id || '').toUpperCase(), cb);
+    if (seenNames.has(name.toLowerCase())) throw new Error(`A sala "${name}" está repetida.`);
+    seenNames.add(name.toLowerCase());
+    return {
+      id: room.id,
+      name,
+      floor: room.floor,
+      area: room.area?.trim() || null,
+      codes: room.equipments.map((eq) => eq.chromebookId.trim().toUpperCase()).filter(Boolean),
+    };
   });
 
-  // Valida códigos antes de escrever qualquer coisa
-  for (const room of updated) {
-    for (const eq of room.equipments) {
-      const code = eq.chromebookId.trim().toUpperCase();
-      if (!code) continue;
-      if (!cbByCode.has(code)) {
-        throw new Error(`Equipamento "${code}" não encontrado no inventário.`);
-      }
-    }
-  }
-
-  // 1. Cria/atualiza salas e mapeia id do rascunho -> id real
-  const finalIds = new Set<string>();
-  const draftToRealId = new Map<string, string>();
-  const roomNameByRealId = new Map<string, string>();
-
-  for (const room of updated) {
-    const name = room.name.trim();
-    const area = room.area?.trim() || null;
-    const prev = existingById.get(room.id);
-    if (prev) {
-      if (prev.name !== name || prev.floor !== room.floor || (prev.area ?? null) !== area) {
-        const { error } = await (supabase.from as any)('rooms')
-          .update({ name, floor: room.floor, area, updated_at: new Date().toISOString() })
-          .eq('id', room.id);
-        if (error?.code === '23505') throw new Error(`Já existe uma sala chamada "${name}".`);
-        if (error) throw error;
-      }
-      finalIds.add(room.id);
-      draftToRealId.set(room.id, room.id);
-      roomNameByRealId.set(room.id, name);
-    } else {
-      const { data, error } = await (supabase.from as any)('rooms')
-        .insert({ name, floor: room.floor, area, kind: 'sala' })
-        .select('id')
-        .single();
-      if (error?.code === '23505') throw new Error(`Já existe uma sala chamada "${name}".`);
-      if (error) throw error;
-      const realId = data.id as string;
-      finalIds.add(realId);
-      draftToRealId.set(room.id, realId);
-      roomNameByRealId.set(realId, name);
-    }
-  }
-
-  // 2. Atualiza vínculo dos chromebooks
-  const desired = new Map<string, { roomId: string; roomName: string }>();
-  for (const room of updated) {
-    const realId = draftToRealId.get(room.id)!;
-    const roomName = roomNameByRealId.get(realId)!;
-    for (const eq of room.equipments) {
-      const code = eq.chromebookId.trim().toUpperCase();
-      if (!code) continue;
-      const cb = cbByCode.get(code);
-      if (cb) desired.set(cb.id, { roomId: realId, roomName });
-    }
-  }
-
-  for (const cb of cbsRes.data || []) {
-    const target = desired.get(cb.id) || null;
-    const isLinked = Boolean(cb.room_id);
-    if (!target && !isLinked) continue;
-
-    const nextRoomId = target?.roomId ?? null;
-    // Não mexe na localização de equipamentos que estão em carrinhos
-    const nextLocation = target ? target.roomName : cb.cart_id ? cb.location ?? null : null;
-
-    if ((cb.room_id ?? null) === nextRoomId && (cb.location ?? null) === nextLocation) continue;
-
-    const { error } = await (supabase.from as any)('chromebooks')
-      .update({ room_id: nextRoomId, location: nextLocation })
-      .eq('id', cb.id);
-    if (error) {
-      throw new Error(`Erro ao atualizar o equipamento ${cb.chromebook_id}: ${error.message}`);
-    }
-  }
-
-  // 3. Remove salas que saíram do rascunho
-  for (const prev of roomsRes.data || []) {
-    if (finalIds.has(prev.id)) continue;
-    const { error } = await (supabase.from as any)('rooms').delete().eq('id', prev.id);
-    if (error) throw error;
-  }
+  const { error } = await (supabase.rpc as any)('salvar_estrutura_salas', {
+    p_salas: rooms,
+    p_conhecidas: knownIds,
+  });
+  if (!error) return;
+  if (error.code === '23505') throw new Error('Já existe uma sala com esse nome.');
+  if (error.code === 'PGRST202') throw new Error('Falta criar a função de salvamento no banco.');
+  throw new Error(error.message);
 }
 
 async function getOrganizationId(): Promise<string> {
