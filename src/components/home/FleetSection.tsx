@@ -26,6 +26,8 @@ import { CartsEditorModal, type EditableCart } from './CartsEditorModal';
 import { CartBulkLoanModal, type BulkLoanFormValues } from './CartBulkLoanModal';
 import { CartQrModal } from './CartQrModal';
 import { toast } from 'sonner';
+import { QRCodeReader } from '@/components/QRCodeReader';
+import { supabase } from '@/integrations/supabase/client';
 import '@/styles/zelote-fleet-depth.css';
 
 interface FleetSectionProps {
@@ -334,7 +336,70 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
       return;
     }
 
-    if (slot.chromebook) setDetail(slot);
+    if (slot.chromebook) {
+      setDetail(slot);
+      return;
+    }
+
+    // Espaço vazio: abre o leitor para preencher o carrinho em sequência
+    if (slot.status === 'vago' && cartId && slotIndex !== undefined) {
+      filledRef.current = new Map();
+      setFullscreen(false); // o leitor abriria atrás da tela cheia
+      setFill({ cartId, slot: slotIndex });
+    }
+  };
+
+  const [fill, setFill] = useState<{ cartId: string; slot: number } | null>(null);
+  // Leituras desta abertura: código -> onde entrou e de onde veio
+  const filledRef = useRef(new Map<string, { id: string; slot: number; cartId: string | null; cartSlot: number | null }>());
+  const fillCart = fill ? localSnapshot.carts.find((c) => c.id === fill.cartId) : undefined;
+
+  const freeSlots = () => {
+    if (!fill || !fillCart) return [] as number[];
+    const total = fillCart.shelves * fillCart.per_shelf;
+    const taken = new Set(Array.from(filledRef.current.values(), (v) => v.slot));
+    // Começa na vaga tocada e segue em ordem
+    return Array.from({ length: total }, (_, i) => (fill.slot + i) % total).filter(
+      (i) => !fillCart.slots[i] && !taken.has(i)
+    );
+  };
+
+  const handleFillScan = async (_data: string, code: string) => {
+    const free = freeSlots();
+    if (!fill || !free.length) return { ok: false, message: 'Este carrinho não tem mais vagas.' };
+    const { data, error } = await (supabase.from as any)('chromebooks')
+      .select('id, cart_id, cart_slot, room_id')
+      .eq('chromebook_id', code)
+      .maybeSingle();
+    if (error) return { ok: false, message: 'Não foi possível consultar o inventário.' };
+    if (!data) return { ok: false, message: `${code} não está no inventário.` };
+    if (data.room_id) return { ok: false, message: `${code} está fixo numa sala.` };
+    if (data.cart_id === fill.cartId) return { ok: false, message: `${code} já está neste carrinho.` };
+    try {
+      await assignChromebookToSlot(data.id, fill.cartId, free[0]);
+    } catch (err: any) {
+      return { ok: false, message: err?.message || 'Não foi possível adicionar.' };
+    }
+    filledRef.current.set(code, { id: data.id, slot: free[0], cartId: data.cart_id, cartSlot: data.cart_slot });
+    await onRefresh();
+    if (free.length === 1) {
+      toast.success('Carrinho completo!');
+      setFill(null);
+    }
+    return { ok: true };
+  };
+
+  const handleFillUndo = async (code: string) => {
+    const item = filledRef.current.get(code);
+    if (!item) return;
+    try {
+      if (item.cartId && item.cartSlot !== null) await assignChromebookToSlot(item.id, item.cartId, item.cartSlot);
+      else await removeChromebookToTray(item.id);
+      filledRef.current.delete(code);
+      await onRefresh();
+    } catch (err: any) {
+      toast.error(err?.message || 'Não foi possível desfazer.');
+    }
   };
 
   const openBulkFromSelection = () => {
@@ -1094,6 +1159,14 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
           }}
         />
       )}
+
+      <QRCodeReader
+        open={Boolean(fill)}
+        onOpenChange={(open) => !open && setFill(null)}
+        onScan={handleFillScan}
+        onUndo={(code) => void handleFillUndo(code)}
+        title={`Adicionar em ${fillCart?.name ?? 'carrinho'}`}
+      />
 
       {qrModal && (
         <CartQrModal
