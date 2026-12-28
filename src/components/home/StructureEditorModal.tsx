@@ -74,7 +74,7 @@ const RoomRow: React.FC<RoomRowProps> = ({
   const firstEq = room.equipments[0];
 
   return (
-    <div className={cn('px-3 sm:px-4 py-2.5 grid grid-cols-1 gap-2.5 sm:items-center transition-colors hover:bg-light-surface-container-low/60 dark:hover:bg-dark-surface-container/35', areas.length > 0 ? 'sm:grid-cols-[minmax(0,1fr)_minmax(130px,170px)_minmax(180px,240px)_36px]' : 'sm:grid-cols-[minmax(0,1fr)_minmax(230px,300px)_36px]')}>
+    <div className={cn('px-3 sm:px-4 py-2.5 grid grid-cols-[minmax(0,1fr)_36px] gap-2.5 sm:items-center transition-colors hover:bg-light-surface-container-low/60 dark:hover:bg-dark-surface-container/35', areas.length > 0 ? 'sm:grid-cols-[minmax(0,1fr)_minmax(130px,170px)_minmax(180px,240px)_36px]' : 'sm:grid-cols-[minmax(0,1fr)_minmax(230px,300px)_36px]')}>
       {/* Nome da sala */}
       <div className="flex items-center gap-2.5 min-w-0">
         <span
@@ -107,7 +107,7 @@ const RoomRow: React.FC<RoomRowProps> = ({
           aria-label={`Espaço da sala ${room.name}`}
           value={room.area || ''}
           onChange={(e) => onMoveArea(room.id, e.target.value || null)}
-          className={cn(FIELD, 'w-full min-w-0 truncate')}
+          className={cn(FIELD, 'w-full min-w-0 truncate max-sm:col-span-2')}
         >
           <option value="">{principalName}</option>
           {areas.map((area) => <option key={area} value={area}>{area}</option>)}
@@ -115,7 +115,7 @@ const RoomRow: React.FC<RoomRowProps> = ({
       )}
 
       {/* Chromebooks fixos */}
-      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+      <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-sm:col-span-2">
         {room.equipments.map((eq) => (
           <span
             key={eq.id}
@@ -184,21 +184,11 @@ const RoomRow: React.FC<RoomRowProps> = ({
         onClick={() => onDelete(room.id)}
         title="Remover sala"
         aria-label={`Remover sala ${room.name}`}
-        className="hidden sm:grid w-9 h-9 place-items-center rounded-lg border border-transparent text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80 hover:border-light-error/30 hover:text-light-error dark:hover:text-dark-error hover:bg-light-error-container/40 dark:hover:bg-dark-error-container/30 transition-all"
+        className="grid max-sm:col-start-2 max-sm:row-start-1 w-9 h-9 place-items-center rounded-lg border border-transparent text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80 hover:border-light-error/30 hover:text-light-error dark:hover:text-dark-error hover:bg-light-error-container/40 dark:hover:bg-dark-error-container/30 transition-all"
       >
         <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
           delete
         </span>
-      </button>
-      <button
-        type="button"
-        onClick={() => onDelete(room.id)}
-        className="sm:hidden inline-flex items-center justify-center gap-1 h-8 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 font-label text-xs font-medium text-light-error dark:text-dark-error hover:bg-light-error-container/40 dark:hover:bg-dark-error-container/30 transition-colors"
-      >
-        <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-          delete
-        </span>
-        Remover sala
       </button>
     </div>
   );
@@ -380,7 +370,19 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
   };
 
   const handleDeleteRoom = (id: string) => {
+    const index = draftRooms.findIndex((r) => r.id === id);
+    const removed = draftRooms[index];
+    if (!removed) return;
     setDraftRooms((prev) => prev.filter((r) => r.id !== id));
+    toast(`${removed.name || 'Sala'} removida`, {
+      action: {
+        label: 'Desfazer',
+        onClick: () =>
+          setDraftRooms((prev) =>
+            prev.some((r) => r.id === id) ? prev : [...prev.slice(0, index), removed, ...prev.slice(index)]
+          ),
+      },
+    });
   };
 
   const handleUnlinkEquipment = (roomId: string, eqId: string) => {
@@ -505,7 +507,7 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
         aria-modal="true"
         aria-labelledby="struct-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="modal-animate-in w-full sm:max-w-4xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-t-2xl sm:rounded-2xl flex flex-col max-h-[88vh] sm:max-h-[90vh] overflow-hidden shadow-2xl"
+        className="modal-animate-in w-full sm:max-w-4xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-t-2xl sm:rounded-2xl flex flex-col h-[94dvh] sm:h-auto sm:max-h-[90vh] overflow-hidden shadow-2xl"
       >
         {/* Mobile drag handle */}
         <div className="sm:hidden flex justify-center pt-2 pb-1">
@@ -621,7 +623,7 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
                 </div>
               </div>
             )}
-            <nav aria-label="Espaços do andar" className="flex flex-wrap items-center gap-1.5">
+            <nav aria-label="Espaços do andar" className="flex items-center gap-1 overflow-x-auto no-scrollbar border-b border-light-outline-variant/70 dark:border-dark-outline-variant">
               {sortedAreas.map((area) => (
                 <button key={area || '__principal'} type="button" aria-pressed={selectedArea === area}
                   onClick={() => { setSelectedArea(area); setSearch(''); setBatchOpen(false); }}
@@ -636,71 +638,95 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
                     const target = sortedAreas[sortedAreas.indexOf(area) + step];
                     if (step && target !== undefined) { e.preventDefault(); moveArea(area || '', target || ''); }
                   }}
-                  className={cn(SECONDARY_BTN, selectedArea === area && 'bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary')}>
+                  className={cn(
+                    'h-10 px-3 shrink-0 inline-flex items-center gap-1.5 border-b-2 -mb-px font-label text-[13px] transition-colors',
+                    selectedArea === area
+                      ? 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary font-semibold'
+                      : 'border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                  )}>
                   {area || principalName} <span className="tabular-nums text-xs">{roomsOnFloor.filter((r) => (r.area || null) === area).length}</span>
                 </button>
               ))}
-              <button type="button" onClick={() => setAreaOpen(true)} className={SECONDARY_BTN}>+ Novo espaço</button>
+              <button type="button" aria-label="+ Novo espaço" onClick={() => setAreaOpen(true)} className="h-10 px-3 shrink-0 font-label text-[13px] font-medium text-light-primary dark:text-dark-primary">+ Espaço</button>
             </nav>
             {areaOpen && (
               <div className="flex flex-wrap items-center gap-2">
                 <input aria-label="Nome do espaço" value={areaName} onChange={(e) => setAreaName(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') handleCreateArea(); }} placeholder="Nome do espaço" className={FIELD} />
+                  onKeyDown={(e) => { if (e.key === 'Enter') handleCreateArea(); }} placeholder="Nome do espaço" autoFocus className={cn(FIELD, 'flex-1 min-w-[160px]')} />
                 <button type="button" disabled={!areaName.trim()} onClick={handleCreateArea} className={SECONDARY_BTN}>Criar</button>
               </div>
             )}
-            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">Ao criar um espaço, a primeira sala dele é criada junto.</p>
             {/* 2. Salas do andar */}
             <section aria-labelledby="struct-rooms-label">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <h3
-                    id="struct-rooms-label"
-                    className="font-headline text-[14px] font-semibold text-light-on-surface dark:text-dark-on-surface truncate"
-                  >
-                    Salas de {selectedArea || principalName} · {FLOOR_NAMES[selectedFloor]}
-                  </h3>
-                  <span className="h-5 inline-flex items-center px-2 rounded-md bg-light-surface-container/70 dark:bg-dark-surface-container/70 font-mono text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums whitespace-nowrap">
-                    {roomsInArea.length}
+              <h3 id="struct-rooms-label" className="sr-only">
+                Salas de {selectedArea || principalName} · {FLOOR_NAMES[selectedFloor]}
+              </h3>
+              <div className="flex items-center gap-2 mb-2">
+                {showSearch ? (
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Buscar sala ou CHR…"
+                    aria-label="Buscar sala ou Chromebook"
+                    className={cn(FIELD, 'flex-1 min-w-0')}
+                  />
+                ) : (
+                  <span className="flex-1 text-[13px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {roomsInArea.length} {roomsInArea.length === 1 ? 'sala' : 'salas'}
                   </span>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  {showSearch && (
-                    <div className="relative">
-                      <span
-                        className="material-symbols-outlined text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                        aria-hidden="true"
-                      >
-                        search
-                      </span>
-                      <input
-                        type="text"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Buscar sala..."
-                        aria-label="Buscar sala ou Chromebook"
-                        className="w-full sm:w-40 h-8 pl-8 pr-2.5 rounded-lg border border-transparent bg-light-surface-container/70 dark:bg-dark-surface-container/70 font-body text-[13px] text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/80 dark:placeholder:text-dark-on-surface-variant/70 focus:bg-light-surface-container-lowest dark:focus:bg-dark-surface focus:border-light-primary/60 dark:focus:border-dark-primary/60 focus:outline-none transition-colors"
-                      />
-                    </div>
-                  )}
-                  {floors.length > 1 && (
-                    <button type="button" onClick={() => setPendingRemoveFloor(selectedFloor)} className={SECONDARY_BTN}>
-                      Excluir andar
-                    </button>
-                  )}
-                  <button type="button" onClick={() => setBatchOpen(true)} className={SECONDARY_BTN}>
-                    Criar em lote
-                  </button>
-                  <button type="button" onClick={handleAddRoom} className={SECONDARY_BTN}>
-                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                      add
-                    </span>
-                    Nova sala
-                  </button>
-                </div>
+                )}
+                <button type="button" aria-label="Criar em lote" onClick={() => setBatchOpen(true)} className={cn(SECONDARY_BTN, 'h-9 shrink-0')}>
+                  Em lote
+                </button>
+                <button type="button" onClick={handleAddRoom} className={cn('inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[13px] font-semibold hover:opacity-95 active:scale-[0.98] transition-all', 'shrink-0')}>
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+                  Nova sala
+                </button>
               </div>
 
+              {/* Adicionar em lote (recolhido por padrão) */}
+              <div className={batchOpen ? 'mb-2' : undefined}>
+                {batchOpen ? (
+                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-2.5">
+                    <label
+                      htmlFor="struct-batch"
+                      className="font-label text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
+                    >
+                      Salas em lote
+                    </label>
+                    <input
+                      id="struct-batch"
+                      type="text"
+                      value={batchText}
+                      onChange={(e) => setBatchText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleCreateBatch();
+                      }}
+                      placeholder="Ex.: 201, 202, 203 ou 201-205"
+                      className={cn(FIELD, 'flex-1 min-w-[180px]')}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleCreateBatch}
+                      disabled={!batchText.trim()}
+                      className="h-8 px-3 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-xs font-semibold hover:opacity-95 disabled:opacity-50 transition-opacity"
+                    >
+                      Criar salas
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBatchOpen(false);
+                        setBatchText('');
+                      }}
+                      className="h-8 px-2.5 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 font-label text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
+                    >
+                      Fechar
+                    </button>
+                  </div>
+                ) : null}
+              </div>
               {floorRooms.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-4 py-6 flex flex-col items-center gap-2.5 text-center">
                   <span
@@ -768,48 +794,16 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
                 </div>
               )}
 
-              {/* Adicionar em lote (recolhido por padrão) */}
-              <div className="mt-2">
-                {batchOpen ? (
-                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-2.5">
-                    <label
-                      htmlFor="struct-batch"
-                      className="font-label text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
-                    >
-                      Salas em lote
-                    </label>
-                    <input
-                      id="struct-batch"
-                      type="text"
-                      value={batchText}
-                      onChange={(e) => setBatchText(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') handleCreateBatch();
-                      }}
-                      placeholder="Ex.: 201, 202, 203 ou 201-205"
-                      className={cn(FIELD, 'flex-1 min-w-[180px]')}
-                    />
-                    <button
-                      type="button"
-                      onClick={handleCreateBatch}
-                      disabled={!batchText.trim()}
-                      className="h-8 px-3 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-xs font-semibold hover:opacity-95 disabled:opacity-50 transition-opacity"
-                    >
-                      Criar salas
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBatchOpen(false);
-                        setBatchText('');
-                      }}
-                      className="h-8 px-2.5 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 font-label text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
-                    >
-                      Fechar
-                    </button>
-                  </div>
-                ) : null}
-              </div>
+              {floors.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setPendingRemoveFloor(selectedFloor)}
+                  className="mt-3 h-9 inline-flex items-center gap-1.5 font-label text-xs font-medium text-light-error dark:text-dark-error hover:underline"
+                >
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">delete</span>
+                  Excluir o andar {FLOOR_NAMES[selectedFloor]}
+                </button>
+              )}
             </section>
           </div>
         </div>
