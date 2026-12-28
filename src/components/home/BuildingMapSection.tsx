@@ -82,6 +82,12 @@ export const BuildingMapSection: React.FC = () => {
   const [inspectedRoom, setInspectedRoom] = useState<BuildingRoom | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [localRooms, setLocalRooms] = useState<BuildingRoom[]>([]);
+  // Salas que existiam quando o editor foi aberto: só essas podem ser excluídas por ele
+  const knownIdsRef = useRef<string[]>([]);
+  useEffect(() => {
+    if (structOpen) knownIdsRef.current = localRooms.map((r) => r.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [structOpen]);
   const [targetFloor, setTargetFloor] = useState<Exclude<FloorTab, 'all'>>('2Andar');
   const [loadingBuilding, setLoadingBuilding] = useState(true);
   const [buildingError, setBuildingError] = useState<string | null>(null);
@@ -1403,7 +1409,7 @@ export const BuildingMapSection: React.FC = () => {
         areaOrder={areaOrder}
         onClose={() => setStructOpen(false)}
         onSave={async (updated, order) => {
-          await saveRoomsStructure(updated);
+          await saveRoomsStructure(updated, knownIdsRef.current);
           if (order) await saveAreaOrder(order);
           await loadBuilding();
           toast.success('Estrutura do prédio salva no banco de dados!');

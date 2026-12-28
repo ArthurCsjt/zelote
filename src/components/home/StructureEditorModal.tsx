@@ -265,7 +265,9 @@ export const StructureEditorModal: React.FC<StructureEditorModalProps> = ({
         setPrincipalNames(JSON.parse(localStorage.getItem('zelote_space_names') || '{}') || {});
       } catch { setPrincipalNames({}); }
     }
-  }, [open, rooms]);
+  // Só ao abrir: atualizações do banco não podem apagar o que está sendo editado
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
