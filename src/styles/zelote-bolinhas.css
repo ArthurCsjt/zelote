@@ -1,0 +1,20 @@
+/* Bolinhas acendem em volta do mouse (atrás dos carrinhos e das salas) */
+.stitch-dot-canvas { isolation: isolate; --luz: #4c6ff5; }
+.dark .stitch-dot-canvas { --luz: #9db4ff; }
+.stitch-dot-canvas::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(var(--luz) 1.6px, transparent 2px) 0 0 / 22px 22px,
+    radial-gradient(160px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--luz) 14%, transparent), transparent 100%);
+  -webkit-mask-image: radial-gradient(160px circle at var(--mx, 50%) var(--my, 50%), #000, transparent 100%);
+  mask-image: radial-gradient(160px circle at var(--mx, 50%) var(--my, 50%), #000, transparent 100%);
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+@media (hover: hover) {
+  .stitch-dot-canvas:hover::before { opacity: 1; }
+}
