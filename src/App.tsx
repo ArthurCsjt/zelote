@@ -33,6 +33,7 @@ const SchedulingPage = React.lazy(() => import("./pages/SchedulingPage"));
 const UpdatePasswordPage = React.lazy(() => import("./pages/UpdatePassword"));
 const AuthCallback = React.lazy(() => import("./pages/AuthCallback"));
 const PlatformAdminPage = React.lazy(() => import("./pages/PlatformAdminPage"));
+const EquipmentPage = React.lazy(() => import("./pages/EquipmentPage"));
 const LegalPage = React.lazy(() => import("./pages/LegalPage"));
 
 // Fallback visual centralizado durante o carregamento de novas rotas
@@ -159,6 +160,12 @@ const App = () => {
                       <Route path="/" element={
                         <ProtectedRoute>
                           <Index />
+                        </ProtectedRoute>
+                      } />
+
+                      <Route path="/equipamento/:code" element={
+                        <ProtectedRoute>
+                          <EquipmentPage />
                         </ProtectedRoute>
                       } />
 
