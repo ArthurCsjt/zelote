@@ -58,6 +58,9 @@ export const EquipmentDetails: React.FC<Props> = ({ code, cartLabel }) => {
           </React.Fragment>
         ))}
       </dl>
+      <a href={`/equipamento/${encodeURIComponent(item.chromebook_id)}`} className="flex h-11 items-center justify-center rounded-lg border border-light-outline-variant dark:border-dark-outline-variant font-semibold">
+        Abrir prontuário completo
+      </a>
       {warning && <p role="status" className="rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-300 px-2.5 py-1.5">{warning}</p>}
     </div>
   );

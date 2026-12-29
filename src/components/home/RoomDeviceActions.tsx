@@ -67,6 +67,7 @@ export const RoomDeviceActions: React.FC<Props> = ({ equipment, roomId, rooms, o
 
   return (
     <div className="flex flex-wrap gap-2">
+      <a href={`/equipamento/${encodeURIComponent(code)}`} className={cn(BTN, 'inline-flex items-center')}>Prontuário</a>
       {onLoan &&
         (confirming ? (
           <>
