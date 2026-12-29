@@ -140,17 +140,17 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
       <section
         id="hero-banner"
         aria-label="Boas-vindas e marca da instituição"
-        className="relative overflow-hidden bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/80 dark:border-dark-outline-variant/80 rounded-2xl shadow-sm p-3.5 sm:px-6 sm:py-5 flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_auto_auto] lg:grid-cols-[1.2fr_auto_1fr] md:items-center gap-3 md:gap-x-6 transition-shadow duration-200"
+        className="relative overflow-hidden bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/80 dark:border-dark-outline-variant/80 rounded-2xl shadow-sm p-3.5 sm:px-6 sm:py-5 max-sm:p-3 flex flex-col max-sm:flex-row max-sm:items-center md:grid md:grid-cols-[minmax(0,1fr)_auto_auto] lg:grid-cols-[1.2fr_auto_1fr] md:items-center gap-3 md:gap-x-6 transition-shadow duration-200"
       >
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 -right-24 h-56 w-56 rounded-full bg-light-primary/[0.04] dark:bg-dark-primary/[0.06] blur-3xl"
         />
 
-        <div className="relative min-w-0">
+        <div className="relative min-w-0 max-sm:flex-1">
           <h1
             id="hero-greeting"
-            className="font-headline text-[21px] sm:text-[26px] lg:text-[30px] leading-[1.15] font-bold text-light-on-surface dark:text-dark-on-surface tracking-tight"
+            className="font-headline text-[18px] sm:text-[26px] lg:text-[30px] leading-[1.15] font-bold text-light-on-surface dark:text-dark-on-surface tracking-tight"
           >
             {(displayNameCapitalized ? `${greeting}, ${displayNameCapitalized}` : greeting)
               .split(' ')
@@ -163,7 +163,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
 
           <div
             id="hero-summary"
-            className="mt-2 flex flex-wrap items-center gap-1.5 sm:gap-2 font-body text-[11.5px] sm:text-[12px] leading-5 text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums"
+            className="mt-2 max-sm:mt-1 max-sm:gap-x-3 max-sm:gap-y-0 max-sm:[&>span]:p-0 max-sm:[&>span]:border-0 max-sm:[&>span]:bg-transparent flex flex-wrap items-center gap-1.5 sm:gap-2 font-body text-[11.5px] sm:text-[12px] leading-5 text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums"
           >
             <span className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg bg-light-surface-container-low/80 dark:bg-dark-surface-container/70 border border-light-outline-variant/50 dark:border-dark-outline-variant/50 whitespace-nowrap">
               <span className="w-1.5 h-1.5 rounded-full bg-success shrink-0" aria-hidden="true" />
@@ -204,13 +204,13 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                 >
                   {criticalCount}
                 </b>{' '}
-                atrasos (+24h)
+                atrasos
               </span>
             </span>
           </div>
         </div>
 
-        <div className="relative flex items-center justify-between gap-2 pt-2.5 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 md:contents">
+        <div className="relative flex items-center justify-between gap-2 pt-2.5 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 max-sm:p-0 max-sm:border-0 max-sm:shrink-0 md:contents">
           <div className="relative flex items-center min-w-0 lg:justify-center lg:border-x lg:border-light-outline-variant/50 dark:lg:border-dark-outline-variant/50 lg:px-7">
             <button
               id="btn-school-brand"
@@ -243,7 +243,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                   </span>
                 )}
               </div>
-              <div className="text-left min-w-0 flex-1 sm:max-w-[200px]">
+              <div className="text-left min-w-0 flex-1 sm:max-w-[200px] max-sm:sr-only">
                 <div className="font-headline text-[12.5px] sm:text-[14px] font-semibold leading-tight text-light-on-surface dark:text-dark-on-surface truncate">
                   {brandName || 'Instituição não carregada'}
                 </div>
@@ -256,7 +256,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
             </button>
           </div>
 
-          <div className="relative flex items-center justify-end shrink-0">
+          <div className="relative flex items-center justify-end shrink-0 max-sm:hidden">
             <div className="inline-flex flex-col items-end gap-1 min-w-0 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-light-surface-container-low/60 dark:bg-dark-surface-container/50 border border-light-outline-variant/50 dark:border-dark-outline-variant/50">
               <div
                 id="hero-date"
