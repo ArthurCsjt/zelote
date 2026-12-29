@@ -1,3 +1,4 @@
+import '@/lib/dotSpotlight';
 import { RoomRoundModal } from './RoomRoundModal';
 import '@/styles/zelote-map.css';
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
