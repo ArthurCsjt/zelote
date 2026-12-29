@@ -37,13 +37,21 @@ function useLoad<T>(load: (() => Promise<T>) | null, key: string) {
   return { ...state, reload: useCallback(() => setVersion((v) => v + 1), []) };
 }
 
+const PAGE_SIZE = 10;
+const PAGE_BTN = 'h-11 px-4 inline-flex items-center gap-1 text-sm font-semibold disabled:opacity-35';
+
 const Timeline = ({ items, error, empty }: { items: api.TimelineItem[] | null; error: string | null; empty: string }) => {
+  const [page, setPage] = useState(0);
   if (error) return <p role="alert" className="text-sm text-amber-600">{error}</p>;
   if (!items) return <p role="status" className="text-sm opacity-70">Carregando…</p>;
   if (!items.length) return <p className="text-sm opacity-70">{empty}</p>;
+  const pages = Math.ceil(items.length / PAGE_SIZE);
+  const current = Math.min(page, pages - 1);
+  const start = current * PAGE_SIZE;
   return (
+    <div className="space-y-4">
     <ol className="space-y-3 border-l-2 border-light-outline-variant/60 dark:border-dark-outline-variant pl-4">
-      {items.map((i, n) => (
+      {items.slice(start, start + PAGE_SIZE).map((i, n) => (
         <li key={n} className="relative">
           <span className="absolute -left-[21px] top-1.5 w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary" aria-hidden="true" />
           <p className="text-sm font-semibold">{i.title}</p>
@@ -52,6 +60,18 @@ const Timeline = ({ items, error, empty }: { items: api.TimelineItem[] | null; e
         </li>
       ))}
     </ol>
+      {pages > 1 && (
+        <nav aria-label="Páginas" className="flex flex-col items-center gap-2">
+          <div className="inline-flex divide-x divide-light-outline-variant dark:divide-dark-outline-variant rounded-xl border border-light-outline-variant dark:border-dark-outline-variant">
+            <button type="button" className={PAGE_BTN} disabled={current === 0} onClick={() => setPage(current - 1)}>‹ Mais novos</button>
+            <button type="button" className={PAGE_BTN} disabled={current === pages - 1} onClick={() => setPage(current + 1)}>Mais antigos ›</button>
+          </div>
+          <p role="status" className="text-xs opacity-60">
+            {start + 1}–{Math.min(start + PAGE_SIZE, items.length)} de {items.length}
+          </p>
+        </nav>
+      )}
+    </div>
   );
 };
 
