@@ -119,6 +119,7 @@ const Layout: React.FC<LayoutProps> = ({
   const [timelineFilter, setTimelineFilter] = React.useState('all');
 
   const canSeeHistory = role === 'admin' || role === 'super_admin';
+  const MENU_ITEM = 'h-11 gap-3 cursor-pointer rounded-lg text-sm focus:bg-zinc-100 dark:focus:bg-zinc-800';
 
   const { data: loanHistory = [], isLoading: historyLoading } = useQuery({
     queryKey: ['loan-history-timeline'],
@@ -337,106 +338,67 @@ const Layout: React.FC<LayoutProps> = ({
                       </span>
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-72 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-light-outline-variant dark:border-dark-outline-variant shadow-xl rounded-xl p-2">
-                    <div className="px-2 py-1.5">
-                      <p className="text-sm font-semibold text-foreground truncate">{user.email}</p>
-                      <p className="text-xs text-muted-foreground capitalize">{role || 'Usuário'}</p>
+                  <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-16px)] bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-light-outline-variant dark:border-dark-outline-variant shadow-xl rounded-xl p-2">
+                    <div className="flex items-center gap-3 px-2 py-2">
+                      <div className="h-11 w-11 shrink-0 rounded-full bg-blue-600 grid place-items-center text-white text-base font-bold" aria-hidden="true">
+                        {user.email?.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-foreground truncate">
+                          {(user.email?.split('@')[0] || '').split('.').map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(' ')}
+                        </p>
+                        <p className="text-xs text-muted-foreground truncate" title={user.email}>{user.email}</p>
+                        <span className="mt-1 inline-block rounded-full bg-blue-600/10 text-blue-700 dark:text-blue-300 px-2 py-0.5 text-[11px] font-semibold">
+                          {role === 'super_admin' ? 'Superadministrador' : role === 'admin' ? 'Administrador' : role === 'professor' ? 'Professor' : 'Usuário'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Temas: Claro, Azul, Preto */}
+                    <div role="group" aria-label="Aparência" className="mt-1 mb-1 grid grid-cols-3 gap-1 p-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container">
+                      {([
+                        { key: 'light', label: 'Claro', dot: 'bg-white border-slate-300' },
+                        { key: 'azul', label: 'Azul', dot: 'bg-blue-800 border-blue-400' },
+                        { key: 'dark', label: 'Preto', dot: 'bg-black border-zinc-500' },
+                      ] as const).map((opt) => (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          aria-pressed={themeMode === opt.key}
+                          onClick={() => handleSelectThemeMode(opt.key)}
+                          className={cn(
+                            'h-9 inline-flex items-center justify-center gap-1.5 rounded-full text-[13px] font-medium transition-all',
+                            themeMode === opt.key
+                              ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high shadow-sm font-semibold text-foreground'
+                              : 'text-muted-foreground hover:text-foreground'
+                          )}
+                        >
+                          <span className={cn('h-3 w-3 rounded-full border', opt.dot)} aria-hidden="true" />
+                          {opt.label}
+                        </button>
+                      ))}
                     </div>
                     <DropdownMenuSeparator className="bg-border/50" />
 
-                    {/* Seletor dos 3 temas: Claro, Azul, Preto */}
-                    <div className="px-2 py-2">
-                      <div className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-2">
-                        Aparência
-                      </div>
-                      <div className="grid grid-cols-3 gap-2">
-                        {(
-                          [
-                            {
-                              key: 'light',
-                              label: 'Claro',
-                              previewCls: 'border-light-outline-variant bg-light-surface-container-lowest',
-                              barCls: 'bg-light-primary',
-                            },
-                            {
-                              key: 'azul',
-                              label: 'Azul',
-                              previewCls: 'border-dark-outline-variant bg-dark-primary-container',
-                              barCls: 'bg-dark-primary',
-                            },
-                            {
-                              key: 'dark',
-                              label: 'Preto',
-                              previewCls: 'border-dark-outline-variant bg-dark-surface',
-                              barCls: 'bg-dark-primary',
-                            },
-                          ] as const
-                        ).map((opt) => {
-                          const active = themeMode === opt.key;
-                          return (
-                            <button
-                              key={opt.key}
-                              type="button"
-                              aria-pressed={active}
-                              onClick={() => handleSelectThemeMode(opt.key)}
-                              className={`theme-btn group flex flex-col items-center gap-1.5 p-2 rounded-sm transition-colors ${
-                                active
-                                  ? 'border-2 border-light-primary dark:border-dark-primary bg-light-primary/5 dark:bg-dark-primary/10'
-                                  : 'border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary'
-                              }`}
-                            >
-                              <span className={`w-full h-7 rounded-xs border relative overflow-hidden block ${opt.previewCls}`}>
-                                <span className={`absolute left-1.5 bottom-1.5 w-4 h-1 rounded-full ${opt.barCls}`} />
-                              </span>
-                              <span
-                                className={`font-label text-label-sm ${
-                                  active
-                                    ? 'text-light-on-surface dark:text-dark-on-surface'
-                                    : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
-                                }`}
-                              >
-                                {opt.label}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                    <DropdownMenuSeparator className="bg-border/50" />
-
-                    <DropdownMenuItem
-                      onClick={() => navigate('/settings')}
-                      className="cursor-pointer rounded-lg focus:bg-zinc-100 dark:focus:bg-zinc-800"
-                    >
-                      <Settings className="h-4 w-4 mr-2 text-primary" />
+                    <DropdownMenuItem onClick={() => navigate('/settings')} className={MENU_ITEM}>
+                      <Settings className="h-4 w-4 opacity-60" />
                       Configurações
                     </DropdownMenuItem>
-
-                    {(role === 'admin' || role === 'super_admin') && (
-                      <DropdownMenuItem
-                        onClick={() => navigate('/historico')}
-                        className="cursor-pointer rounded-lg focus:bg-zinc-100 dark:focus:bg-zinc-800"
-                      >
-                        <History className="h-4 w-4 mr-2 text-primary" />
-                        Histórico Completo
-                      </DropdownMenuItem>
+                    {canSeeHistory && (
+                    <DropdownMenuItem onClick={() => navigate('/historico')} className={MENU_ITEM}>
+                      <History className="h-4 w-4 opacity-60" />
+                      Histórico completo
+                    </DropdownMenuItem>
                     )}
-
                     {role === 'super_admin' && (
-                      <DropdownMenuItem
-                        onClick={() => navigate('/admin-saas')}
-                        className="cursor-pointer rounded-lg focus:bg-zinc-100 dark:focus:bg-zinc-800"
-                      >
-                        <Shield className="h-4 w-4 mr-2 text-primary" />
-                        Painel SaaS
-                      </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('/admin-saas')} className={MENU_ITEM}>
+                      <Shield className="h-4 w-4 opacity-60" />
+                      Painel SaaS
+                    </DropdownMenuItem>
                     )}
-
-                    <DropdownMenuItem
-                      onClick={handleLogout}
-                      className="cursor-pointer rounded-lg text-red-600 focus:text-red-600 focus:bg-red-50 dark:focus:bg-red-950/30"
-                    >
-                      <LogOut className="h-4 w-4 mr-2" />
+                    <DropdownMenuSeparator className="bg-border/50" />
+                    <DropdownMenuItem onClick={handleLogout} className={cn(MENU_ITEM, 'text-red-600 focus:text-red-600 focus:bg-red-50 dark:focus:bg-red-950/30')}>
+                      <LogOut className="h-4 w-4" />
                       Sair
                     </DropdownMenuItem>
                   </DropdownMenuContent>
