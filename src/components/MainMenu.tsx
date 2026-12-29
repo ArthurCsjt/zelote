@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { QrCode, X } from 'lucide-react';
 import { requestCamera } from '@/lib/cameraRequest';
+import { QRCodeReader } from '@/components/QRCodeReader';
 import { fetchCartsWithSlots } from '@/services/cartService';
 import { getLoanHistory } from '@/services/loanService';
 import { supabase } from '@/integrations/supabase/client';
@@ -27,6 +28,7 @@ import { LiquidGlassTabBar, type LiquidGlassTabItem } from '@/components/ui/liqu
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { toast } from 'sonner';
 import '@/styles/zelote-home.css';
+import '@/styles/zelote-mobile.css';
 import '@/styles/liquid-glass-nav.css';
 import '@/styles/zelote-motion.css';
 
@@ -272,6 +274,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
   const [snapshot, setSnapshot] = useState<CartsSnapshot>(() => cachedFleet ?? EMPTY_SNAPSHOT);
   const [fleetLoading, setFleetLoading] = useState(true);
   const [fleetError, setFleetError] = useState<string | null>(null);
+  const [quickScan, setQuickScan] = useState(false);
+  const navigate = useNavigate();
   const [activities, setActivities] = useState<ActivityFeedItem[]>([]);
   const [activityLoading, setActivityLoading] = useState(true);
   const [activityError, setActivityError] = useState<string | null>(null);
@@ -428,6 +432,14 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
   return (
     <div className="zh-home min-h-screen pb-[calc(84px+env(safe-area-inset-bottom,0px))] lg:pb-8">
       <div className="flex-1 w-full max-w-none px-0 pt-0 pb-2 lg:pl-6 lg:pr-0 flex flex-col gap-4 sm:gap-5">
+        <QRCodeReader
+          open={quickScan}
+          onOpenChange={setQuickScan}
+          continuous={false}
+          title="Scan"
+          onScan={(_data, code) => navigate(`/equipamento/${encodeURIComponent(code)}`)}
+        />
+
         <div className={`zm-in ${showOn('hoje')}`}>
           <HeroBanner
             totalInCarts={(snapshot.counts.free || 0) + (snapshot.counts.loose || 0)}
@@ -436,7 +448,15 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onNavigate }) => {
           />
         </div>
 
-        <div style={{ '--zm': '60ms' } as React.CSSProperties} className={`zm-in lg:hidden grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 px-3 ${showOn('hoje')}`}>
+        <div style={{ '--zm': '60ms' } as React.CSSProperties} className={`zm-in max-lg:order-first lg:hidden grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 px-3 pt-3 ${showOn('hoje')}`}>
+          <button
+            type="button"
+            onClick={() => setQuickScan(true)}
+            className="col-span-full h-16 flex items-center justify-center gap-3 rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-lg font-semibold shadow-sm active:scale-[0.98] transition-transform"
+          >
+            <span className="material-symbols-outlined text-[28px] text-light-primary dark:text-dark-primary" aria-hidden="true">qr_code_scanner</span>
+            Scan
+          </button>
           {([
             { view: 'loan', label: 'Empréstimo', tone: 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary', line: 'border-white/30 dark:border-black/20' },
             { view: 'return', label: 'Devolução', tone: 'border border-light-primary text-light-primary dark:border-dark-primary dark:text-dark-primary', line: 'border-light-primary/40 dark:border-dark-primary/40' },
