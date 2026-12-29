@@ -164,9 +164,9 @@ export const ScanCard: React.FC<ScanCardProps> = ({ snapshot, onStartReturn, onL
     <>
       <section
         aria-label="Scan de equipamentos"
-        className="bg-white dark:bg-dark-surface-container-low border border-[#C9D4E4] dark:border-dark-outline-variant/80 rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_2px_rgba(15,23,42,0.05),0_8px_24px_-16px_rgba(15,23,42,0.22)] dark:shadow-sm p-4 flex flex-col gap-3 max-sm:flex-row max-sm:flex-wrap max-sm:items-center max-sm:p-2.5 max-sm:gap-2"
+        className="bg-white dark:bg-dark-surface-container-low border border-[#C9D4E4] dark:border-dark-outline-variant/80 rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_2px_rgba(15,23,42,0.05),0_8px_24px_-16px_rgba(15,23,42,0.22)] dark:shadow-sm p-4 flex flex-col gap-3 max-sm:p-2.5 max-sm:gap-2"
       >
-        <div className="flex items-start justify-between gap-2 max-sm:order-2">
+        <div className="flex items-start justify-between gap-2 max-sm:order-1">
           <div className="min-w-0 max-sm:sr-only">
             <h3 className="font-headline text-[15px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface">
               Scan
@@ -179,14 +179,14 @@ export const ScanCard: React.FC<ScanCardProps> = ({ snapshot, onStartReturn, onL
           <button
             type="button"
             onClick={() => setScannerOpen(true)}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[11.5px] font-semibold shadow-sm hover:opacity-95 active:scale-[0.98] transition-all shrink-0 max-sm:h-11 max-sm:px-4"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[11.5px] font-semibold shadow-sm hover:opacity-95 active:scale-[0.98] transition-all shrink-0 max-sm:w-full max-sm:justify-center max-sm:h-16 max-sm:rounded-2xl max-sm:text-lg max-sm:gap-3 max-sm:[&>svg]:w-7 max-sm:[&>svg]:h-7"
           >
             <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Ler QR</span>
+            <span>Ler QR<span className="sm:hidden"> Code</span></span>
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="relative flex items-center gap-1.5 max-sm:order-1 max-sm:flex-1 max-sm:min-w-0">
+        <form onSubmit={handleSubmit} className="relative flex items-center gap-1.5 max-sm:order-2">
           <div className="relative flex-1 min-w-0">
             <Search
               className="w-3.5 h-3.5 text-slate-400 dark:text-dark-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -196,9 +196,9 @@ export const ScanCard: React.FC<ScanCardProps> = ({ snapshot, onStartReturn, onL
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Digitar CHR024"
+              placeholder="ou digite o código"
               aria-label="Código do equipamento"
-              className="w-full h-9 max-sm:h-11 pl-8 pr-8 rounded-lg border border-[#D5DEEB] dark:border-dark-outline-variant/75 bg-[#F4F7FB] dark:bg-dark-surface font-mono text-[12px] uppercase text-slate-900 dark:text-dark-on-surface placeholder:normal-case placeholder:font-body placeholder:text-slate-400 dark:placeholder:text-dark-on-surface-variant/70 focus:bg-white dark:focus:bg-dark-surface focus:border-light-primary/60 dark:focus:border-dark-primary/60 focus:outline-none transition-colors"
+              className="w-full h-9 max-sm:h-10 max-sm:border-transparent max-sm:text-center max-sm:px-9 pl-8 pr-8 rounded-lg border border-[#D5DEEB] dark:border-dark-outline-variant/75 bg-[#F4F7FB] dark:bg-dark-surface font-mono text-[12px] uppercase text-slate-900 dark:text-dark-on-surface placeholder:normal-case placeholder:font-body placeholder:text-slate-400 dark:placeholder:text-dark-on-surface-variant/70 focus:bg-white dark:focus:bg-dark-surface focus:border-light-primary/60 dark:focus:border-dark-primary/60 focus:outline-none transition-colors"
             />
             {(query || selectedCode) && (
               <button
