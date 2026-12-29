@@ -13,6 +13,7 @@ interface RoomInspectorModalProps {
   /** Só administradores recebem as ações. */
   canManage?: boolean;
   onChanged?: () => void;
+  onStartRound?: () => void;
 }
 
 const STATUS_META: Record<string, { label: string; dot: string; badge: string }> = {
@@ -51,6 +52,7 @@ export const RoomInspectorModal: React.FC<RoomInspectorModalProps> = ({
   rooms = [],
   canManage = false,
   onChanged,
+  onStartRound,
 }) => {
   useEffect(() => {
     if (!room) return;
@@ -141,6 +143,17 @@ export const RoomInspectorModal: React.FC<RoomInspectorModalProps> = ({
                 .filter(Boolean)
                 .join(' · ')}
             </p>
+          )}
+
+          {onStartRound && (
+            <button
+              type="button"
+              onClick={onStartRound}
+              className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-sm font-semibold"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">qr_code_scanner</span>
+              Conferir equipamentos
+            </button>
           )}
 
           {/* Equipment list */}

@@ -1,3 +1,4 @@
+import { RoomRoundModal } from './RoomRoundModal';
 import '@/styles/zelote-map.css';
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { cn } from '@/lib/utils';
@@ -82,6 +83,7 @@ export const BuildingMapSection: React.FC = () => {
   const [inspectedRoom, setInspectedRoom] = useState<BuildingRoom | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [localRooms, setLocalRooms] = useState<BuildingRoom[]>([]);
+  const [roundRoom, setRoundRoom] = useState<BuildingRoom | null>(null);
   // Salas que existiam quando o editor foi aberto: só essas podem ser excluídas por ele
   const knownIdsRef = useRef<string[]>([]);
   useEffect(() => {
@@ -1541,10 +1543,20 @@ export const BuildingMapSection: React.FC = () => {
           </div>
         </div>
       )}
+      {roundRoom && (
+        <RoomRoundModal
+          room={roundRoom}
+          rooms={localRooms}
+          onClose={() => setRoundRoom(null)}
+          onChanged={() => void loadBuilding(true)}
+        />
+      )}
+
       <RoomInspectorModal
         room={openRoom}
         rooms={localRooms}
         canManage={isAdmin}
+        onStartRound={isAdmin && openRoom ? () => { setRoundRoom(openRoom); setInspectedRoom(null); } : undefined}
         onChanged={() => void loadBuilding(true)}
         floorLabel={openRoom ? FLOOR_LABELS[openRoom.floor as Exclude<FloorTab, 'all'>] : undefined}
         onClose={() => setInspectedRoom(null)}

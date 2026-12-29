@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { QrCode, RotateCcw, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { QRCodeReader } from '@/components/QRCodeReader';
+import { EquipmentDetails } from './EquipmentDetails';
 import type { CartChromebookItem, CartsSnapshot } from '@/types/carts';
 
 interface ScanCardProps {
@@ -214,7 +215,8 @@ export const ScanCard: React.FC<ScanCardProps> = ({ snapshot, onStartReturn, onL
 
         {notFound && (
           <div className="rounded-xl border border-dashed border-amber-500/40 bg-amber-500/10 px-3 py-2.5 font-body text-[12px] text-amber-800 dark:text-amber-200">
-            Equipamento <b className="font-mono">{selectedCode}</b> não encontrado nos carrinhos nem fora deles.
+            Equipamento <b className="font-mono">{selectedCode}</b> não está nos carrinhos nem entre os avulsos.
+            {selectedCode && <div className="mt-2 text-light-on-surface dark:text-dark-on-surface"><EquipmentDetails code={selectedCode} cartLabel={null} /></div>}
           </div>
         )}
 
@@ -256,6 +258,10 @@ export const ScanCard: React.FC<ScanCardProps> = ({ snapshot, onStartReturn, onL
               </div>
             </div>
 
+            <EquipmentDetails
+              code={result.item.chromebook_id}
+              cartLabel={result.cartName && result.shelfNumber && result.drawerNumber ? `${result.cartName} · Andar ${result.shelfNumber} · Slot ${String(result.drawerNumber).padStart(2, '0')}` : result.cartName}
+            />
             {isActiveLoan && (
               <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#DCE4F0] dark:border-dark-outline-variant/50">
                 <div className="min-w-0 font-body text-[11.5px] text-slate-600 dark:text-dark-on-surface-variant truncate">
