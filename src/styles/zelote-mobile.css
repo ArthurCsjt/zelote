@@ -9,7 +9,7 @@
   .zh-home .slot-tile[class*='text-['] { font-size: 11.5px; }
 
   /* Botões baixos continuam discretos, com área de toque maior */
-  .zh-home button.h-6, .zh-home button.h-7 { position: relative; }
+  .zh-home button.h-6:not(.absolute), .zh-home button.h-7:not(.absolute) { position: relative; }
   .zh-home button.h-6::after, .zh-home button.h-7::after { content: ''; position: absolute; inset: -8px -1px; }
 
   /* Evita o zoom automático do iPhone ao tocar num campo */
