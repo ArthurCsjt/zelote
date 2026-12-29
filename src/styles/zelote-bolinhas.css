@@ -1,5 +1,5 @@
 /* Cores das bolinhas em cada tema; o movimento é desenhado por lib/dotSpotlight.ts */
-.stitch-dot-canvas { isolation: isolate; --ponto: rgba(100, 116, 139, 0.3); --ponto-alto: #4c6ff5; --ponto-sombra: rgba(30, 41, 59, 0.22); }
+.stitch-dot-canvas { isolation: isolate; --ponto: rgba(100, 116, 139, 0.3); --ponto-alto: #93a5cc; --ponto-sombra: rgba(71, 85, 105, 0.07); }
 .dark .stitch-dot-canvas { --ponto: rgba(148, 163, 184, 0.2); --ponto-alto: #9db4ff; --ponto-sombra: rgba(0, 0, 0, 0.6); }
 html[data-theme="azul"] .stitch-dot-canvas { --ponto: rgba(147, 197, 253, 0.22); }
 html[data-theme="black"] .stitch-dot-canvas { --ponto: rgba(148, 163, 184, 0.16); }
