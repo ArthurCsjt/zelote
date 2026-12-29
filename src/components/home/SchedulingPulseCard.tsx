@@ -177,12 +177,6 @@ export const SchedulingPulseCard: React.FC<SchedulingPulseCardProps> = ({
             <h3 className="font-headline text-[15.5px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface truncate">
               Agenda da semana
             </h3>
-            {weekMinecraftTotal > 0 && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 font-label text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap tabular-nums">
-                <span className="w-1.5 h-1.5 rounded-[2px] bg-emerald-500" aria-hidden="true" />
-                Minecraft · {weekMinecraftTotal}
-              </span>
-            )}
           </div>
           <p className="mt-0.5 font-body text-[11.5px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
             Chromebooks agendados e horários de aula
@@ -202,9 +196,9 @@ export const SchedulingPulseCard: React.FC<SchedulingPulseCardProps> = ({
       </div>
 
       {/* Termômetro de uso do dia */}
-      <div className="relative rounded-xl border border-[#D5DEEB] dark:border-dark-outline-variant/65 bg-[#F4F7FB] dark:bg-dark-surface-container/55 p-3.5 space-y-2.5">
+      <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 font-label text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-dark-on-surface-variant">
+          <span className="inline-flex items-center gap-1.5 font-label text-[12px] font-semibold text-slate-700 dark:text-dark-on-surface">
             <span className="material-symbols-outlined text-[14px] text-slate-500 dark:text-dark-on-surface-variant" aria-hidden="true">
               device_thermostat
             </span>
@@ -215,7 +209,7 @@ export const SchedulingPulseCard: React.FC<SchedulingPulseCardProps> = ({
           </span>
         </div>
 
-        <div className="h-2.5 rounded-full bg-[#DCE4F0] dark:bg-dark-surface-container-high p-[2px] overflow-hidden">
+        <div className="h-1.5 rounded-full bg-[#E6ECF5] dark:bg-dark-surface-container-high overflow-hidden">
           <div
             className={cn('h-full rounded-full transition-[width] duration-300', tempMeta.bar)}
             style={{ width: `${Math.max(todayStats.total > 0 ? 8 : 0, usagePct)}%` }}
@@ -234,8 +228,8 @@ export const SchedulingPulseCard: React.FC<SchedulingPulseCardProps> = ({
       {/* Gráfico em blocos (estilo voxel / Minecraft) */}
       <div className="space-y-2">
         <div className="flex items-center justify-between text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          <span className="font-label font-semibold uppercase tracking-wide">Por dia (toque p/ ver aulas)</span>
-          <span className="inline-flex items-center gap-2 font-body text-[10.5px]">
+          <span className="font-label font-semibold">Toque num dia</span>
+          <span className={cn('inline-flex items-center gap-2 font-body text-[10.5px]', weekMinecraftTotal === 0 && 'invisible')}>
             <span className="inline-flex items-center gap-1">
               <span className="w-2 h-2 rounded-[2px] bg-light-primary dark:bg-dark-primary" /> Normal
             </span>
@@ -265,14 +259,14 @@ export const SchedulingPulseCard: React.FC<SchedulingPulseCardProps> = ({
                   type="button"
                   onClick={() => setSelectedDay(day.iso)}
                   className={cn(
-                    'flex flex-col items-center gap-1.5 p-2 rounded-xl border transition-colors',
+                    'flex flex-col items-center gap-1.5 p-2 rounded-xl border transition-all duration-200 active:scale-95',
                     isSelected
                       ? 'border-light-primary/70 dark:border-dark-primary/60 bg-[#EEF3FF] dark:bg-dark-primary/10'
-                      : 'border-[#DCE4F0] dark:border-dark-outline-variant/40 bg-[#F8FAFD] dark:bg-transparent hover:border-[#B9C7DC] dark:hover:border-dark-outline-variant'
+                      : 'border-transparent hover:bg-[#F4F7FB] dark:hover:bg-dark-surface-container/60'
                   )}
                 >
                   <span className="font-mono text-[10.5px] font-semibold text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                    {st.total}
+                    {st.total || '–'}
                   </span>
 
                   <div className="flex flex-col-reverse gap-[3px] h-[54px] w-full max-w-[26px] justify-start">
@@ -304,7 +298,8 @@ export const SchedulingPulseCard: React.FC<SchedulingPulseCardProps> = ({
                     >
                       {day.label}
                     </span>
-                    <span className="font-mono text-[9.5px] opacity-60 tabular-nums">
+                    {isToday && <span className="sr-only">(hoje)</span>}
+                    <span className={cn('font-mono text-[9.5px] tabular-nums px-1 rounded-full', isToday ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary' : 'opacity-60')}>
                       {String(day.dayNum).padStart(2, '0')}
                     </span>
                   </div>
@@ -349,36 +344,19 @@ export const SchedulingPulseCard: React.FC<SchedulingPulseCardProps> = ({
           </div>
         )}
       </div>
-      {/* Resumo da semana (preenche a base do card de forma equilibrada) */}
-      <div className="mt-auto grid grid-cols-3 gap-2 pt-3 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50">
-        <div className="rounded-xl border border-[#DCE4F0] dark:border-dark-outline-variant/50 bg-[#F4F7FB] dark:bg-dark-surface-container/50 px-2.5 py-2 text-center">
-          <div className="font-mono text-[14px] font-bold text-slate-900 dark:text-dark-on-surface tabular-nums">
-            {Array.from(dayStats.values()).reduce((sum, d) => sum + d.total, 0)}
-          </div>
-          <div className="font-label text-[10px] font-medium text-slate-500 dark:text-dark-on-surface-variant">
-            Na semana
-          </div>
-        </div>
-        <div className="rounded-xl border border-[#DCE4F0] dark:border-dark-outline-variant/50 bg-[#F4F7FB] dark:bg-dark-surface-container/50 px-2.5 py-2 text-center">
-          <div className="font-mono text-[14px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-            {weekMinecraftTotal}
-          </div>
-          <div className="font-label text-[10px] font-medium text-slate-500 dark:text-dark-on-surface-variant">
-            Minecraft
-          </div>
-        </div>
-        <div className="rounded-xl border border-[#DCE4F0] dark:border-dark-outline-variant/50 bg-[#F4F7FB] dark:bg-dark-surface-container/50 px-2.5 py-2 text-center">
-          <div className="font-mono text-[14px] font-bold text-slate-900 dark:text-dark-on-surface tabular-nums">
-            {weekDays.reduce((best, d) => {
-              const st = dayStats.get(d.iso)?.total || 0;
-              return st > (dayStats.get(best.iso)?.total || 0) ? d : best;
-            }, weekDays[0])?.label || '—'}
-          </div>
-          <div className="font-label text-[10px] font-medium text-slate-500 dark:text-dark-on-surface-variant">
-            Dia pico
-          </div>
-        </div>
-      </div>
+      {/* Resumo da semana em uma linha */}
+      <p className="mt-auto pt-3 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-wrap justify-between gap-x-3 gap-y-1 font-body text-[11.5px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+        <span><b className="text-light-on-surface dark:text-dark-on-surface">{Array.from(dayStats.values()).reduce((sum, d) => sum + d.total, 0)}</b> na semana</span>
+        <span><b className="text-emerald-600 dark:text-emerald-400">{weekMinecraftTotal}</b> Minecraft</span>
+        <span>
+          Pico{' '}
+          <b className="text-light-on-surface dark:text-dark-on-surface">
+            {Array.from(dayStats.values()).reduce((sum, d) => sum + d.total, 0) === 0
+              ? '—'
+              : weekDays.reduce((best, d) => ((dayStats.get(d.iso)?.total || 0) > (dayStats.get(best.iso)?.total || 0) ? d : best), weekDays[0])?.label}
+          </b>
+        </span>
+      </p>
     </section>
   );
 };
