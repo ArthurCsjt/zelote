@@ -1,5 +1,7 @@
 // Luz que acompanha o mouse no fundo pontilhado dos carrinhos e das salas.
 // Um único ouvinte para a página inteira; só atualiza duas variáveis de CSS, sem renderizar o React.
+import '@/styles/zelote-bolinhas.css';
+
 if (typeof document !== 'undefined') {
   document.addEventListener(
     'pointermove',
