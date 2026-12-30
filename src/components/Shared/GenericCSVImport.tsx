@@ -467,32 +467,35 @@ export function GenericCSVImport<T extends Record<string, any>>({
 
           {/* Preview */}
           {preview && (
-            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-b-4 border-black dark:border-white pb-6">
-                <div className="flex flex-wrap items-center gap-3">
-                  <h3 className="text-xl font-black uppercase text-black dark:text-white tracking-tight">Pré-visualização</h3>
-                  <div className="flex gap-2">
-                    <div className="bg-green-500 text-white font-black px-3 py-1 border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] text-xs uppercase flex items-center gap-1">
-                      <CheckCircle className="h-3 w-3" /> {validCount} Válidos
-                    </div>
+            <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/60">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h3 className="text-base font-bold tracking-tight">Pré-visualização</h3>
+                  <div className="flex gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-2.5 py-0.5 text-[11px] font-semibold">
+                      <CheckCircle className="h-3 w-3" /> {validCount} válidos
+                    </span>
                     {invalidCount > 0 && (
-                      <div className="bg-red-500 text-white font-black px-3 py-1 border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] text-xs uppercase flex items-center gap-1">
-                        <AlertCircle className="h-3 w-3" /> {invalidCount} Inválidos
-                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 text-red-700 dark:text-red-300 px-2.5 py-0.5 text-[11px] font-semibold">
+                        <AlertCircle className="h-3 w-3" /> {invalidCount} inválidos
+                      </span>
                     )}
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-4 w-full sm:w-auto">
+                <div className="flex flex-wrap gap-2 w-full sm:w-auto">
                   {selectedIndices.size > 0 && (
                     <Button
+                      size="sm"
+                      variant="destructive"
                       onClick={removeSelectedRows}
-                      className="flex-1 sm:flex-none bg-red-600 hover:bg-red-700 text-white border-4 border-black font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-x-1 active:translate-y-1 active:shadow-none"
+                      className="flex-1 sm:flex-none h-9 rounded-xl text-xs font-semibold"
                     >
-                      <Trash2 className="h-4 w-4 mr-2" />
-                      Excluir Selecionados ({selectedIndices.size})
+                      <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+                      Excluir ({selectedIndices.size})
                     </Button>
                   )}
                   <Button
+                    size="sm"
                     variant="outline"
                     onClick={() => {
                       setPreview(false);
@@ -503,60 +506,60 @@ export function GenericCSVImport<T extends Record<string, any>>({
                         fileInputRef.current.value = '';
                       }
                     }}
-                    className="flex-1 sm:flex-none border-4 border-black font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-x-1 active:translate-y-1 active:shadow-none"
+                    className="flex-1 sm:flex-none h-9 rounded-xl text-xs font-semibold"
                   >
-                    Trocar Arquivo
+                    Trocar arquivo
                   </Button>
                   <Button
+                    size="sm"
                     onClick={handleImport}
                     disabled={importing || validCount === 0}
-                    className="flex-1 sm:flex-none bg-green-600 hover:bg-green-700 text-white border-4 border-black font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-x-1 active:translate-y-1 active:shadow-none disabled:opacity-50 disabled:shadow-none"
+                    className="flex-1 sm:flex-none h-9 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white"
                   >
-                    {importing ? 'Processando...' : `Confirmar Importação`}
+                    {importing ? 'Processando…' : 'Confirmar importação'}
                   </Button>
                 </div>
               </div>
 
               {invalidCount > 0 && (
-                <div className="bg-red-100 dark:bg-red-900/30 border-4 border-black dark:border-white p-4 flex gap-3">
-                  <AlertCircle className="h-5 w-5 text-red-600 mt-0.5" />
-                  <div>
-                    <p className="font-black uppercase text-xs text-red-600">Atenção!</p>
-                    <p className="text-sm font-bold text-red-800 dark:text-red-300">
-                      {invalidCount} linhas possuem erros (destacadas em vermelho) e não serão importadas.
+                <div className="rounded-xl border border-red-500/30 bg-red-500/[0.06] dark:bg-red-500/[0.1] p-3.5 flex gap-2.5">
+                  <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5">
+                    <p className="font-semibold text-xs text-red-700 dark:text-red-300">
+                      {invalidCount} {invalidCount === 1 ? 'linha possui erro' : 'linhas possuem erros'}
+                    </p>
+                    <p className="text-xs opacity-80">
+                      As linhas destacadas em vermelho não serão importadas. Você pode corrigir diretamente na tabela ou removê-las.
                     </p>
                   </div>
                 </div>
               )}
 
               {/* Data Table */}
-              <div className="border-4 border-black dark:border-white overflow-hidden bg-white dark:bg-zinc-950 shadow-[8px_8px_0px_0px_rgba(0,0,0,0.2)]">
-                <div className="max-h-96 overflow-y-auto font-mono">
+              <div className="rounded-xl border border-light-outline-variant/60 dark:border-dark-outline-variant overflow-hidden bg-background">
+                <div className="max-h-96 overflow-auto">
                   <Table>
-                    <TableHeader className="bg-gray-100 dark:bg-zinc-800 border-b-4 border-black dark:border-white sticky top-0 z-20">
-                      <TableRow className="hover:bg-transparent">
-                        <TableHead className="text-black dark:text-white font-black uppercase text-xs border-r-2 border-black dark:border-white w-12 text-center p-0">
+                    <TableHeader className="bg-light-surface-container-low/80 dark:bg-dark-surface-container/80 sticky top-0 z-20">
+                      <TableRow>
+                        <TableHead className="w-10 text-center p-2">
                           <input
                             type="checkbox"
                             checked={selectedIndices.size === parsedRows.length && parsedRows.length > 0}
                             onChange={toggleSelectAll}
-                            className="w-4 h-4 cursor-pointer accent-black"
+                            className="w-4 h-4 cursor-pointer accent-primary rounded"
                           />
                         </TableHead>
-                        <TableHead className="text-black dark:text-white font-black uppercase text-xs border-r-2 border-black dark:border-white w-16 text-center">Status</TableHead>
+                        <TableHead className="text-xs font-semibold w-14 text-center">Status</TableHead>
                         {columns.map(col => (
                           <TableHead
                             key={col.key}
-                            className={cn(
-                              "text-black dark:text-white font-black uppercase text-xs border-r-2 border-black dark:border-white",
-                              col.widthClass
-                            )}
+                            className={cn("text-xs font-semibold", col.widthClass)}
                           >
                             {col.label}
                           </TableHead>
                         ))}
-                        <TableHead className="text-black dark:text-white font-black uppercase text-xs border-r-2 border-black dark:border-white">Erros</TableHead>
-                        <TableHead className="text-black dark:text-white font-black uppercase text-xs w-16 text-center">Ações</TableHead>
+                        <TableHead className="text-xs font-semibold">Erros</TableHead>
+                        <TableHead className="text-xs font-semibold w-14 text-center">Ações</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -564,28 +567,28 @@ export function GenericCSVImport<T extends Record<string, any>>({
                         <TableRow
                           key={index}
                           className={cn(
-                            "hover:bg-gray-50 dark:hover:bg-zinc-900 border-b-2 border-black dark:border-white",
-                            !row.valid && "bg-red-50 dark:bg-red-950/40",
-                            selectedIndices.has(index) && "bg-blue-50 dark:bg-blue-900/20"
+                            "hover:bg-light-surface-container-low/40 dark:hover:bg-dark-surface-container/40",
+                            !row.valid && "bg-red-500/[0.05] dark:bg-red-500/[0.08]",
+                            selectedIndices.has(index) && "bg-primary/5"
                           )}
                         >
-                          <TableCell className="border-r-2 border-black dark:border-white text-center p-0">
+                          <TableCell className="text-center p-2">
                             <input
                               type="checkbox"
                               checked={selectedIndices.has(index)}
                               onChange={() => toggleSelectRow(index)}
-                              className="w-4 h-4 cursor-pointer accent-black"
+                              className="w-4 h-4 cursor-pointer accent-primary rounded"
                             />
                           </TableCell>
-                          <TableCell className="border-r-2 border-black dark:border-white text-center">
+                          <TableCell className="text-center">
                             {row.valid ? (
-                              <div className="p-1 bg-green-100 border-2 border-black rounded-full inline-block">
-                                <CheckCircle className="h-4 w-4 text-green-700" />
-                              </div>
+                              <span className="inline-flex p-1 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 rounded-full">
+                                <CheckCircle className="h-3.5 w-3.5" />
+                              </span>
                             ) : (
-                              <div className="p-1 bg-red-100 border-2 border-black rounded-full inline-block">
-                                <AlertCircle className="h-4 w-4 text-red-700" />
-                              </div>
+                              <span className="inline-flex p-1 bg-red-500/15 text-red-700 dark:text-red-300 rounded-full">
+                                <AlertCircle className="h-3.5 w-3.5" />
+                              </span>
                             )}
                           </TableCell>
                           {columns.map(col => {
@@ -598,8 +601,8 @@ export function GenericCSVImport<T extends Record<string, any>>({
                               <TableCell
                                 key={col.key}
                                 className={cn(
-                                  "border-r-2 border-black dark:border-white p-0",
-                                  hasErrorOnCol && "bg-red-200 dark:bg-red-900/60"
+                                  "p-0",
+                                  hasErrorOnCol && "bg-red-500/10"
                                 )}
                               >
                                 <input
@@ -607,19 +610,19 @@ export function GenericCSVImport<T extends Record<string, any>>({
                                   value={row.data[col.key] || ''}
                                   onChange={(e) => updateRowField(index, col.key, e.target.value)}
                                   className={cn(
-                                    "w-full h-full bg-transparent p-2 font-bold text-xs focus:bg-blue-50 dark:focus:bg-blue-900/20 outline-none",
+                                    "w-full h-full bg-transparent p-2.5 text-xs focus:bg-primary/5 outline-none",
                                     col.isMono && "font-mono",
-                                    hasErrorOnCol ? "text-red-700 dark:text-red-300" : "text-black dark:text-white"
+                                    hasErrorOnCol ? "text-red-700 dark:text-red-300 font-medium" : "text-foreground"
                                   )}
                                 />
                               </TableCell>
                             );
                           })}
-                          <TableCell className="border-r-2 border-black dark:border-white p-2">
+                          <TableCell className="p-2">
                             {row.errors.length > 0 ? (
                               <div className="space-y-1">
                                 {row.errors.map((error, errIdx) => (
-                                  <div key={errIdx} className="text-red-600 dark:text-red-400 font-bold text-xs flex items-center gap-1">
+                                  <div key={errIdx} className="text-red-600 dark:text-red-400 font-medium text-xs flex items-center gap-1">
                                     <AlertCircle className="h-3 w-3 shrink-0" />
                                     <span>{error}</span>
                                   </div>

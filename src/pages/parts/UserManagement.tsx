@@ -108,58 +108,64 @@ const ProfileEditDialog: React.FC<ProfileEditDialogProps> = ({ open, onOpenChang
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="neo-dialog sm:max-w-[450px]">
-        <DialogHeader className="neo-dialog-header-violet">
-          <DialogTitle className="neo-dialog-title">
-            <User className="h-5 w-5" />
-            Editar Perfil de Acesso
+      <DialogContent className="sm:max-w-[460px] rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant p-0 overflow-hidden">
+        <DialogHeader className="px-6 pt-5 pb-4 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/60">
+          <DialogTitle className="flex items-center gap-2 text-base font-bold tracking-tight">
+            <span className="w-8 h-8 rounded-lg bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
+              <User className="h-4 w-4" />
+            </span>
+            Editar perfil de acesso
           </DialogTitle>
-          <DialogDescription className="text-black/80 dark:text-white/80 font-bold uppercase text-xs mt-1">
-            Atualize o nome e a função de acesso para {user.email}.
+          <DialogDescription className="text-xs opacity-65 mt-1">
+            Atualize o nome e a função de acesso para <span className="font-medium text-foreground">{user.email}</span>.
           </DialogDescription>
         </DialogHeader>
-        <div className="neo-dialog-content">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="firstName" className="text-xs font-bold uppercase">Nome</Label>
-              <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} className="neo-input h-10" />
+        <div className="px-6 py-4 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="space-y-1.5">
+              <Label htmlFor="firstName" className="text-xs font-semibold">Nome</Label>
+              <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} className="h-10 rounded-xl bg-background text-sm" />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="lastName" className="text-xs font-bold uppercase">Sobrenome</Label>
-              <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} className="neo-input h-10" />
+            <div className="space-y-1.5">
+              <Label htmlFor="lastName" className="text-xs font-semibold">Sobrenome</Label>
+              <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} className="h-10 rounded-xl bg-background text-sm" />
             </div>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="name" className="text-xs font-bold uppercase">Nome de Exibição (Combinado)</Label>
-            <Input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome Completo" className="neo-input h-10" />
+          <div className="space-y-1.5">
+            <Label htmlFor="name" className="text-xs font-semibold">Nome de exibição</Label>
+            <Input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome completo" className="h-10 rounded-xl bg-background text-sm" />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="email" className="text-xs font-bold uppercase">E-mail (Não Editável)</Label>
-            <Input id="email" value={user.email} readOnly disabled className="neo-input h-10 opacity-60" />
+          <div className="space-y-1.5">
+            <Label htmlFor="email" className="text-xs font-semibold">E-mail institucional</Label>
+            <Input id="email" value={user.email} readOnly disabled className="h-10 rounded-xl bg-muted/60 opacity-75 cursor-not-allowed text-sm" />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="role" className="text-xs font-bold uppercase">Função de Acesso</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="role" className="text-xs font-semibold">Função de acesso</Label>
             <Select value={role || 'user'} onValueChange={(v: ProfileRole) => setRole(v)} disabled={!canEditRole || isSaving}>
               <SelectTrigger className="h-10 rounded-xl bg-background text-xs font-semibold">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="rounded-xl">
-                <SelectItem value="user" className="text-xs font-medium">Padrão (Apenas Empréstimo/Devolução)</SelectItem>
-                <SelectItem value="manutencao" className="text-xs font-medium">Manutenção (Apenas Agendamento)</SelectItem>
-                <SelectItem value="admin" className="font-bold uppercase text-xs">Admin (Gerenciamento de Inventário e Usuários)</SelectItem>
-                {canSetSuperAdmin && <SelectItem value="super_admin" className="font-bold uppercase text-xs">Super Admin (Acesso Total)</SelectItem>}
+                <SelectItem value="user" className="text-xs font-medium">Padrão (Empréstimo e devolução)</SelectItem>
+                <SelectItem value="manutencao" className="text-xs font-medium">Manutenção (Agendamento)</SelectItem>
+                <SelectItem value="admin" className="text-xs font-medium">Admin (Inventário e usuários)</SelectItem>
+                {canSetSuperAdmin && <SelectItem value="super_admin" className="text-xs font-medium">Super Admin (Acesso total)</SelectItem>}
               </SelectContent>
             </Select>
-            {!canEditRole && <p className="text-xs text-muted-foreground mt-1 font-bold">Você não pode editar sua própria função ou não tem permissão de administrador.</p>}
+            {!canEditRole && (
+              <p className="text-[11px] opacity-60 mt-1">
+                Você não pode editar sua própria função ou não tem permissão de administrador.
+              </p>
+            )}
           </div>
         </div>
-        <DialogFooter className="neo-dialog-footer">
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving} className="neo-btn-lg h-11 bg-white dark:bg-zinc-800 text-black dark:text-white flex-1">
+        <DialogFooter className="px-6 py-3.5 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/60 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 gap-2 sm:gap-2">
+          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={isSaving} className="h-9 px-4 rounded-xl text-xs font-semibold">
             Cancelar
           </Button>
-          <Button onClick={handleSave} disabled={isSaving} className="neo-btn-violet h-11 flex-[2]">
-            {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-            Salvar
+          <Button size="sm" onClick={handleSave} disabled={isSaving} className="h-9 px-5 rounded-xl text-xs font-semibold">
+            {isSaving ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1.5 h-3.5 w-3.5" />}
+            Salvar alterações
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -726,18 +732,23 @@ export const UserManagement = () => {
       <AlertDialog open={!!userToDelete} onOpenChange={() => setUserToDelete(null)}>
         <AlertDialogContent className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-black text-xl uppercase tracking-wider text-red-600 flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5" />
-              Você tem certeza absoluta?
+            <AlertDialogTitle className="text-base font-bold text-red-600 dark:text-red-400 flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 shrink-0" />
+              Excluir usuário?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-black/80 dark:text-white/80 font-medium">
-              Esta ação não pode ser desfeita. Isso excluirá permanentemente a conta do usuário <span className="font-bold text-red-600">{userToDelete?.email}</span>.
+            <AlertDialogDescription className="text-xs opacity-80 leading-relaxed">
+              Esta ação não pode ser desfeita. A conta{' '}
+              <span className="font-semibold text-red-600 dark:text-red-400">{userToDelete?.email}</span>{' '}
+              será removida permanentemente.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="neo-btn h-10">Cancelar</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90 neo-btn h-10 border-red-700 bg-red-600" onClick={handleDeleteUserConfirm}>
-              Excluir
+          <AlertDialogFooter className="gap-2 sm:gap-2">
+            <AlertDialogCancel className="h-9 px-4 rounded-xl text-xs font-semibold">Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="h-9 px-4 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-700 text-white"
+              onClick={handleDeleteUserConfirm}
+            >
+              Excluir usuário
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

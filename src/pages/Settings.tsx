@@ -1,5 +1,5 @@
 import logger from '@/utils/logger';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Layout from '@/components/Layout';
 import { useProfileRole } from '@/hooks/use-profile-role';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -10,6 +10,9 @@ import { DataMaintenance } from '@/components/DataMaintenance';
 import { EmailTestCard } from '@/components/EmailTestCard';
 import { UserProfileCard } from '@/components/settings/UserProfileCard';
 import { Switch } from '@/components/ui/switch';
+import { Separator } from '@/components/ui/separator';
+import { Button } from '@/components/ui/button';
+import { LogOut } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { usePWAInstall } from '@/contexts/PWAInstallContext';
@@ -26,7 +29,7 @@ import { cn } from '@/lib/utils';
 import { SpacesManagement } from '@/components/settings/SpacesManagement';
 
 const Settings = () => {
-  const { user, logout } = useAuth();
+  const { user, username, logout } = useAuth();
   const { isAdmin, role, loading } = useProfileRole();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -108,6 +111,21 @@ const Settings = () => {
   };
   const [params, setParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (e.key === 'Escape' && document.activeElement === searchInputRef.current) {
+        setSearchQuery('');
+        searchInputRef.current?.blur();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const themeLabels: Record<ThemeMode, string> = {
     light: 'Claro',
@@ -184,8 +202,8 @@ const Settings = () => {
   const current = chosen ?? sections[0];
   const open = (id: string) => setParams(id ? { s: id } : {});
 
-  const ROW = 'flex items-center justify-between gap-4 py-3';
-  const CARD = 'rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4';
+  const ROW = 'flex items-center justify-between gap-4 py-3.5';
+  const CARD = 'rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 lg:p-6';
   const BTN = 'h-10 px-4 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant text-sm font-semibold';
   const toggle = (id: string, title: string, hint: string, checked: boolean, onChange: (v: boolean) => void, disabled = false) => (
     <div className={ROW}>
@@ -207,21 +225,35 @@ const Settings = () => {
 
   return (
     <Layout title="Configurações" showBackButton onBack={() => (chosen && window.innerWidth < 768 ? open('') : navigate('/'))}>
-      <div className="max-w-5xl mx-auto pb-24 md:grid md:grid-cols-[240px_1fr] md:gap-6 md:items-start">
-        <nav aria-label="Seções" className={cn('space-y-4 md:sticky md:top-20', chosen && 'max-md:hidden')}>
-          <h1 className="text-2xl font-bold px-1">Configurações</h1>
-          <div className="relative px-1">
-            <span className="material-symbols-outlined pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[18px] opacity-45" aria-hidden="true">
+      <div className="zs-shell w-full max-w-[1600px] pb-24 lg:pl-5 lg:-mt-7 md:grid md:grid-cols-[228px_minmax(0,1fr)] md:gap-6 lg:gap-7 md:items-start">
+        <nav
+          aria-label="Seções"
+          className={cn(
+            'zs-sidebar-card md:rounded-3xl md:border md:border-light-outline-variant/60 dark:md:border-dark-outline-variant md:bg-light-surface-container-lowest/85 dark:md:bg-dark-surface-container/85 md:backdrop-blur-xl md:p-3 space-y-3.5 md:sticky md:top-[68px] md:max-h-[calc(100dvh-84px)] md:overflow-y-auto no-scrollbar',
+            chosen && 'max-md:hidden'
+          )}
+        >
+          <div className="px-2 pt-1">
+            <h1 className="text-lg font-bold tracking-tight">Configurações</h1>
+          </div>
+          <div className="relative px-0.5">
+            <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[17px] opacity-45" aria-hidden="true">
               search
             </span>
             <input
+              ref={searchInputRef}
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar configuração..."
+              placeholder="Buscar..."
               aria-label="Buscar configuração"
-              className="h-10 w-full rounded-xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low pl-9 pr-3 text-sm outline-none focus:border-light-primary dark:focus:border-dark-primary focus:ring-2 focus:ring-light-primary/20"
+              className="h-9 w-full rounded-xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low pl-8 pr-12 text-[13px] outline-none focus:border-light-primary dark:focus:border-dark-primary focus:ring-2 focus:ring-light-primary/20"
             />
+            {!searchQuery && (
+              <kbd className="hidden md:inline-flex pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 items-center rounded-md border border-light-outline-variant/70 dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-1.5 py-0.5 font-mono text-[10px] font-medium opacity-60">
+                Ctrl K
+              </kbd>
+            )}
           </div>
           {filteredSections.length === 0 ? (
             <p className="px-3 py-4 text-xs opacity-60">Nenhuma seção encontrada para &ldquo;{searchQuery}&rdquo;.</p>
@@ -230,28 +262,53 @@ const Settings = () => {
               const items = filteredSections.filter((x) => x.group === group);
               if (!items.length) return null;
               return (
-                <div key={group}>
-                  <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider opacity-50">{group}</p>
-                  <div className="max-md:rounded-2xl max-md:border max-md:border-light-outline-variant/60 dark:max-md:border-dark-outline-variant max-md:divide-y max-md:divide-light-outline-variant/40 dark:max-md:divide-dark-outline-variant/60 md:space-y-1">
-                    {items.map((x) => (
-                      <button
-                        key={x.id}
-                        type="button"
-                        aria-current={x.id === current.id ? 'page' : undefined}
-                        onClick={() => open(x.id)}
-                        className={cn(
-                          'w-full min-h-14 md:min-h-11 px-3 flex items-center gap-3 text-left md:rounded-xl transition-colors',
-                          x.id === current.id && 'md:bg-light-primary/10 md:text-light-primary dark:md:bg-dark-primary/20 dark:md:text-dark-primary'
-                        )}
-                      >
-                        <span className="material-symbols-outlined text-[22px] opacity-70" aria-hidden="true">{x.icon}</span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold truncate">{x.label}</span>
-                          <span className="block md:hidden text-xs opacity-60 truncate">{x.hint}</span>
-                        </span>
-                        <span className="material-symbols-outlined md:hidden opacity-40" aria-hidden="true">chevron_right</span>
-                      </button>
-                    ))}
+                <div key={group} role="group" aria-label={group}>
+                  <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider opacity-50">{group}</p>
+                  <div className="max-md:rounded-2xl max-md:border max-md:border-light-outline-variant/60 dark:max-md:border-dark-outline-variant max-md:divide-y max-md:divide-light-outline-variant/40 dark:max-md:divide-dark-outline-variant/60 md:space-y-0.5">
+                    {items.map((x) => {
+                      const active = x.id === current.id;
+                      return (
+                        <button
+                          key={x.id}
+                          type="button"
+                          aria-current={active ? 'page' : undefined}
+                          onClick={() => open(x.id)}
+                          className={cn(
+                            'group relative w-full min-h-14 md:min-h-9 md:h-9 px-2.5 flex items-center gap-2.5 text-left text-[13px] md:rounded-xl transition-all duration-150 active:scale-[0.98]',
+                            active
+                              ? 'md:bg-light-primary/10 dark:md:bg-dark-primary/20 md:text-light-primary dark:md:text-dark-primary font-semibold'
+                              : 'font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant md:hover:bg-light-surface-container dark:md:hover:bg-dark-surface-container-high md:hover:text-light-on-surface dark:md:hover:text-dark-on-surface'
+                          )}
+                        >
+                          {active && (
+                            <span
+                              className="hidden md:block absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-light-primary dark:bg-dark-primary"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span
+                            className="material-symbols-outlined w-5 flex justify-center shrink-0 transition-transform group-hover:scale-110"
+                            style={{
+                              fontSize: '19px',
+                              lineHeight: 1,
+                              fontVariationSettings: active
+                                ? "'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24"
+                                : "'FILL' 0, 'wght' 450, 'GRAD' 0, 'opsz' 24",
+                            }}
+                            aria-hidden="true"
+                          >
+                            {x.icon}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate">{x.label}</span>
+                            <span className="block md:hidden text-xs opacity-60 font-normal truncate">{x.hint}</span>
+                          </span>
+                          <span className="md:hidden shrink-0 flex items-center" aria-hidden="true">
+                            <span className="material-symbols-outlined opacity-40" style={{ fontSize: '18px' }}>chevron_right</span>
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               );
@@ -259,8 +316,8 @@ const Settings = () => {
           )}
         </nav>
 
-        <div className={cn('zs-corpo min-w-0 space-y-4', !chosen && 'max-md:hidden')}>
-          <header>
+        <div key={current.id} className={cn('zs-corpo min-w-0 space-y-6', !chosen && 'max-md:hidden')}>
+          <header className="space-y-1">
             <button type="button" onClick={() => open('')} className="md:hidden h-10 -ml-1 inline-flex items-center gap-1 text-sm font-semibold text-light-primary dark:text-dark-primary">
               ‹ Configurações
             </button>
@@ -272,8 +329,10 @@ const Settings = () => {
             <div className="space-y-4">
               <section className={cn(CARD, 'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4')}>
                 <div className="min-w-0 space-y-1">
-                  <p className="text-xs font-semibold uppercase tracking-wider opacity-50">Sua conta</p>
-                  <h3 className="text-base font-bold truncate">{user?.name || user?.email || 'Usuário'}</h3>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider opacity-50">Sua conta</p>
+                  <h3 className="text-base font-bold truncate">
+                    {username || (user?.user_metadata?.full_name as string | undefined) || user?.email?.split('@')[0] || 'Usuário'}
+                  </h3>
                   <p className="text-xs opacity-65 truncate">{user?.email || 'E-mail institucional'}</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -339,60 +398,137 @@ const Settings = () => {
           )}
 
           {current.id === 'perfil' && (
-            <>
+            <div className="space-y-6">
               <UserProfileCard />
-              <button type="button" onClick={handleLogout} className={cn(BTN, 'w-full text-red-600')}>Sair da conta</button>
-            </>
+              <Separator />
+              {/* Sessão / Danger Zone — adaptado de 21st.dev Account Settings (ID 46773) */}
+              <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+                <div className="space-y-1">
+                  <h3 className="text-base font-semibold tracking-tight">Sessão</h3>
+                  <p className="text-xs opacity-65 leading-relaxed">
+                    Encerre sua sessão atual neste dispositivo. Você poderá entrar novamente com sua conta institucional.
+                  </p>
+                </div>
+                <div className="lg:col-span-2 rounded-2xl border border-red-500/25 bg-red-500/[0.03] dark:bg-red-500/[0.06] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-0.5 min-w-0">
+                    <p className="text-sm font-semibold">Sair da conta</p>
+                    <p className="text-xs opacity-70 truncate">
+                      Conectado como {user?.email || 'usuário atual'}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleLogout}
+                    className="h-9 px-4 rounded-xl text-xs font-semibold text-red-600 dark:text-red-400 border-red-500/30 hover:bg-red-500/10 shrink-0 max-sm:w-full"
+                  >
+                    <LogOut className="h-3.5 w-3.5 mr-1.5" />
+                    Sair da conta
+                  </Button>
+                </div>
+              </section>
+            </div>
           )}
 
           {current.id === 'aparencia' && (
-            <>
-              <section className={CARD}>
-                <h3 className="text-sm mb-2">Tema</h3>
-                <div className="grid grid-cols-3 gap-2">
-                  {([
-                    { key: 'light', label: 'Claro', bg: 'bg-[#eef3f9]' },
-                    { key: 'azul', label: 'Azul', bg: 'bg-[#14213d]' },
-                    { key: 'dark', label: 'Preto', bg: 'bg-black' },
-                  ] as const).map((t) => (
-                    <button key={t.key} type="button" aria-pressed={themeMode === t.key} onClick={() => selectTheme(t.key)}
-                      className={cn('p-2 border rounded-xl space-y-2 text-sm', themeMode === t.key ? 'border-light-primary dark:border-dark-primary ring-2 ring-light-primary/30' : 'border-light-outline-variant/60 dark:border-dark-outline-variant')}>
-                      <span className={cn('block h-12 rounded-lg border border-slate-400/30', t.bg)} aria-hidden="true" />
-                      {t.label}
-                    </button>
-                  ))}
+            <div className="space-y-6">
+              {/* Tema — layout lg:grid-cols-3 adaptado de ID 46773 */}
+              <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+                <div className="space-y-1">
+                  <h3 className="text-base font-semibold tracking-tight">Tema</h3>
+                  <p className="text-xs opacity-65 leading-relaxed">
+                    Escolha a aparência do Zelote. A preferência fica salva neste navegador.
+                  </p>
+                </div>
+                <div className={cn(CARD, 'lg:col-span-2')}>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {([
+                      { key: 'light', label: 'Claro', bg: 'bg-[#eef3f9]' },
+                      { key: 'azul', label: 'Azul', bg: 'bg-[#14213d]' },
+                      { key: 'dark', label: 'Preto', bg: 'bg-black' },
+                    ] as const).map((t) => (
+                      <button
+                        key={t.key}
+                        type="button"
+                        aria-pressed={themeMode === t.key}
+                        onClick={() => selectTheme(t.key)}
+                        className={cn(
+                          'p-2 border rounded-xl space-y-2 text-xs font-semibold transition-colors',
+                          themeMode === t.key
+                            ? 'border-light-primary dark:border-dark-primary ring-2 ring-light-primary/25 text-light-primary dark:text-dark-primary'
+                            : 'border-light-outline-variant/60 dark:border-dark-outline-variant hover:border-light-primary/40'
+                        )}
+                      >
+                        <span className={cn('block h-12 rounded-lg border border-slate-400/30', t.bg)} aria-hidden="true" />
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </section>
-              <section className={cn(CARD, 'py-1 divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/60')}>
-                {toggle('som', 'Som', 'Bipe na leitura e na confirmação', !audioMuted, handleAudioToggle)}
-                {toggle('vibracao', 'Vibração', 'Em aparelhos compatíveis', !vibrationMuted, handleVibrationToggle)}
-                {toggle('push', 'Notificações', 'Avisos neste aparelho', isSubscribed, (v) => (v ? subscribeToPush() : unsubscribeFromPush()), pushLoading)}
-              </section>
-              <section className={cn(CARD, 'py-1 divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/60')}>
-                <div className={ROW}>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold">Instalar o Zelote</span>
-                    <span className="block text-xs opacity-60">{isInstalled ? 'Já instalado neste aparelho' : 'Abrir como aplicativo'}</span>
-                  </span>
-                  {!isInstalled && (
-                    <button type="button" className={BTN} onClick={() => (isIOS ? openInstallGuide() : promptInstall())}>Instalar</button>
-                  )}
+
+              <Separator />
+
+              {/* Avisos e feedback */}
+              <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+                <div className="space-y-1">
+                  <h3 className="text-base font-semibold tracking-tight">Avisos e feedback</h3>
+                  <p className="text-xs opacity-65 leading-relaxed">
+                    Controle sons de leitura, vibração háptica e notificações neste aparelho.
+                  </p>
                 </div>
-                <div className={ROW}>
-                  <span className="text-sm font-semibold">Atualizações</span>
-                  <button type="button" className={BTN} onClick={checkForUpdates}>Verificar</button>
+                <div className={cn(CARD, 'lg:col-span-2 py-1 divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/60')}>
+                  {toggle('som', 'Som', 'Bipe na leitura e na confirmação', !audioMuted, handleAudioToggle)}
+                  {toggle('vibracao', 'Vibração', 'Em aparelhos compatíveis', !vibrationMuted, handleVibrationToggle)}
+                  {toggle('push', 'Notificações', 'Avisos neste aparelho', isSubscribed, (v) => (v ? subscribeToPush() : unsubscribeFromPush()), pushLoading)}
                 </div>
               </section>
-            </>
+
+              <Separator />
+
+              {/* Aplicativo PWA */}
+              <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+                <div className="space-y-1">
+                  <h3 className="text-base font-semibold tracking-tight">Aplicativo</h3>
+                  <p className="text-xs opacity-65 leading-relaxed">
+                    Instale o Zelote na tela inicial e verifique se há atualizações disponíveis.
+                  </p>
+                </div>
+                <div className={cn(CARD, 'lg:col-span-2 py-1 divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/60')}>
+                  <div className={ROW}>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold">Instalar o Zelote</span>
+                      <span className="block text-xs opacity-60">{isInstalled ? 'Já instalado neste aparelho' : 'Abrir como aplicativo'}</span>
+                    </span>
+                    {!isInstalled && (
+                      <button type="button" className={BTN} onClick={() => (isIOS ? openInstallGuide() : promptInstall())}>Instalar</button>
+                    )}
+                  </div>
+                  <div className={ROW}>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold">Atualizações</span>
+                      <span className="block text-xs opacity-60">Checar nova versão do aplicativo</span>
+                    </span>
+                    <button type="button" className={BTN} onClick={checkForUpdates}>Verificar</button>
+                  </div>
+                </div>
+              </section>
+            </div>
           )}
 
           {current.id === 'pessoas' && <UserManagement />}
           {current.id === 'locais' && <SpacesManagement />}
           {current.id === 'dados' && (
-            <>
+            <div className="space-y-6">
               <DataMaintenance />
-              {role === 'super_admin' && <EmailTestCard />}
-            </>
+              {role === 'super_admin' && (
+                <>
+                  <Separator />
+                  <EmailTestCard />
+                </>
+              )}
+            </div>
           )}
         </div>
       </div>
