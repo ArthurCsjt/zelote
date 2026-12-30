@@ -8,7 +8,7 @@ import {
   HOME_RAIL_MODULES,
   type HomeModuleTarget,
 } from './homeNavigation';
-import { useRailOpen } from '@/lib/railState';
+import { toggleRail, useRailOpen } from '@/lib/railState';
 
 export type { HomeModuleTarget } from './homeNavigation';
 
@@ -158,24 +158,50 @@ export const FloatingPillRail: React.FC<FloatingPillRailProps> = ({ onNavigate }
       {railOpen ? (
         <nav
           aria-label="Navegação rápida"
-          className="w-52 max-h-[calc(100dvh-84px)] overflow-y-auto no-scrollbar p-1.5 rounded-3xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest/85 dark:bg-dark-surface-container/85 backdrop-blur-xl shadow-lg animate-in fade-in slide-in-from-left-2 duration-200"
+          className="w-56 h-[calc(100dvh-80px)] flex flex-col p-2 rounded-3xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest/85 dark:bg-dark-surface-container/85 backdrop-blur-xl shadow-lg animate-in fade-in slide-in-from-left-2 duration-200"
         >
-          {items.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-current={item.id === activeId ? 'page' : undefined}
-              onClick={() => handleRailChange(item.id)}
-              className={`w-full h-11 px-3 flex items-center gap-3 rounded-2xl text-left text-[13px] font-medium transition-colors ${
-                item.id === activeId
-                  ? 'bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary font-semibold'
-                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high'
-              }`}
-            >
-              <span className="w-6 flex justify-center shrink-0">{item.icon}</span>
-              <span className="truncate">{item.label}</span>
-            </button>
-          ))}
+          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar">
+            {(['anchor', 'module'] as const).map((kind) => (
+              <div key={kind} role="group" aria-label={kind === 'anchor' ? 'Nesta tela' : 'Módulos'} className="pb-2">
+                <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider opacity-50" aria-hidden="true">
+                  {kind === 'anchor' ? 'Nesta tela' : 'Módulos'}
+                </p>
+                {items
+                  .filter((item) => RAIL_ENTRIES.some((e) => e.kind === kind && (e.kind === 'anchor' ? e.id : e.key) === item.id))
+                  .map((item) => {
+                    const active = item.id === activeId;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-current={active ? 'page' : undefined}
+                        onClick={() => handleRailChange(item.id)}
+                        className={`group relative w-full h-10 px-3 flex items-center gap-3 rounded-xl text-left text-[13px] transition-all duration-150 active:scale-[0.98] ${
+                          active
+                            ? 'bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary font-semibold'
+                            : 'font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                        }`}
+                      >
+                        {active && <span className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-full bg-light-primary dark:bg-dark-primary" aria-hidden="true" />}
+                        <span className="w-6 flex justify-center shrink-0 transition-transform group-hover:scale-110">{item.icon}</span>
+                        <span className="truncate">{item.label}</span>
+                        {Boolean(item.badge) && (
+                          <span className="ml-auto min-w-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-bold text-center">{item.badge}</span>
+                        )}
+                      </button>
+                    );
+                  })}
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={toggleRail}
+            className="h-10 px-3 flex items-center gap-3 rounded-xl border-t border-light-outline-variant/40 dark:border-dark-outline-variant/60 text-[12px] font-medium opacity-70 hover:opacity-100"
+          >
+            <span className="material-symbols-outlined text-[20px] w-6 text-center" aria-hidden="true">left_panel_close</span>
+            Recolher menu
+          </button>
         </nav>
       ) : (
         <LiquidGlassSidebar
