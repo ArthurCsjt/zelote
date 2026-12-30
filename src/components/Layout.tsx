@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { ZeloteLogo } from './ZeloteLogo';
+import '@/styles/zelote-topbar.css';
 import React from 'react';
 import { isToday } from 'date-fns';
 import { User, LogOut, ArrowLeft, Bell, Settings, Sun, Moon, Loader2, Activity, BellRing, BellOff, History, Clock, Search, X, Building2, Shield } from 'lucide-react';
@@ -116,6 +117,23 @@ const Layout: React.FC<LayoutProps> = ({
   };
 
   const [timelineSearch, setTimelineSearch] = React.useState('');
+
+  // Barra do topo: desfoque depois que rola; recolhe ao descer e volta ao subir
+  const [scrolled, setScrolled] = React.useState(false);
+  const [collapsed, setCollapsed] = React.useState(false);
+  React.useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = Math.max(0, window.scrollY);
+      setScrolled(y > 8);
+      if (y < 40) setCollapsed(false);
+      else if (Math.abs(y - last) > 6) setCollapsed(y > last);
+      if (Math.abs(y - last) > 6) last = y;
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const [timelineFilter, setTimelineFilter] = React.useState('all');
 
   const canSeeHistory = role === 'admin' || role === 'super_admin';
@@ -204,16 +222,12 @@ const Layout: React.FC<LayoutProps> = ({
       {isStandalone && <div className="status-bar-overlay" />}
 
       {/* Header */}
-      <header className={cn("fixed top-0 left-0 right-0 z-50 transition-all duration-300 no-print", isStandalone ? 'safe-area-top' : '')}>
-        {/* Header Background */}
-        <div className="absolute inset-0 bg-primary/95 backdrop-blur-md shadow-[0_4px_20px_-8px_rgba(15,23,42,0.4)] overflow-hidden">
-          {/* Bottom Gradient Border — faixa animada fina */}
-          <div className="neo-header-flow absolute bottom-0 left-0 h-[3px] w-full" aria-hidden="true" />
-        </div>
+      <header data-scrolled={scrolled || undefined} data-collapsed={collapsed || undefined} className={cn("zl-top fixed top-0 left-0 right-0 z-50 transition-all duration-300 no-print", isStandalone ? 'safe-area-top' : '')}>
+        <div className="zl-veu" aria-hidden="true" />
 
         <div className="relative w-full px-3 sm:px-4 lg:px-5">
           <div className="flex justify-between items-center h-14 sm:h-16">
-            <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+            <div className="zl-ilha flex items-center gap-2 sm:gap-4 shrink-0">
               {showBackButton && (
                 <button
                   onClick={handleBackClick}
@@ -241,7 +255,7 @@ const Layout: React.FC<LayoutProps> = ({
               </div>
             )}
 
-            <div className="flex items-center space-x-1 sm:space-x-2 shrink-0">
+            <div className="zl-ilha zl-acoes flex items-center space-x-1 sm:space-x-2 shrink-0">
 
               {/* Botão de Linha do Tempo (Discreto no Canto Direito - Estilo Pilula de Perfil) */}
               {canSeeHistory && (
