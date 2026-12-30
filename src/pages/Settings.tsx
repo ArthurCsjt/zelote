@@ -27,10 +27,10 @@ import { SpacesManagement } from '@/components/settings/SpacesManagement';
 
 const Settings = () => {
   const { user, logout } = useAuth();
-  const { isAdmin, loading } = useProfileRole();
+  const { isAdmin, role, loading } = useProfileRole();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { theme, setTheme } = useTheme();
+  const { setTheme } = useTheme();
 
   // Web Push & PWA
   const { isSubscribed, subscribeToPush, unsubscribeFromPush, loading: pushLoading } = usePushNotifications();
@@ -106,20 +106,80 @@ const Settings = () => {
     setThemeModeValue(next);
     setTheme(next === 'light' ? 'light' : 'dark');
   };
-  const { role } = useProfileRole();
   const [params, setParams] = useSearchParams();
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const themeLabels: Record<ThemeMode, string> = {
+    light: 'Claro',
+    azul: 'Azul',
+    dark: 'Preto',
+  };
 
   const sections = [
-    { id: 'perfil', label: 'Meu perfil', hint: 'Nome, senha e sair', icon: 'person', group: 'Você' },
-    { id: 'aparencia', label: 'Aparência e avisos', hint: 'Tema, som, notificações e app', icon: 'palette', group: 'Você' },
+    {
+      id: 'visao-geral',
+      label: 'Visão geral',
+      hint: 'Resumo e atalhos rápidos',
+      icon: 'space_dashboard',
+      group: 'Você',
+      keywords: 'resumo início inicio status atalhos configurações configuracoes',
+    },
+    {
+      id: 'perfil',
+      label: 'Meu perfil',
+      hint: 'Nome, senha e sair',
+      icon: 'person',
+      group: 'Você',
+      keywords: 'nome email e-mail senha conta sair logout',
+    },
+    {
+      id: 'aparencia',
+      label: 'Aparência e avisos',
+      hint: 'Tema, som, notificações e app',
+      icon: 'palette',
+      group: 'Você',
+      keywords: 'tema claro azul preto escuro som bipe vibração vibracao notificações notificacoes push instalar pwa atualização atualizacao',
+    },
     ...(isAdmin
       ? [
-          { id: 'pessoas', label: 'Pessoas e acesso', hint: 'Usuários, convites e exceções', icon: 'group', group: 'Escola' },
-          { id: 'locais', label: 'Locais e turmas', hint: 'Locais usados no agendamento', icon: 'meeting_room', group: 'Escola' },
-          { id: 'dados', label: 'Dados e manutenção', hint: 'Importar planilhas e zona de risco', icon: 'database', group: 'Escola' },
+          {
+            id: 'pessoas',
+            label: 'Pessoas e acesso',
+            hint: 'Usuários, convites e exceções',
+            icon: 'group',
+            group: 'Escola',
+            keywords: 'usuários usuarios professores funções funcoes permissões permissoes regras email e-mail convites',
+          },
+          {
+            id: 'locais',
+            label: 'Locais e turmas',
+            hint: 'Locais usados no agendamento',
+            icon: 'meeting_room',
+            group: 'Escola',
+            keywords: 'salas locais turmas espaços espacos agendamento multiuso',
+          },
+          {
+            id: 'dados',
+            label: 'Dados e manutenção',
+            hint: 'Importar planilhas e zona de risco',
+            icon: 'database',
+            group: 'Escola',
+            keywords: 'importar alunos professores planilha csv manutenção manutencao limpeza exclusão exclusao risco email teste',
+          },
         ]
       : []),
   ];
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredSections = normalizedQuery
+    ? sections.filter(
+        (x) =>
+          x.label.toLowerCase().includes(normalizedQuery) ||
+          x.hint.toLowerCase().includes(normalizedQuery) ||
+          x.keywords.toLowerCase().includes(normalizedQuery)
+      )
+    : sections;
+
   const chosen = sections.find((x) => x.id === params.get('s'));
   const current = chosen ?? sections[0];
   const open = (id: string) => setParams(id ? { s: id } : {});
@@ -150,36 +210,53 @@ const Settings = () => {
       <div className="max-w-5xl mx-auto pb-24 md:grid md:grid-cols-[240px_1fr] md:gap-6 md:items-start">
         <nav aria-label="Seções" className={cn('space-y-4 md:sticky md:top-20', chosen && 'max-md:hidden')}>
           <h1 className="text-2xl font-bold px-1">Configurações</h1>
-          {['Você', 'Escola'].map((group) => {
-            const items = sections.filter((x) => x.group === group);
-            if (!items.length) return null;
-            return (
-              <div key={group}>
-                <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider opacity-50">{group}</p>
-                <div className="max-md:rounded-2xl max-md:border max-md:border-light-outline-variant/60 dark:max-md:border-dark-outline-variant max-md:divide-y max-md:divide-light-outline-variant/40 dark:max-md:divide-dark-outline-variant/60 md:space-y-1">
-                  {items.map((x) => (
-                    <button
-                      key={x.id}
-                      type="button"
-                      aria-current={x.id === current.id ? 'page' : undefined}
-                      onClick={() => open(x.id)}
-                      className={cn(
-                        'w-full min-h-14 md:min-h-11 px-3 flex items-center gap-3 text-left md:rounded-xl transition-colors',
-                        x.id === current.id && 'md:bg-light-primary/10 md:text-light-primary dark:md:bg-dark-primary/20 dark:md:text-dark-primary'
-                      )}
-                    >
-                      <span className="material-symbols-outlined text-[22px] opacity-70" aria-hidden="true">{x.icon}</span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-semibold truncate">{x.label}</span>
-                        <span className="block md:hidden text-xs opacity-60 truncate">{x.hint}</span>
-                      </span>
-                      <span className="material-symbols-outlined md:hidden opacity-40" aria-hidden="true">chevron_right</span>
-                    </button>
-                  ))}
+          <div className="relative px-1">
+            <span className="material-symbols-outlined pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[18px] opacity-45" aria-hidden="true">
+              search
+            </span>
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Buscar configuração..."
+              aria-label="Buscar configuração"
+              className="h-10 w-full rounded-xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low pl-9 pr-3 text-sm outline-none focus:border-light-primary dark:focus:border-dark-primary focus:ring-2 focus:ring-light-primary/20"
+            />
+          </div>
+          {filteredSections.length === 0 ? (
+            <p className="px-3 py-4 text-xs opacity-60">Nenhuma seção encontrada para &ldquo;{searchQuery}&rdquo;.</p>
+          ) : (
+            ['Você', 'Escola'].map((group) => {
+              const items = filteredSections.filter((x) => x.group === group);
+              if (!items.length) return null;
+              return (
+                <div key={group}>
+                  <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider opacity-50">{group}</p>
+                  <div className="max-md:rounded-2xl max-md:border max-md:border-light-outline-variant/60 dark:max-md:border-dark-outline-variant max-md:divide-y max-md:divide-light-outline-variant/40 dark:max-md:divide-dark-outline-variant/60 md:space-y-1">
+                    {items.map((x) => (
+                      <button
+                        key={x.id}
+                        type="button"
+                        aria-current={x.id === current.id ? 'page' : undefined}
+                        onClick={() => open(x.id)}
+                        className={cn(
+                          'w-full min-h-14 md:min-h-11 px-3 flex items-center gap-3 text-left md:rounded-xl transition-colors',
+                          x.id === current.id && 'md:bg-light-primary/10 md:text-light-primary dark:md:bg-dark-primary/20 dark:md:text-dark-primary'
+                        )}
+                      >
+                        <span className="material-symbols-outlined text-[22px] opacity-70" aria-hidden="true">{x.icon}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-semibold truncate">{x.label}</span>
+                          <span className="block md:hidden text-xs opacity-60 truncate">{x.hint}</span>
+                        </span>
+                        <span className="material-symbols-outlined md:hidden opacity-40" aria-hidden="true">chevron_right</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })
+          )}
         </nav>
 
         <div className={cn('zs-corpo min-w-0 space-y-4', !chosen && 'max-md:hidden')}>
@@ -190,6 +267,76 @@ const Settings = () => {
             <h2 className="text-xl">{current.label}</h2>
             <p className="text-sm opacity-60">{current.hint}</p>
           </header>
+
+          {current.id === 'visao-geral' && (
+            <div className="space-y-4">
+              <section className={cn(CARD, 'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4')}>
+                <div className="min-w-0 space-y-1">
+                  <p className="text-xs font-semibold uppercase tracking-wider opacity-50">Sua conta</p>
+                  <h3 className="text-base font-bold truncate">{user?.name || user?.email || 'Usuário'}</h3>
+                  <p className="text-xs opacity-65 truncate">{user?.email || 'E-mail institucional'}</p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="inline-flex items-center rounded-full border border-light-outline-variant/60 dark:border-dark-outline-variant px-2.5 py-1 text-xs font-semibold">
+                    {role === 'super_admin' ? 'Super Admin' : isAdmin ? 'Administrador' : 'Usuário'}
+                  </span>
+                  <button type="button" className={BTN} onClick={() => open('perfil')}>
+                    Editar perfil
+                  </button>
+                </div>
+              </section>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => open('aparencia')}
+                  className={cn(CARD, 'text-left flex items-center justify-between gap-3 transition-colors hover:border-light-primary/60 dark:hover:border-dark-primary/60')}
+                >
+                  <div className="min-w-0">
+                    <span className="block text-xs opacity-60">Tema atual</span>
+                    <span className="block text-sm font-semibold">{themeLabels[themeMode]}</span>
+                  </div>
+                  <span className="material-symbols-outlined opacity-50" aria-hidden="true">palette</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => open('aparencia')}
+                  className={cn(CARD, 'text-left flex items-center justify-between gap-3 transition-colors hover:border-light-primary/60 dark:hover:border-dark-primary/60')}
+                >
+                  <div className="min-w-0">
+                    <span className="block text-xs opacity-60">Notificações</span>
+                    <span className="block text-sm font-semibold">{isSubscribed ? 'Ativadas' : 'Desativadas'}</span>
+                  </div>
+                  <span className="material-symbols-outlined opacity-50" aria-hidden="true">
+                    {isSubscribed ? 'notifications_active' : 'notifications_off'}
+                  </span>
+                </button>
+              </div>
+
+              <section className={cn(CARD, 'space-y-3')}>
+                <h3 className="text-sm font-semibold">Atalhos rápidos</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {sections
+                    .filter((x) => x.id !== 'visao-geral')
+                    .map((x) => (
+                      <button
+                        key={x.id}
+                        type="button"
+                        onClick={() => open(x.id)}
+                        className="flex items-center gap-3 rounded-xl border border-light-outline-variant/50 dark:border-dark-outline-variant p-3 text-left transition-colors hover:border-light-primary/60 dark:hover:border-dark-primary/60"
+                      >
+                        <span className="material-symbols-outlined text-[20px] opacity-70" aria-hidden="true">{x.icon}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-semibold truncate">{x.label}</span>
+                          <span className="block text-xs opacity-60 truncate">{x.hint}</span>
+                        </span>
+                        <span className="material-symbols-outlined text-[18px] opacity-40" aria-hidden="true">chevron_right</span>
+                      </button>
+                    ))}
+                </div>
+              </section>
+            </div>
+          )}
 
           {current.id === 'perfil' && (
             <>

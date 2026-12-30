@@ -20,6 +20,7 @@ import { GlassCard } from '@/components/ui/GlassCard'; // Importando GlassCard
 import { cn } from '@/lib/utils'; // Importando cn para classes condicionais
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'; // Adicionando importação do Dialog
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { User as AuthUser } from '@supabase/supabase-js'; // Importando o tipo User do Supabase
 
 type UserProfile = {
@@ -139,12 +140,12 @@ const ProfileEditDialog: React.FC<ProfileEditDialogProps> = ({ open, onOpenChang
           <div className="space-y-2">
             <Label htmlFor="role" className="text-xs font-bold uppercase">Função de Acesso</Label>
             <Select value={role || 'user'} onValueChange={(v: ProfileRole) => setRole(v)} disabled={!canEditRole || isSaving}>
-              <SelectTrigger className="neo-input h-10">
+              <SelectTrigger className="h-10 rounded-xl bg-background text-xs font-semibold">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="border-3 border-black dark:border-white rounded-none shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                <SelectItem value="user" className="font-bold uppercase text-xs">Padrão (Apenas Empréstimo/Devolução)</SelectItem>
-                <SelectItem value="manutencao" className="font-bold uppercase text-xs">Manutenção (Apenas Agendamento)</SelectItem>
+              <SelectContent className="rounded-xl">
+                <SelectItem value="user" className="text-xs font-medium">Padrão (Apenas Empréstimo/Devolução)</SelectItem>
+                <SelectItem value="manutencao" className="text-xs font-medium">Manutenção (Apenas Agendamento)</SelectItem>
                 <SelectItem value="admin" className="font-bold uppercase text-xs">Admin (Gerenciamento de Inventário e Usuários)</SelectItem>
                 {canSetSuperAdmin && <SelectItem value="super_admin" className="font-bold uppercase text-xs">Super Admin (Acesso Total)</SelectItem>}
               </SelectContent>
@@ -169,46 +170,26 @@ const ProfileEditDialog: React.FC<ProfileEditDialogProps> = ({ open, onOpenChang
 
 const renderRoleBadge = (role: ProfileRole | string | null | undefined) => {
   const normalized = role ? String(role).toLowerCase().trim() : '';
+  const base = "inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold";
 
   if (normalized === 'super_admin') {
-    return (
-      <span className="inline-flex items-center px-2.5 py-0.5 text-[11px] font-black uppercase border border-black shadow-[1px_1px_0px_0px_#000] bg-purple-600 text-white">
-        Super Admin
-      </span>
-    );
+    return <span className={`${base} bg-purple-500/15 text-purple-700 dark:text-purple-300`}>Super Admin</span>;
   }
   if (normalized === 'admin') {
-    return (
-      <span className="inline-flex items-center px-2.5 py-0.5 text-[11px] font-black uppercase border border-black shadow-[1px_1px_0px_0px_#000] bg-blue-600 text-white">
-        Admin
-      </span>
-    );
+    return <span className={`${base} bg-blue-500/15 text-blue-700 dark:text-blue-300`}>Admin</span>;
   }
   if (normalized === 'manutencao') {
-    return (
-      <span className="inline-flex items-center px-2.5 py-0.5 text-[11px] font-black uppercase border border-black shadow-[1px_1px_0px_0px_#000] bg-amber-400 text-black">
-        Manutenção
-      </span>
-    );
+    return <span className={`${base} bg-amber-500/15 text-amber-700 dark:text-amber-300`}>Manutenção</span>;
   }
   if (normalized === 'professor' || normalized === 'teacher' || normalized === 'docente') {
-    return (
-      <span className="inline-flex items-center px-2.5 py-0.5 text-[11px] font-black uppercase border border-black shadow-[1px_1px_0px_0px_#000] bg-emerald-600 text-white">
-        Professor
-      </span>
-    );
+    return <span className={`${base} bg-emerald-500/15 text-emerald-700 dark:text-emerald-300`}>Professor</span>;
   }
   if (normalized === 'user' || normalized === 'operador') {
-    return (
-      <span className="inline-flex items-center px-2.5 py-0.5 text-[11px] font-black uppercase border border-black shadow-[1px_1px_0px_0px_#000] bg-zinc-800 text-white">
-        Operador
-      </span>
-    );
+    return <span className={`${base} bg-slate-500/15 text-slate-700 dark:text-slate-300`}>Operador</span>;
   }
 
-  // Fallback seguro: NUNCA deixa texto branco sobre fundo branco
   return (
-    <span className="inline-flex items-center px-2.5 py-0.5 text-[11px] font-black uppercase border border-black shadow-[1px_1px_0px_0px_#000] bg-zinc-200 text-zinc-900 dark:bg-zinc-700 dark:text-zinc-100">
+    <span className={`${base} bg-slate-500/15 text-slate-700 dark:text-slate-300`}>
       {role ? String(role).replace('_', ' ') : 'Padrão'}
     </span>
   );
@@ -450,25 +431,38 @@ export const UserManagement = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* 1. Regras de Exceção por E-mail (Preservado e Estilizado) */}
-      <div className="neo-card p-6 bg-white dark:bg-zinc-900">
-        <div className="flex items-center gap-3.5 pb-4 border-b-2 border-black/10 dark:border-white/10 mb-4">
-          <div className="p-2.5 bg-violet-600 text-white border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_#000] shrink-0 flex items-center justify-center">
+    <div className="space-y-4">
+      <Tabs defaultValue="users" className="w-full space-y-4">
+        <TabsList className="grid w-full grid-cols-2 rounded-xl">
+          <TabsTrigger value="users" className="flex items-center gap-2">
+            <UserCheck className="h-4 w-4" />
+            <span>Usuários ({activeUsers.length})</span>
+          </TabsTrigger>
+          <TabsTrigger value="rules" className="flex items-center gap-2">
+            <Mail className="h-4 w-4" />
+            <span>Regras de e-mail ({emailRules.length})</span>
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="rules" className="mt-0">
+      {/* 1. Regras de Exceção por E-mail (Padronizado) */}
+      <section className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 space-y-4">
+        <div className="flex items-center gap-3 pb-3 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/60">
+          <div className="w-10 h-10 rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400 shrink-0 flex items-center justify-center">
             <Mail className="h-5 w-5 shrink-0" />
           </div>
           <div>
-            <h3 className="text-xl font-black uppercase tracking-tight">Regras de Exceção por E-mail</h3>
-            <p className="text-xs font-bold text-muted-foreground uppercase">
+            <h3 className="text-base font-bold tracking-tight">Regras de exceção por e-mail</h3>
+            <p className="text-xs opacity-65">
               Atribuição automática de função ao realizar login institucional
             </p>
           </div>
         </div>
 
-        <form onSubmit={handleAddRule} className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end bg-zinc-50 dark:bg-zinc-800/60 p-4 border-2 border-black/20 dark:border-white/20 mb-6">
+        <form onSubmit={handleAddRule} className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end rounded-xl border border-light-outline-variant/50 dark:border-dark-outline-variant bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-3.5">
           <div className="space-y-1.5">
-            <Label htmlFor="rule-email" className="text-xs font-black uppercase tracking-wider">
-              Endereço de E-mail
+            <Label htmlFor="rule-email" className="text-xs font-semibold">
+              Endereço de e-mail
             </Label>
             <Input
               id="rule-email"
@@ -477,51 +471,51 @@ export const UserManagement = () => {
               value={newRuleEmail}
               onChange={(e) => setNewRuleEmail(e.target.value)}
               required
-              className="neo-input bg-white dark:bg-zinc-900 h-10 font-medium"
+              className="rounded-xl bg-background h-10 text-sm"
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="rule-role" className="text-xs font-black uppercase tracking-wider">
-              Função Atribuída
+            <Label htmlFor="rule-role" className="text-xs font-semibold">
+              Função atribuída
             </Label>
             <Select value={newRuleRole || 'user'} onValueChange={(v: ProfileRole) => setNewRuleRole(v)}>
-              <SelectTrigger id="rule-role" className="neo-input bg-white dark:bg-zinc-900 h-10 font-bold uppercase text-xs">
+              <SelectTrigger id="rule-role" className="rounded-xl bg-background h-10 text-xs font-semibold">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="border-3 border-black dark:border-white rounded-none shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                <SelectItem value="user" className="font-bold uppercase text-xs">Padrão (Operador / Funcionário)</SelectItem>
-                <SelectItem value="manutencao" className="font-bold uppercase text-xs">Manutenção</SelectItem>
-                <SelectItem value="professor" className="font-bold uppercase text-xs">Professor</SelectItem>
-                <SelectItem value="admin" className="font-bold uppercase text-xs">Admin</SelectItem>
+              <SelectContent className="rounded-xl">
+                <SelectItem value="user" className="text-xs font-medium">Padrão (Operador / Funcionário)</SelectItem>
+                <SelectItem value="manutencao" className="text-xs font-medium">Manutenção</SelectItem>
+                <SelectItem value="professor" className="text-xs font-medium">Professor</SelectItem>
+                <SelectItem value="admin" className="text-xs font-medium">Admin</SelectItem>
               </SelectContent>
             </Select>
           </div>
-          <Button type="submit" disabled={isAddingRule} className="neo-btn bg-violet-600 hover:bg-violet-700 text-white font-black uppercase tracking-wider w-full h-10 shadow-[3px_3px_0px_0px_#000]">
-            {isAddingRule ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
-            Cadastrar Exceção
+          <Button type="submit" disabled={isAddingRule} className="rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold w-full h-10 text-xs">
+            {isAddingRule ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4 mr-1.5" />}
+            Cadastrar exceção
           </Button>
         </form>
 
         {isLoadingRules ? (
           <div className="flex justify-center p-6"><Loader2 className="animate-spin h-6 w-6 text-violet-600" /></div>
         ) : emailRules.length === 0 ? (
-          <div className="p-4 bg-zinc-50 dark:bg-zinc-800/40 border border-dashed border-black/20 dark:border-white/20 text-center text-xs font-bold uppercase text-muted-foreground">
+          <div className="p-4 rounded-xl border border-dashed border-light-outline-variant/60 dark:border-dark-outline-variant text-center text-xs opacity-65">
             Nenhuma regra de exceção de e-mail cadastrada no momento.
           </div>
         ) : (
-          <div className="border-2 border-black dark:border-white overflow-x-auto">
+          <div className="rounded-xl border border-light-outline-variant/60 dark:border-dark-outline-variant overflow-x-auto">
             <Table>
-              <TableHeader className="bg-zinc-100 dark:bg-zinc-800">
-                <TableRow className="border-b-2 border-black dark:border-white">
-                  <TableHead className="font-black uppercase text-xs text-foreground">E-mail Institucional</TableHead>
-                  <TableHead className="font-black uppercase text-xs text-foreground">Função / Categoria</TableHead>
-                  <TableHead className="font-black uppercase text-xs text-foreground text-right">Ações</TableHead>
+              <TableHeader className="bg-light-surface-container-low/60 dark:bg-dark-surface-container/60">
+                <TableRow>
+                  <TableHead className="font-semibold text-xs">E-mail institucional</TableHead>
+                  <TableHead className="font-semibold text-xs">Função / Categoria</TableHead>
+                  <TableHead className="font-semibold text-xs text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {emailRules.map((rule: any) => (
-                  <TableRow key={rule.id} className="border-b border-black/10 dark:border-white/10 hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
-                    <TableCell className="font-bold text-sm">{rule.email}</TableCell>
+                  <TableRow key={rule.id} className="hover:bg-light-surface-container-low/40 dark:hover:bg-dark-surface-container/40">
+                    <TableCell className="font-medium text-sm">{rule.email}</TableCell>
                     <TableCell>
                       {renderRoleBadge(rule.role)}
                     </TableCell>
@@ -530,8 +524,8 @@ export const UserManagement = () => {
                         variant="ghost" 
                         size="sm" 
                         onClick={() => handleDeleteRule(rule.id, rule.email)}
-                        className="hover:bg-red-50 dark:hover:bg-red-950 text-red-600 h-8 w-8 p-0"
-                        title="Remover Regra de Exceção"
+                        className="hover:bg-red-500/10 text-red-600 dark:text-red-400 h-8 w-8 p-0 rounded-lg"
+                        title="Remover regra de exceção"
                       >
                         <Trash className="h-4 w-4" />
                       </Button>
@@ -542,48 +536,50 @@ export const UserManagement = () => {
             </Table>
           </div>
         )}
-      </div>
+      </section>
+        </TabsContent>
 
+        <TabsContent value="users" className="mt-0">
       {/* 2. Seção de Usuários Ativos */}
-      <div className="neo-card p-6 bg-white dark:bg-zinc-900">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b-2 border-black/10 dark:border-white/10 mb-5">
-          <div className="flex items-center gap-3.5">
-            <div className="p-2.5 bg-blue-600 text-white border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_#000] shrink-0 flex items-center justify-center">
+      <section className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 space-y-4">
+        <div className="space-y-4 pb-3 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/60">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary shrink-0 flex items-center justify-center">
               <UserCheck className="h-5 w-5 shrink-0" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-xl font-black uppercase tracking-tight">Usuários do Sistema</h3>
-                <span className="px-2 py-0.5 bg-blue-600 text-white text-xs font-black border border-black shadow-[2px_2px_0px_0px_#000]">
+                <h3 className="text-base font-bold tracking-tight whitespace-nowrap">Usuários do sistema</h3>
+                <Badge variant="secondary" className="text-[11px] font-semibold tabular-nums rounded-full">
                   {activeUsers.length}
-                </span>
+                </Badge>
               </div>
-              <p className="text-xs font-bold text-muted-foreground uppercase">
+              <p className="text-xs opacity-65">
                 Operadores, professores e administradores cadastrados
               </p>
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
-            <div className="relative flex-1 sm:w-64">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <div className="flex flex-col sm:flex-row gap-2 w-full">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 opacity-50" />
               <Input
                 placeholder="Buscar por nome ou e-mail..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9 h-10 neo-input bg-white dark:bg-zinc-900 text-xs font-medium"
+                className="pl-9 h-10 rounded-xl bg-background text-sm"
               />
             </div>
             <div className="w-full sm:w-48">
               <Select value={roleFilter} onValueChange={setRoleFilter}>
-                <SelectTrigger className="h-10 neo-input bg-white dark:bg-zinc-900 font-bold uppercase text-xs">
-                  <SelectValue placeholder="Filtrar por Função" />
+                <SelectTrigger className="h-10 rounded-xl bg-background text-xs font-semibold">
+                  <SelectValue placeholder="Filtrar por função" />
                 </SelectTrigger>
-                <SelectContent className="border-3 border-black dark:border-white rounded-none shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                  <SelectItem value="all" className="font-bold uppercase text-xs">Todas as Funções</SelectItem>
-                  <SelectItem value="super_admin" className="font-bold uppercase text-xs">Super Admin</SelectItem>
-                  <SelectItem value="admin" className="font-bold uppercase text-xs">Admin</SelectItem>
-                  <SelectItem value="manutencao" className="font-bold uppercase text-xs">Manutenção</SelectItem>
+                <SelectContent className="rounded-xl">
+                  <SelectItem value="all" className="text-xs font-medium">Todas as funções</SelectItem>
+                  <SelectItem value="super_admin" className="text-xs font-medium">Super Admin</SelectItem>
+                  <SelectItem value="admin" className="text-xs font-medium">Admin</SelectItem>
+                  <SelectItem value="manutencao" className="text-xs font-medium">Manutenção</SelectItem>
                   <SelectItem value="professor" className="font-bold uppercase text-xs">Professor</SelectItem>
                   <SelectItem value="user" className="font-bold uppercase text-xs">Operador</SelectItem>
                 </SelectContent>
@@ -593,59 +589,59 @@ export const UserManagement = () => {
         </div>
 
         {/* Mini KPIs de Usuários */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-          <div className="p-3 bg-zinc-50 dark:bg-zinc-800 border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_#000]">
-            <p className="text-[10px] font-black uppercase text-muted-foreground">Administradores</p>
-            <p className="text-xl font-black text-blue-600 dark:text-blue-400">{userKpis.admins}</p>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+          <div className="rounded-xl border border-light-outline-variant/50 dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 p-3">
+            <p className="text-[11px] font-medium opacity-65">Administradores</p>
+            <p className="text-xl font-bold tabular-nums text-blue-600 dark:text-blue-400">{userKpis.admins}</p>
           </div>
-          <div className="p-3 bg-zinc-50 dark:bg-zinc-800 border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_#000]">
-            <p className="text-[10px] font-black uppercase text-muted-foreground">Professores</p>
-            <p className="text-xl font-black text-emerald-600 dark:text-emerald-400">{userKpis.professores}</p>
+          <div className="rounded-xl border border-light-outline-variant/50 dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 p-3">
+            <p className="text-[11px] font-medium opacity-65">Professores</p>
+            <p className="text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">{userKpis.professores}</p>
           </div>
-          <div className="p-3 bg-zinc-50 dark:bg-zinc-800 border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_#000]">
-            <p className="text-[10px] font-black uppercase text-muted-foreground">Manutenção / TI</p>
-            <p className="text-xl font-black text-amber-600 dark:text-amber-400">{userKpis.manutencao}</p>
+          <div className="rounded-xl border border-light-outline-variant/50 dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 p-3">
+            <p className="text-[11px] font-medium opacity-65">Manutenção / TI</p>
+            <p className="text-xl font-bold tabular-nums text-amber-600 dark:text-amber-400">{userKpis.manutencao}</p>
           </div>
-          <div className="p-3 bg-zinc-50 dark:bg-zinc-800 border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_#000]">
-            <p className="text-[10px] font-black uppercase text-muted-foreground">Operadores</p>
-            <p className="text-xl font-black text-zinc-700 dark:text-zinc-300">{userKpis.operadores}</p>
+          <div className="rounded-xl border border-light-outline-variant/50 dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 p-3">
+            <p className="text-[11px] font-medium opacity-65">Operadores</p>
+            <p className="text-xl font-bold tabular-nums">{userKpis.operadores}</p>
           </div>
         </div>
 
         {filteredUsers.length === 0 ? (
-          <div className="p-8 text-center border-2 border-dashed border-black/20 dark:border-white/20 font-bold uppercase text-xs text-muted-foreground">
+          <div className="p-8 text-center rounded-xl border border-dashed border-light-outline-variant/60 dark:border-dark-outline-variant text-xs opacity-65">
             Nenhum usuário encontrado para os filtros selecionados.
           </div>
         ) : (
           <>
             {/* Visualização Desktop em Tabela */}
-            <div className="hidden md:block border-2 border-black dark:border-white overflow-hidden">
+            <div className="hidden md:block rounded-xl border border-light-outline-variant/60 dark:border-dark-outline-variant overflow-x-auto">
               <Table>
-                <TableHeader className="bg-zinc-100 dark:bg-zinc-800">
-                  <TableRow className="border-b-2 border-black dark:border-white">
-                    <TableHead className="font-black uppercase text-xs text-foreground">Nome de Exibição</TableHead>
-                    <TableHead className="font-black uppercase text-xs text-foreground">E-mail</TableHead>
-                    <TableHead className="font-black uppercase text-xs text-foreground">Função</TableHead>
-                    <TableHead className="font-black uppercase text-xs text-foreground">Último Acesso</TableHead>
-                    <TableHead className="font-black uppercase text-xs text-foreground text-right">Ações</TableHead>
+                <TableHeader className="bg-light-surface-container-low/60 dark:bg-dark-surface-container/60">
+                  <TableRow>
+                    <TableHead className="font-semibold text-xs">Nome de Exibição</TableHead>
+                    <TableHead className="font-semibold text-xs">E-mail</TableHead>
+                    <TableHead className="font-semibold text-xs">Função</TableHead>
+                    <TableHead className="font-semibold text-xs">Último Acesso</TableHead>
+                    <TableHead className="font-semibold text-xs text-right">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredUsers.map(user => (
-                    <TableRow key={user.id} className="border-b border-black/10 dark:border-white/10 hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
-                      <TableCell className="font-bold text-sm">
+                    <TableRow key={user.id} className="hover:bg-light-surface-container-low/40 dark:hover:bg-dark-surface-container/40">
+                      <TableCell className="font-medium text-sm">
                         <div className="flex items-center gap-2.5">
-                          <div className="h-8 w-8 bg-zinc-200 dark:bg-zinc-700 text-foreground flex items-center justify-center font-black text-xs border border-black dark:border-white shadow-[1px_1px_0px_0px_#000]">
+                          <div className="h-8 w-8 rounded-full bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary flex items-center justify-center font-semibold text-xs shrink-0">
                             {user.name ? user.name.substring(0, 2).toUpperCase() : user.email.substring(0, 2).toUpperCase()}
                           </div>
                           <span>{user.name || 'Sem nome definido'}</span>
                         </div>
                       </TableCell>
-                      <TableCell className="text-sm font-medium text-muted-foreground">{user.email}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{user.email}</TableCell>
                       <TableCell>
                         {renderRoleBadge(user.role)}
                       </TableCell>
-                      <TableCell className="text-xs font-bold text-muted-foreground">
+                      <TableCell className="text-xs text-muted-foreground tabular-nums">
                         {user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString('pt-BR', {
                           day: '2-digit',
                           month: '2-digit',
@@ -658,25 +654,25 @@ export const UserManagement = () => {
                         {currentUser && user.id !== currentUser.id ? (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" className="h-8 w-8 p-0 border border-black/30 hover:border-black">
+                              <Button variant="ghost" className="h-8 w-8 p-0 rounded-lg">
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="border-3 border-black dark:border-white rounded-none shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                              <DropdownMenuLabel className="font-black uppercase text-xs">Ações do Usuário</DropdownMenuLabel>
+                            <DropdownMenuContent align="end" className="rounded-xl">
+                              <DropdownMenuLabel className="text-xs font-semibold">Ações do usuário</DropdownMenuLabel>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem className="cursor-pointer flex items-center gap-2 font-bold text-xs uppercase" onClick={() => handleEditProfile(user)}>
+                              <DropdownMenuItem className="cursor-pointer flex items-center gap-2 text-xs font-medium" onClick={() => handleEditProfile(user)}>
                                 <Edit3 className="h-4 w-4" />
-                                Editar Perfil
+                                Editar perfil
                               </DropdownMenuItem>
-                              <DropdownMenuItem className="text-red-600 focus:text-red-600 focus:bg-red-50 dark:focus:bg-red-950 cursor-pointer flex items-center gap-2 font-bold text-xs uppercase" onClick={() => setUserToDelete(user)}>
+                              <DropdownMenuItem className="text-red-600 focus:text-red-600 focus:bg-red-500/10 cursor-pointer flex items-center gap-2 text-xs font-medium" onClick={() => setUserToDelete(user)}>
                                 <Trash2 className="h-4 w-4" />
-                                Excluir Usuário
+                                Excluir usuário
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
                         ) : (
-                          <Button variant="outline" size="sm" onClick={() => handleEditProfile(user)} className="h-8 px-2 font-bold uppercase text-[11px] border border-black dark:border-white">
+                          <Button variant="outline" size="sm" onClick={() => handleEditProfile(user)} className="h-8 px-2.5 rounded-lg text-xs font-semibold">
                             <Edit3 className="h-3.5 w-3.5 mr-1" /> Editar
                           </Button>
                         )}
@@ -688,30 +684,30 @@ export const UserManagement = () => {
             </div>
 
             {/* Visualização Mobile em Cards Responsivos */}
-            <div className="block md:hidden space-y-3">
+            <div className="block md:hidden space-y-2.5">
               {filteredUsers.map(user => (
-                <div key={user.id} className="p-4 bg-zinc-50 dark:bg-zinc-800/70 border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_#000] space-y-3">
+                <div key={user.id} className="rounded-xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 p-3.5 space-y-3">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <div className="h-9 w-9 bg-zinc-200 dark:bg-zinc-700 text-foreground flex items-center justify-center font-black text-xs border border-black dark:border-white shadow-[1px_1px_0px_0px_#000] shrink-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="h-9 w-9 rounded-full bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary flex items-center justify-center font-semibold text-xs shrink-0">
                         {user.name ? user.name.substring(0, 2).toUpperCase() : user.email.substring(0, 2).toUpperCase()}
                       </div>
-                      <div>
-                        <p className="font-black text-sm uppercase text-foreground">{user.name || 'Sem nome'}</p>
-                        <p className="text-xs text-muted-foreground font-medium truncate max-w-[200px]">{user.email}</p>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm truncate">{user.name || 'Sem nome'}</p>
+                        <p className="text-xs text-muted-foreground truncate">{user.email}</p>
                       </div>
                     </div>
                     {renderRoleBadge(user.role)}
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] font-bold text-muted-foreground pt-2 border-t border-black/10 dark:border-white/10">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/60">
                     <span>Acesso: {user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleDateString('pt-BR') : 'Nunca'}</span>
                     <div className="flex items-center gap-1.5">
-                      <Button variant="outline" size="sm" onClick={() => handleEditProfile(user)} className="h-7 px-2 font-bold text-[10px] uppercase border border-black">
+                      <Button variant="outline" size="sm" onClick={() => handleEditProfile(user)} className="h-7 px-2.5 rounded-lg text-xs font-semibold">
                         <Edit3 className="h-3 w-3 mr-1" /> Editar
                       </Button>
                       {currentUser && user.id !== currentUser.id && (
-                        <Button variant="destructive" size="sm" onClick={() => setUserToDelete(user)} className="h-7 px-2 font-bold text-[10px] uppercase border border-black bg-red-600">
+                        <Button variant="destructive" size="sm" onClick={() => setUserToDelete(user)} className="h-7 px-2 rounded-lg text-xs">
                           <Trash2 className="h-3 w-3" />
                         </Button>
                       )}
@@ -722,11 +718,13 @@ export const UserManagement = () => {
             </div>
           </>
         )}
-      </div>
+      </section>
+        </TabsContent>
+      </Tabs>
 
       {/* Diálogo de Confirmação para Usuários Ativos */}
       <AlertDialog open={!!userToDelete} onOpenChange={() => setUserToDelete(null)}>
-        <AlertDialogContent className="border-3 border-black dark:border-white rounded-none shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] bg-white dark:bg-zinc-900">
+        <AlertDialogContent className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-black text-xl uppercase tracking-wider text-red-600 flex items-center gap-2">
               <AlertTriangle className="h-5 w-5" />

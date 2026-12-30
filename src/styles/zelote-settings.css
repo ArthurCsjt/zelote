@@ -8,5 +8,16 @@
 .zs-corpo :is(h2, h3, h4) { font-weight: 650 !important; }
 .zs-corpo :is(button, label, p, span) { font-weight: 500; }
 .zs-corpo :is(.neo-btn, .neo-input, button, input, select, textarea), body:has(.zs-corpo) [role='dialog'] :is(button, input) { border-radius: 12px !important; box-shadow: none !important; border-width: 1px !important; }
+.zs-corpo button:not([role='tab']):not([role='switch']) { border-color: rgba(100, 116, 139, 0.28) !important; transform: none !important; }
 .zs-corpo button[role='switch'] { border-radius: 999px !important; }
 .zs-corpo button[role='switch'] > span { border-radius: 999px; }
+/* Badges suaves dentro de Configurações (remove borda preta neo-brutalista e sombra rígida) */
+.zs-corpo [class*='border-2'][class*='border-black'],
+.zs-corpo [class*='rounded-none'][class*='uppercase'] {
+  border-width: 1px !important;
+  border-color: rgba(100, 116, 139, 0.28) !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}

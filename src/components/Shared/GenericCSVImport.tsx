@@ -400,56 +400,60 @@ export function GenericCSVImport<T extends Record<string, any>>({
   const invalidCount = parsedRows.length - validCount;
 
   return (
-    <div className="space-y-6">
-      <div className="border-4 border-black dark:border-white bg-white dark:bg-zinc-900 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,0.2)] overflow-hidden">
+    <div className="space-y-4">
+      <div className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low overflow-hidden">
         {/* Header */}
-        <div className={cn("p-4 border-b-4 border-black dark:border-white flex items-center gap-3", headerBgClass)}>
-          {icon || <Upload className="h-6 w-6 text-white" />}
-          <h2 className="text-xl font-black text-white uppercase tracking-tighter">{title}</h2>
+        <div className="px-4 sm:px-5 py-3.5 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/60 flex items-center gap-3">
+          <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center shrink-0", headerBgClass)}>
+            {icon || <Upload className="h-4 w-4 text-white" />}
+          </div>
+          <h2 className="text-base font-bold tracking-tight">{title}</h2>
         </div>
 
-        <div className="p-6 space-y-6">
+        <div className="p-4 sm:p-5 space-y-4">
           {/* Template Download */}
-          <div className="flex flex-col sm:flex-row items-center justify-between p-4 bg-yellow-100 dark:bg-yellow-900/30 border-4 border-black dark:border-white gap-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 border-2 border-black bg-white dark:bg-zinc-800">
-                <FileText className="h-5 w-5 text-black dark:text-white" />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-light-outline-variant/50 dark:border-dark-outline-variant bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-3.5">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
+                <FileText className="h-4 w-4" />
               </div>
-              <div>
-                <p className="font-black uppercase text-xs text-black dark:text-white">Arquivo Template</p>
-                <p className="text-sm font-bold text-gray-700 dark:text-gray-300">
-                  Baixe o modelo se tiver dúvidas sobre as colunas.
+              <div className="min-w-0">
+                <p className="text-xs font-semibold">Arquivo modelo (CSV)</p>
+                <p className="text-xs opacity-65">
+                  Baixe o template se tiver dúvidas sobre as colunas esperadas.
                 </p>
               </div>
             </div>
             <Button
+              variant="outline"
+              size="sm"
               onClick={downloadTemplate}
-              className="w-full sm:w-auto bg-white hover:bg-gray-100 text-black border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] font-bold uppercase text-xs"
+              className="w-full sm:w-auto h-9 rounded-xl text-xs font-semibold shrink-0"
             >
-              <Download className="h-4 w-4 mr-2" />
-              Baixar Template
+              <Download className="h-3.5 w-3.5 mr-1.5" />
+              Baixar modelo
             </Button>
           </div>
 
           {/* File Upload Area */}
           {!preview && (
             <div
-              className="border-4 border-dashed border-black dark:border-zinc-700 rounded-none p-12 text-center cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800/50 transition-all group"
+              className="rounded-2xl border-2 border-dashed border-light-outline-variant dark:border-dark-outline-variant p-8 sm:p-10 text-center cursor-pointer hover:border-light-primary/60 dark:hover:border-dark-primary/60 hover:bg-light-surface-container-low/40 dark:hover:bg-dark-surface-container/40 transition-colors group"
               onDrop={handleDrop}
               onDragOver={handleDragOver}
               onClick={() => fileInputRef.current?.click()}
             >
-              <div className="bg-blue-200 dark:bg-blue-900 border-4 border-black h-20 w-20 flex items-center justify-center mx-auto mb-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] group-hover:translate-x-1 group-hover:translate-y-1 group-hover:shadow-none transition-all">
-                <Upload className="h-10 w-10 text-black dark:text-white" />
+              <div className="w-12 h-12 rounded-2xl bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary flex items-center justify-center mx-auto mb-3 group-hover:scale-105 transition-transform">
+                <Upload className="h-5 w-5" />
               </div>
-              <p className="text-xl font-black uppercase mb-2 text-black dark:text-white">
-                Selecione o seu arquivo
+              <p className="text-sm font-semibold mb-1">
+                Arraste e solte o arquivo CSV aqui
               </p>
-              <p className="text-sm font-bold text-gray-500 dark:text-zinc-400 mb-6 font-mono">
-                Arraste e solte o CSV ou clique aqui
+              <p className="text-xs opacity-60 mb-4">
+                ou clique para selecionar do computador (.csv)
               </p>
-              <Button className="bg-black dark:bg-white text-white dark:text-black font-black uppercase rounded-none border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)]">
-                Procurar no Computador
+              <Button type="button" size="sm" variant="secondary" className="rounded-xl text-xs font-semibold">
+                Selecionar arquivo
               </Button>
               <input
                 ref={fileInputRef}

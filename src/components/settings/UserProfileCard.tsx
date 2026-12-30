@@ -171,46 +171,46 @@ export function UserProfileCard() {
     : user?.email ? user.email.slice(0, 2).toUpperCase() : 'US';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* 1. Header do Perfil com Avatar e Badge */}
-      <div className="neo-card p-6 bg-white dark:bg-zinc-900">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 justify-between">
-          <div className="flex items-center gap-4">
-            <div className="h-16 w-16 bg-primary text-white flex items-center justify-center font-black text-2xl border-3 border-black dark:border-white shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#fff]">
+      <section className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 justify-between">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="h-14 w-14 rounded-full bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary flex items-center justify-center font-bold text-xl shrink-0">
               {initials}
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-2xl font-black uppercase tracking-tight text-foreground">
+                <h3 className="text-lg sm:text-xl font-bold tracking-tight text-foreground truncate">
                   {[firstName, lastName].filter(Boolean).join(' ') || user?.email?.split('@')[0] || 'Usuário'}
                 </h3>
-                <span className={cn("inline-flex items-center gap-1 text-[11px] font-black uppercase px-2.5 py-0.5 border border-black shadow-[2px_2px_0px_0px_#000]", roleInfo.color)}>
+                <span className={cn("inline-flex items-center gap-1 rounded-full text-[11px] font-semibold px-2.5 py-0.5", roleInfo.color)}>
                   <Shield className="h-3 w-3" />
                   {roleInfo.label}
                 </span>
               </div>
-              <p className="text-sm font-bold text-muted-foreground mt-0.5">{user?.email}</p>
+              <p className="text-xs sm:text-sm opacity-65 truncate mt-0.5">{user?.email}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground bg-zinc-100 dark:bg-zinc-800/80 px-3 py-2 border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#fff]">
-            <Clock className="h-4 w-4 text-primary" />
-            <span>Último Acesso: {user?.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString('pt-BR') : 'Hoje'}</span>
+          <div className="flex items-center gap-2 text-xs opacity-70 rounded-xl border border-light-outline-variant/50 dark:border-dark-outline-variant bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 px-3 py-2 shrink-0">
+            <Clock className="h-3.5 w-3.5 text-light-primary dark:text-dark-primary" />
+            <span>Último acesso: {user?.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString('pt-BR') : 'Hoje'}</span>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* 2. Formulário de Informações Pessoais */}
-        <div className="neo-card p-6 bg-white dark:bg-zinc-900 flex flex-col justify-between">
+        <section className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col justify-between">
           <div>
-            <div className="flex items-center gap-3 pb-4 border-b-2 border-black/10 dark:border-white/10 mb-4">
-              <div className="p-2 bg-blue-500 text-white border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_#000]">
-                <User className="h-5 w-5" />
+            <div className="flex items-center gap-3 pb-3 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/60 mb-4">
+              <div className="w-9 h-9 rounded-xl bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
+                <User className="h-4 w-4" />
               </div>
               <div>
-                <h4 className="text-lg font-black uppercase tracking-tight">Dados Cadastrais</h4>
-                <p className="text-xs font-bold text-muted-foreground uppercase">Atualize seu nome de exibição no Zelote</p>
+                <h4 className="text-sm font-bold tracking-tight">Dados cadastrais</h4>
+                <p className="text-xs opacity-65">Atualize seu nome de exibição no Zelote</p>
               </div>
             </div>
 
@@ -220,9 +220,9 @@ export function UserProfileCard() {
               </div>
             ) : (
               <form id="profile-form" onSubmit={handleSaveProfile} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="user-first-name" className="text-xs font-black uppercase tracking-wider">
+                    <Label htmlFor="user-first-name" className="text-xs font-semibold">
                       Nome
                     </Label>
                     <Input
@@ -230,11 +230,11 @@ export function UserProfileCard() {
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
                       placeholder="Ex: Carlos"
-                      className="neo-input h-10 font-medium"
+                      className="h-10 rounded-xl bg-background text-sm"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="user-last-name" className="text-xs font-black uppercase tracking-wider">
+                    <Label htmlFor="user-last-name" className="text-xs font-semibold">
                       Sobrenome
                     </Label>
                     <Input
@@ -242,33 +242,33 @@ export function UserProfileCard() {
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
                       placeholder="Ex: Silva"
-                      className="neo-input h-10 font-medium"
+                      className="h-10 rounded-xl bg-background text-sm"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="user-email-readonly" className="text-xs font-black uppercase tracking-wider">
-                    E-mail Institucional (Bloqueado)
+                  <Label htmlFor="user-email-readonly" className="text-xs font-semibold">
+                    E-mail institucional
                   </Label>
                   <Input
                     id="user-email-readonly"
                     value={user?.email || ''}
                     disabled
                     readOnly
-                    className="neo-input h-10 bg-zinc-100 dark:bg-zinc-800 opacity-70 cursor-not-allowed font-medium"
+                    className="h-10 rounded-xl bg-muted/60 opacity-75 cursor-not-allowed text-sm"
                   />
-                  <p className="text-[11px] font-bold text-muted-foreground">
-                    O e-mail é gerenciado pela instituição e não pode ser alterado diretamente.
+                  <p className="text-[11px] opacity-60">
+                    Gerenciado pela instituição; não pode ser alterado diretamente.
                   </p>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-black uppercase tracking-wider">
-                    Nível de Acesso Atribuído
+                  <Label className="text-xs font-semibold">
+                    Nível de acesso
                   </Label>
-                  <div className="p-3 bg-zinc-50 dark:bg-zinc-800/50 border-2 border-black/20 dark:border-white/20 font-bold text-xs uppercase flex items-center gap-2">
-                    <Shield className="h-4 w-4 text-primary" />
+                  <div className="px-3 py-2.5 rounded-xl border border-light-outline-variant/50 dark:border-dark-outline-variant bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 text-xs font-semibold flex items-center gap-2">
+                    <Shield className="h-4 w-4 text-light-primary dark:text-dark-primary" />
                     <span>{roleInfo.label}</span>
                   </div>
                 </div>
@@ -276,41 +276,41 @@ export function UserProfileCard() {
             )}
           </div>
 
-          <div className="pt-4 mt-6 border-t-2 border-black/10 dark:border-white/10">
+          <div className="pt-4 mt-5 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/60">
             <Button
               type="submit"
               form="profile-form"
               disabled={isSavingProfile || isLoadingProfile}
-              className="neo-btn bg-primary hover:bg-primary/90 text-white font-black uppercase tracking-wider w-full h-11 shadow-[3px_3px_0px_0px_#000]"
+              className="w-full h-10 rounded-xl text-sm font-semibold"
             >
               {isSavingProfile ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" /> Salvando Dados...
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" /> Salvando dados...
                 </>
               ) : (
                 <>
-                  <Save className="h-4 w-4 mr-2" /> Salvar Alterações do Perfil
+                  <Save className="h-4 w-4 mr-2" /> Salvar alterações
                 </>
               )}
             </Button>
           </div>
-        </div>
+        </section>
 
         {/* 3. Formulário de Troca de Senha */}
-        <div className="neo-card p-6 bg-white dark:bg-zinc-900 flex flex-col justify-between">
+        <section className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col justify-between">
           <div>
-            <div className="flex items-center gap-3 pb-4 border-b-2 border-black/10 dark:border-white/10 mb-4">
-              <div className="p-2 bg-amber-400 text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]">
-                <KeyRound className="h-5 w-5" />
+            <div className="flex items-center gap-3 pb-3 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/60 mb-4">
+              <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <KeyRound className="h-4 w-4" />
               </div>
               <div>
-                <h4 className="text-lg font-black uppercase tracking-tight">Segurança & Senha</h4>
-                <p className="text-xs font-bold text-muted-foreground uppercase">Defina uma nova senha de acesso</p>
+                <h4 className="text-sm font-bold tracking-tight">Segurança e senha</h4>
+                <p className="text-xs opacity-65">Defina uma nova senha de acesso</p>
               </div>
             </div>
 
             {passwordSuccess && (
-              <div className="p-3 mb-4 bg-green-500 text-white border-2 border-black shadow-[2px_2px_0px_0px_#000] font-black uppercase text-xs flex items-center gap-2 animate-in fade-in">
+              <div className="p-3 mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold text-xs flex items-center gap-2 animate-in fade-in">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 Senha atualizada com sucesso!
               </div>
@@ -319,13 +319,13 @@ export function UserProfileCard() {
             <form id="password-form" onSubmit={handleUpdatePassword} className="space-y-4">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="new-password" className="text-xs font-black uppercase tracking-wider">
-                    Nova Senha
+                  <Label htmlFor="new-password" className="text-xs font-semibold">
+                    Nova senha
                   </Label>
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="text-xs font-bold text-muted-foreground hover:text-foreground flex items-center gap-1"
+                    className="text-xs font-medium opacity-70 hover:opacity-100 flex items-center gap-1"
                   >
                     {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                     {showPassword ? 'Ocultar' : 'Mostrar'}
@@ -337,13 +337,13 @@ export function UserProfileCard() {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Mínimo 8 caracteres com símbolos"
-                  className="neo-input h-10"
+                  className="h-10 rounded-xl bg-background text-sm"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="confirm-new-password" className="text-xs font-black uppercase tracking-wider">
-                  Confirmar Nova Senha
+                <Label htmlFor="confirm-new-password" className="text-xs font-semibold">
+                  Confirmar nova senha
                 </Label>
                 <Input
                   id="confirm-new-password"
@@ -351,34 +351,34 @@ export function UserProfileCard() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Repita a nova senha"
-                  className="neo-input h-10"
+                  className="h-10 rounded-xl bg-background text-sm"
                 />
               </div>
 
               {/* Indicadores de Requisitos da Senha */}
               {newPassword.length > 0 && (
-                <div className="p-3 bg-zinc-50 dark:bg-zinc-800 border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_#000] space-y-1.5 text-xs font-bold">
+                <div className="p-3 rounded-xl border border-light-outline-variant/50 dark:border-dark-outline-variant bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 space-y-1.5 text-xs">
                   <div className="flex items-center gap-2">
-                    <span className={cn("h-2 w-2 rounded-full", passwordVal.hasMinLength ? "bg-green-500" : "bg-red-500")} />
-                    <span className={passwordVal.hasMinLength ? "text-green-700 dark:text-green-400" : "text-muted-foreground"}>
+                    <span className={cn("h-2 w-2 rounded-full", passwordVal.hasMinLength ? "bg-emerald-500" : "bg-red-500")} />
+                    <span className={passwordVal.hasMinLength ? "text-emerald-700 dark:text-emerald-400 font-medium" : "opacity-65"}>
                       Mínimo de 8 caracteres
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className={cn("h-2 w-2 rounded-full", passwordVal.hasUpperCase && passwordVal.hasLowerCase ? "bg-green-500" : "bg-red-500")} />
-                    <span className={passwordVal.hasUpperCase && passwordVal.hasLowerCase ? "text-green-700 dark:text-green-400" : "text-muted-foreground"}>
+                    <span className={cn("h-2 w-2 rounded-full", passwordVal.hasUpperCase && passwordVal.hasLowerCase ? "bg-emerald-500" : "bg-red-500")} />
+                    <span className={passwordVal.hasUpperCase && passwordVal.hasLowerCase ? "text-emerald-700 dark:text-emerald-400 font-medium" : "opacity-65"}>
                       Letras maiúsculas e minúsculas
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className={cn("h-2 w-2 rounded-full", passwordVal.hasNumber ? "bg-green-500" : "bg-red-500")} />
-                    <span className={passwordVal.hasNumber ? "text-green-700 dark:text-green-400" : "text-muted-foreground"}>
+                    <span className={cn("h-2 w-2 rounded-full", passwordVal.hasNumber ? "bg-emerald-500" : "bg-red-500")} />
+                    <span className={passwordVal.hasNumber ? "text-emerald-700 dark:text-emerald-400 font-medium" : "opacity-65"}>
                       Pelo menos um número
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className={cn("h-2 w-2 rounded-full", passwordVal.hasSpecialChar ? "bg-green-500" : "bg-red-500")} />
-                    <span className={passwordVal.hasSpecialChar ? "text-green-700 dark:text-green-400" : "text-muted-foreground"}>
+                    <span className={cn("h-2 w-2 rounded-full", passwordVal.hasSpecialChar ? "bg-emerald-500" : "bg-red-500")} />
+                    <span className={passwordVal.hasSpecialChar ? "text-emerald-700 dark:text-emerald-400 font-medium" : "opacity-65"}>
                       Caractere especial (!@#$%...)
                     </span>
                   </div>
@@ -387,25 +387,26 @@ export function UserProfileCard() {
             </form>
           </div>
 
-          <div className="pt-4 mt-6 border-t-2 border-black/10 dark:border-white/10">
+          <div className="pt-4 mt-5 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/60">
             <Button
               type="submit"
               form="password-form"
+              variant="secondary"
               disabled={isUpdatingPassword || !newPassword || !passwordVal.isValid}
-              className="neo-btn bg-amber-400 hover:bg-amber-500 text-black font-black uppercase tracking-wider w-full h-11 shadow-[3px_3px_0px_0px_#000]"
+              className="w-full h-10 rounded-xl text-sm font-semibold"
             >
               {isUpdatingPassword ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" /> Atualizando Senha...
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" /> Atualizando senha...
                 </>
               ) : (
                 <>
-                  <KeyRound className="h-4 w-4 mr-2" /> Alterar Minha Senha
+                  <KeyRound className="h-4 w-4 mr-2" /> Alterar minha senha
                 </>
               )}
             </Button>
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );

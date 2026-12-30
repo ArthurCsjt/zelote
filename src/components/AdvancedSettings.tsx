@@ -47,66 +47,66 @@ export function AdvancedSettings() {
 
   return (
     <div className="space-y-4">
-      <div className="border border-error/20 rounded-lg p-4 bg-error-bg/50 dark:bg-error-bg/70">
-        <h3 className="font-semibold text-error-foreground mb-2 flex items-center gap-2">
-          <AlertTriangle className="h-5 w-5 text-error" />
-          Reiniciar Cadastros de Alunos
-        </h3>
-        <p className="text-muted-foreground text-sm mb-4">
-          Esta operação irá apagar permanentemente todos os alunos cadastrados no sistema. 
-          Use esta função com cuidado, geralmente no final do ano letivo, antes de importar 
-          a nova lista de matrículas. Esta ação não pode ser desfeita.
-        </p>
+      <div className="rounded-xl border border-red-500/30 bg-background/80 dark:bg-background/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1 min-w-0">
+          <h4 className="text-sm font-bold text-red-600 dark:text-red-400 flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            Reiniciar cadastros de alunos
+          </h4>
+          <p className="text-xs opacity-75 leading-relaxed">
+            Apaga permanentemente todos os alunos cadastrados no sistema (geralmente usado no fim do ano letivo antes de importar a nova lista). Esta ação não pode ser desfeita.
+          </p>
+        </div>
         <Button 
           variant="destructive" 
+          size="sm"
           onClick={handleDeleteClick}
-          className="w-full"
+          className="h-9 px-4 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 self-start sm:self-center"
         >
-          Apagar Todos os Alunos
+          Apagar todos os alunos
         </Button>
       </div>
 
       <Dialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
-        <DialogContent className="sm:max-w-[425px] bg-modal border-modal-border">
-          <DialogHeader>
-            <DialogTitle className="text-error flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5" />
-              Confirmar Exclusão Permanente de Todos os Alunos
+        <DialogContent className="sm:max-w-[440px] rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant">
+          <DialogHeader className="space-y-3">
+            <DialogTitle className="text-red-600 dark:text-red-400 flex items-center gap-2 text-base font-bold">
+              <AlertTriangle className="h-5 w-5 shrink-0" />
+              Confirmar exclusão permanente
             </DialogTitle>
-            <DialogDescription className="space-y-2">
-              <div className="p-3 bg-error-bg border border-error/20 rounded">
-                <p className="font-semibold text-error-foreground">
-                  Atenção! Esta é uma ação irreversível.
+            <DialogDescription className="space-y-3 text-left">
+              <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/25">
+                <p className="text-xs font-semibold text-red-700 dark:text-red-300">
+                  Atenção: esta ação é irreversível.
                 </p>
-                <p className="text-sm text-muted-foreground">
-                  Você tem certeza de que deseja apagar todos os registros de alunos do banco de dados?
+                <p className="text-xs opacity-80 mt-0.5">
+                  Todos os registros de alunos serão removidos permanentemente do banco de dados.
                 </p>
               </div>
-              <p className="text-sm font-medium text-foreground">
-                Para confirmar, por favor, digite a frase{" "}
-                <code className="bg-muted px-1 py-0.5 rounded text-xs text-foreground">
+              <p className="text-xs text-foreground">
+                Para confirmar, digite exatamente{" "}
+                <code className="bg-muted px-1.5 py-0.5 rounded-md font-mono text-[11px] font-semibold">
                   APAGAR TODOS OS ALUNOS
                 </code>{" "}
                 no campo abaixo.
               </p>
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="confirmation">Confirmação</Label>
-              <Input
-                id="confirmation"
-                value={confirmationText}
-                onChange={(e) => setConfirmationText(e.target.value)}
-                placeholder="Digite a frase de confirmação"
-                className="mt-1 bg-input-bg border-input"
-              />
-            </div>
+          <div className="space-y-2 py-1">
+            <Label htmlFor="confirmation" className="text-xs font-semibold">Confirmação</Label>
+            <Input
+              id="confirmation"
+              value={confirmationText}
+              onChange={(e) => setConfirmationText(e.target.value)}
+              placeholder="Digite APAGAR TODOS OS ALUNOS"
+              className="h-10 rounded-xl text-sm"
+            />
           </div>
-          <DialogFooter>
+          <DialogFooter className="gap-2 sm:gap-2">
             <Button 
               variant="outline" 
               onClick={() => setIsDeleteModalOpen(false)}
+              className="rounded-xl text-xs font-semibold"
             >
               Cancelar
             </Button>
@@ -114,8 +114,9 @@ export function AdvancedSettings() {
               variant="destructive" 
               onClick={handleConfirmDelete}
               disabled={!isConfirmationValid || loading}
+              className="rounded-xl text-xs font-semibold"
             >
-              {loading ? 'Excluindo...' : 'Confirmar Exclusão'}
+              {loading ? 'Excluindo...' : 'Confirmar exclusão'}
             </Button>
           </DialogFooter>
         </DialogContent>

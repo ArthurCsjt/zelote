@@ -18,6 +18,11 @@ function read(): ThemeMode {
 
 export function setThemeModeValue(next: ThemeMode) {
   current = next;
+  try {
+    localStorage.setItem('zelote_theme_mode', next);
+  } catch {
+    /* sem armazenamento */
+  }
   listeners.forEach((l) => l());
 }
 

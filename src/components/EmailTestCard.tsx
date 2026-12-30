@@ -77,54 +77,57 @@ export const EmailTestCard: React.FC = () => {
   const isButtonDisabled = isLoading || !isValidEmail(email);
 
   return (
-    <GlassCard className="border-info/50 bg-info-bg/50">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-info-foreground">
-          <Mail className="h-5 w-5 text-info" />
-          Teste de Envio de E-mail (Resend)
-        </CardTitle>
-        <CardDescription className="text-info-foreground">
-          Dispare um e-mail de confirmação de agendamento para verificar a integração com o Resend.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-2">
-            <Label htmlFor="test-email" className="text-sm font-medium text-foreground">
-                E-mail de Destino
-            </Label>
-            <Input 
-                id="test-email"
-                type="email"
-                value={email}
-                onChange={handleEmailChange}
-                placeholder="exemplo@dominio.com"
-                className={emailError ? 'border-destructive' : ''}
-            />
-            {emailError && (
-                <p className="text-xs text-destructive flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3" />
-                    {emailError}
-                </p>
-            )}
+    <section className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 space-y-4">
+      <header className="flex items-start gap-3">
+        <div className="w-10 h-10 rounded-xl bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
+          <Mail className="h-5 w-5" />
+        </div>
+        <div className="space-y-0.5">
+          <h3 className="text-base font-bold tracking-tight">Teste de envio de e-mail (Resend)</h3>
+          <p className="text-xs opacity-65">
+            Dispare um e-mail de confirmação de agendamento para verificar a integração com o Resend.
+          </p>
+        </div>
+      </header>
+
+      <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+        <div className="flex-1 space-y-1.5">
+          <Label htmlFor="test-email" className="text-xs font-semibold">
+            E-mail de destino
+          </Label>
+          <Input 
+            id="test-email"
+            type="email"
+            value={email}
+            onChange={handleEmailChange}
+            placeholder="exemplo@dominio.com"
+            className={`h-10 rounded-xl bg-background text-sm ${emailError ? 'border-destructive' : ''}`}
+          />
+          {emailError && (
+            <p className="text-xs text-destructive flex items-center gap-1">
+              <AlertCircle className="h-3 w-3" />
+              {emailError}
+            </p>
+          )}
         </div>
         <Button 
           onClick={handleSendTestEmail}
           disabled={isButtonDisabled}
-          className="w-full bg-info hover:bg-info-foreground/90 text-info-foreground"
+          className="h-10 px-4 rounded-xl text-xs font-semibold shrink-0"
         >
           {isLoading ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Enviando Teste...
+              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              Enviando...
             </>
           ) : (
             <>
-              <Send className="mr-2 h-4 w-4" />
-              Enviar E-mail de Teste
+              <Send className="mr-1.5 h-3.5 w-3.5" />
+              Enviar teste
             </>
           )}
         </Button>
-      </CardContent>
-    </GlassCard>
+      </div>
+    </section>
   );
 };
