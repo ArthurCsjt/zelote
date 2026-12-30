@@ -8,6 +8,7 @@ import {
   HOME_RAIL_MODULES,
   type HomeModuleTarget,
 } from './homeNavigation';
+import { useRailOpen } from '@/lib/railState';
 
 export type { HomeModuleTarget } from './homeNavigation';
 
@@ -147,17 +148,43 @@ export const FloatingPillRail: React.FC<FloatingPillRailProps> = ({ onNavigate }
     [isHome, navigate, onNavigate]
   );
 
+  const railOpen = useRailOpen();
+
   return (
     <div
       id="floating-pill-rail"
       className="lg-sidebar-portal fixed left-2 top-[68px] z-40 hidden lg:block"
     >
-      <LiquidGlassSidebar
-        items={items}
-        value={activeId ?? ''}
-        onChange={handleRailChange}
-        ariaLabel="Navegação rápida"
-      />
+      {railOpen ? (
+        <nav
+          aria-label="Navegação rápida"
+          className="w-52 max-h-[calc(100dvh-84px)] overflow-y-auto no-scrollbar p-1.5 rounded-3xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest/85 dark:bg-dark-surface-container/85 backdrop-blur-xl shadow-lg animate-in fade-in slide-in-from-left-2 duration-200"
+        >
+          {items.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-current={item.id === activeId ? 'page' : undefined}
+              onClick={() => handleRailChange(item.id)}
+              className={`w-full h-11 px-3 flex items-center gap-3 rounded-2xl text-left text-[13px] font-medium transition-colors ${
+                item.id === activeId
+                  ? 'bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary font-semibold'
+                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high'
+              }`}
+            >
+              <span className="w-6 flex justify-center shrink-0">{item.icon}</span>
+              <span className="truncate">{item.label}</span>
+            </button>
+          ))}
+        </nav>
+      ) : (
+        <LiquidGlassSidebar
+          items={items}
+          value={activeId ?? ''}
+          onChange={handleRailChange}
+          ariaLabel="Navegação rápida"
+        />
+      )}
     </div>
   );
 };
