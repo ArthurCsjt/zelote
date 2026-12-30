@@ -3,7 +3,8 @@ import { ZeloteLogo } from './ZeloteLogo';
 import '@/styles/zelote-topbar.css';
 import React from 'react';
 import { isToday } from 'date-fns';
-import { User, LogOut, ArrowLeft, Bell, Settings, Sun, Moon, Loader2, Activity, BellRing, BellOff, History, Clock, Search, X, Building2, Shield } from 'lucide-react';
+import { User, LogOut, ArrowLeft, Bell, Settings, Sun, Moon, Loader2, Activity, BellRing, BellOff, History, Clock, Search, X, Building2, Shield, Menu } from 'lucide-react';
+import { toggleRail, useRailOpen } from '@/lib/railState';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOrganization } from '@/contexts/OrganizationContext';
 import { useTheme } from '@/hooks/use-theme';
@@ -117,6 +118,7 @@ const Layout: React.FC<LayoutProps> = ({
   };
 
   const [timelineSearch, setTimelineSearch] = React.useState('');
+  const railOpen = useRailOpen();
 
   // Barra do topo: desfoque depois que rola; recolhe ao descer e volta ao subir
   const [scrolled, setScrolled] = React.useState(false);
@@ -236,6 +238,16 @@ const Layout: React.FC<LayoutProps> = ({
                   <ArrowLeft className="w-5 h-5" />
                 </button>
               )}
+              <button
+                type="button"
+                onClick={toggleRail}
+                aria-pressed={railOpen}
+                aria-label={railOpen ? 'Recolher o menu lateral' : 'Mostrar os nomes do menu lateral'}
+                title={railOpen ? 'Recolher menu' : 'Expandir menu'}
+                className="hidden lg:grid place-items-center h-10 w-10"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
               <div className="flex flex-col">
                 <div className="flex items-center gap-3">
                   <ZeloteLogo />
@@ -433,7 +445,8 @@ const Layout: React.FC<LayoutProps> = ({
       {/* Main Content */}
       <FloatingPillRail />
       <main className={cn(
-        "relative w-full max-w-none mx-auto px-3 sm:px-6 lg:pl-16 lg:pr-6 py-4 sm:py-6 no-bounce",
+        "relative w-full max-w-none mx-auto px-3 sm:px-6 lg:pl-16 lg:pr-6 py-4 sm:py-6 no-bounce transition-[padding] duration-200",
+        railOpen && "lg:pl-60",
         headerRight ? "pt-28 md:pt-28" : "pt-20 sm:pt-24",
         isStandalone ? 'ios-bottom-safe' : ''
       )}>
