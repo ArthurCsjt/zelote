@@ -55,11 +55,13 @@
       (function () {
         setTimeout(function () {
           if (window.__ZELOTE_BOOTED__) return;
+          var s = document.getElementById('boot-spinner');
           var b = document.getElementById('boot-reload');
           var h = document.getElementById('boot-hint');
+          if (s) s.hidden = true;
           if (b) b.hidden = false;
           if (h) h.hidden = false;
-        }, 6000);
+        }, 15000);
       })();
     </script>
   </div>
