@@ -2,14 +2,14 @@ import logger from '@/utils/logger';
 import { useState, useEffect } from 'react';
 import Layout from '@/components/Layout';
 import { useProfileRole } from '@/hooks/use-profile-role';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { setThemeModeValue, useThemeMode, type ThemeMode } from '@/lib/themeMode';
+import '@/styles/zelote-settings.css';
 import { UserManagement } from './parts/UserManagement';
 import { DataMaintenance } from '@/components/DataMaintenance';
 import { EmailTestCard } from '@/components/EmailTestCard';
 import { UserProfileCard } from '@/components/settings/UserProfileCard';
-import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { usePWAInstall } from '@/contexts/PWAInstallContext';
@@ -22,30 +22,6 @@ import {
   isVibrationMuted,
   setVibrationMuted,
 } from '@/utils/audioFeedback';
-import {
-  LogOut,
-  Loader2,
-  Settings as SettingsIcon,
-  Download,
-  HelpCircle,
-  CheckCircle2,
-  BellRing,
-  BellOff,
-  RefreshCw,
-  Smartphone,
-  User,
-  Sliders,
-  Users,
-  Database,
-  Sun,
-  Moon,
-  Volume2,
-  VolumeX,
-  Vibrate,
-  Shield,
-  Sparkles,
-  Building2,
-} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SpacesManagement } from '@/components/settings/SpacesManagement';
 
@@ -63,15 +39,6 @@ const Settings = () => {
   // Audio & Vibration Settings State
   const [audioMuted, setAudioMutedState] = useState<boolean>(() => isAudioMuted());
   const [vibrationMuted, setVibrationMutedState] = useState<boolean>(() => isVibrationMuted());
-
-  // Active Tab State
-  const [activeTab, setActiveTab] = useState('account');
-
-  useEffect(() => {
-    if (!loading && !user) {
-      navigate('/login', { replace: true });
-    }
-  }, [user, loading, navigate]);
 
   const handleAudioToggle = (checked: boolean) => {
     // checked = sound ON (unmuted)
@@ -112,32 +79,20 @@ const Settings = () => {
   };
 
   const checkForUpdates = async () => {
-    if (!('serviceWorker' in navigator)) return;
-
     try {
-      const registration = await navigator.serviceWorker.getRegistration();
-      if (registration) {
-        toast({
-          title: "Buscando atualizações...",
-          description: "Verificando se há uma nova versão disponível no servidor.",
-        });
-
-        await registration.update();
-
-        setTimeout(() => {
-          toast({
-            title: "Sistema Atualizado",
-            description: "Você já está utilizando a versão mais recente do Zelote.",
-          });
-        }, 2000);
+      const registration = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
+      if (!registration) {
+        toast({ title: 'Não dá para verificar neste navegador' });
+        return;
       }
+      await registration.update();
+      const found = Boolean(registration.installing || registration.waiting);
+      toast(found
+        ? { title: 'Nova versão encontrada', description: 'Ela será aplicada ao recarregar o app.' }
+        : { title: 'Nenhuma versão nova encontrada' });
     } catch (error) {
       logger.error('Erro ao verificar atualização:', error);
-      toast({
-        title: "Erro ao verificar",
-        description: "Não foi possível buscar atualizações agora.",
-        variant: "destructive"
-      });
+      toast({ title: 'Erro ao verificar', description: 'Tente novamente mais tarde.', variant: 'destructive' });
     }
   };
 
@@ -146,406 +101,153 @@ const Settings = () => {
     navigate('/login', { replace: true });
   };
 
+  const themeMode = useThemeMode();
+  const selectTheme = (next: ThemeMode) => {
+    setThemeModeValue(next);
+    setTheme(next === 'light' ? 'light' : 'dark');
+  };
+  const { role } = useProfileRole();
+  const [params, setParams] = useSearchParams();
+
+  const sections = [
+    { id: 'perfil', label: 'Meu perfil', hint: 'Nome, senha e sair', icon: 'person', group: 'Você' },
+    { id: 'aparencia', label: 'Aparência e avisos', hint: 'Tema, som, notificações e app', icon: 'palette', group: 'Você' },
+    ...(isAdmin
+      ? [
+          { id: 'pessoas', label: 'Pessoas e acesso', hint: 'Usuários, convites e exceções', icon: 'group', group: 'Escola' },
+          { id: 'locais', label: 'Locais e turmas', hint: 'Locais usados no agendamento', icon: 'meeting_room', group: 'Escola' },
+          { id: 'dados', label: 'Dados e manutenção', hint: 'Importar planilhas e zona de risco', icon: 'database', group: 'Escola' },
+        ]
+      : []),
+  ];
+  const chosen = sections.find((x) => x.id === params.get('s'));
+  const current = chosen ?? sections[0];
+  const open = (id: string) => setParams(id ? { s: id } : {});
+
+  const ROW = 'flex items-center justify-between gap-4 py-3';
+  const CARD = 'rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4';
+  const BTN = 'h-10 px-4 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant text-sm font-semibold';
+  const toggle = (id: string, title: string, hint: string, checked: boolean, onChange: (v: boolean) => void, disabled = false) => (
+    <div className={ROW}>
+      <label htmlFor={id} className="min-w-0">
+        <span className="block text-sm font-semibold">{title}</span>
+        <span className="block text-xs opacity-60">{hint}</span>
+      </label>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} disabled={disabled} />
+    </div>
+  );
+
   if (loading) {
     return (
-      <Layout title="Configurações" subtitle="Carregando preferências..." showBackButton onBack={() => navigate(-1)}>
-        <div className="flex justify-center items-center h-64">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+      <Layout title="Configurações" showBackButton onBack={() => navigate('/')}>
+        <p role="status" className="py-16 text-center text-sm opacity-70">Carregando…</p>
       </Layout>
     );
   }
 
-  if (!user && !loading) {
-    return null;
-  }
-
   return (
-    <Layout title="Configurações" subtitle="Gerencie sua conta e preferências do sistema" showBackButton onBack={() => navigate(-1)}>
-      <div className="space-y-6">
-
-        {/* 1. Header Neo-Brutalista Principal */}
-        <div className="neo-card p-6 bg-white dark:bg-zinc-900">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-4 sm:gap-5">
-              <div className="p-3.5 bg-violet-600 border-2 border-black dark:border-white shadow-[3px_3px_0px_0px_#000] dark:shadow-[3px_3px_0px_0px_#fff] shrink-0 flex items-center justify-center">
-                <SettingsIcon className="h-7 w-7 text-white shrink-0" />
-              </div>
-              <div>
-                <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-foreground">
-                  Configurações
-                </h2>
-                <p className="text-xs sm:text-sm font-bold text-muted-foreground uppercase">
-                  Central de Preferências & Administração
-                </p>
-              </div>
-            </div>
-
-            {isAdmin && (
-              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-violet-100 dark:bg-violet-950/60 text-violet-800 dark:text-violet-300 border-2 border-black dark:border-white text-xs font-black uppercase shadow-[2px_2px_0px_0px_#000] shrink-0">
-                <Shield className="h-4 w-4 shrink-0" />
-                Painel Administrativo Ativo
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* 2. Sistema de Abas Neo-Brutalistas */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full space-y-6">
-          <TabsList className={cn(
-            "grid w-full h-auto p-1.5 bg-zinc-100 dark:bg-zinc-800/80 border-3 border-black dark:border-white shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#fff] gap-1.5",
-            isAdmin ? "grid-cols-2 sm:grid-cols-3 md:grid-cols-5" : "grid-cols-2"
-          )}>
-            <TabsTrigger
-              value="account"
-              className="font-black uppercase text-xs tracking-wider py-3 border-2 border-transparent data-[state=active]:border-black dark:data-[state=active]:border-white data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-900 data-[state=active]:text-foreground data-[state=active]:shadow-[2px_2px_0px_0px_#000] dark:data-[state=active]:shadow-[2px_2px_0px_0px_#fff] flex items-center justify-center gap-2"
-            >
-              <User className="h-4 w-4 text-blue-600" />
-              <span>Minha Conta</span>
-            </TabsTrigger>
-
-            <TabsTrigger
-              value="preferences"
-              className="font-black uppercase text-xs tracking-wider py-3 border-2 border-transparent data-[state=active]:border-black dark:data-[state=active]:border-white data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-900 data-[state=active]:text-foreground data-[state=active]:shadow-[2px_2px_0px_0px_#000] dark:data-[state=active]:shadow-[2px_2px_0px_0px_#fff] flex items-center justify-center gap-2"
-            >
-              <Sliders className="h-4 w-4 text-emerald-600" />
-              <span>Preferências</span>
-            </TabsTrigger>
-
-            {isAdmin && (
-              <>
-                <TabsTrigger
-                  value="spaces"
-                  className="font-black uppercase text-xs tracking-wider py-3 border-2 border-transparent data-[state=active]:border-black dark:data-[state=active]:border-white data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-900 data-[state=active]:text-foreground data-[state=active]:shadow-[2px_2px_0px_0px_#000] dark:data-[state=active]:shadow-[2px_2px_0px_0px_#fff] flex items-center justify-center gap-2"
-                >
-                  <Building2 className="h-4 w-4 text-blue-600" />
-                  <span>Salas & Turmas</span>
-                </TabsTrigger>
-
-                <TabsTrigger
-                  value="users"
-                  className="font-black uppercase text-xs tracking-wider py-3 border-2 border-transparent data-[state=active]:border-black dark:data-[state=active]:border-white data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-900 data-[state=active]:text-foreground data-[state=active]:shadow-[2px_2px_0px_0px_#000] dark:data-[state=active]:shadow-[2px_2px_0px_0px_#fff] flex items-center justify-center gap-2"
-                >
-                  <Users className="h-4 w-4 text-violet-600" />
-                  <span>Usuários & Exceções</span>
-                </TabsTrigger>
-
-                <TabsTrigger
-                  value="maintenance"
-                  className="font-black uppercase text-xs tracking-wider py-3 border-2 border-transparent data-[state=active]:border-black dark:data-[state=active]:border-white data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-900 data-[state=active]:text-foreground data-[state=active]:shadow-[2px_2px_0px_0px_#000] dark:data-[state=active]:shadow-[2px_2px_0px_0px_#fff] flex items-center justify-center gap-2"
-                >
-                  <Database className="h-4 w-4 text-amber-500" />
-                  <span>Manutenção</span>
-                </TabsTrigger>
-              </>
-            )}
-          </TabsList>
-
-          {/* ========================================================================= */}
-          {/* ABA 1: MINHA CONTA & SEGURANÇA */}
-          {/* ========================================================================= */}
-          <TabsContent value="account" className="space-y-6 animate-in fade-in duration-200">
-            <UserProfileCard />
-
-            {/* Card de Logout Neo-Brutalista */}
-            <div className="neo-card p-6 bg-red-50 dark:bg-red-950/40 border-l-8 border-l-red-600 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div>
-                <h4 className="text-lg font-black uppercase tracking-tight text-red-700 dark:text-red-400">
-                  Encerrar Sessão no Dispositivo
-                </h4>
-                <p className="text-xs font-bold text-muted-foreground uppercase mt-0.5">
-                  Desconecte sua conta com segurança ao terminar seu turno de trabalho
-                </p>
-              </div>
-
-              <Button
-                onClick={handleLogout}
-                className="neo-btn bg-red-600 hover:bg-red-700 text-white font-black uppercase tracking-wider h-11 px-6 shadow-[3px_3px_0px_0px_#000] shrink-0"
-              >
-                <LogOut className="h-4 w-4 mr-2" />
-                Sair do Sistema
-              </Button>
-            </div>
-          </TabsContent>
-
-          {/* ========================================================================= */}
-          {/* ABA 2: PREFERÊNCIAS & INTERFACE */}
-          {/* ========================================================================= */}
-          <TabsContent value="preferences" className="space-y-6 animate-in fade-in duration-200">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-              {/* 2.1 Tema / Aparência */}
-              <div className="neo-card p-6 bg-white dark:bg-zinc-900 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center gap-3 pb-4 border-b-2 border-black/10 dark:border-white/10 mb-4">
-                    <div className="p-2.5 bg-amber-400 text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]">
-                      <Sun className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h4 className="text-lg font-black uppercase tracking-tight">Tema & Aparência</h4>
-                      <p className="text-xs font-bold text-muted-foreground uppercase">Escolha o modo de contraste do sistema</p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3 mt-4">
+    <Layout title="Configurações" showBackButton onBack={() => (chosen && window.innerWidth < 768 ? open('') : navigate('/'))}>
+      <div className="max-w-5xl mx-auto pb-24 md:grid md:grid-cols-[240px_1fr] md:gap-6 md:items-start">
+        <nav aria-label="Seções" className={cn('space-y-4 md:sticky md:top-20', chosen && 'max-md:hidden')}>
+          <h1 className="text-2xl font-bold px-1">Configurações</h1>
+          {['Você', 'Escola'].map((group) => {
+            const items = sections.filter((x) => x.group === group);
+            if (!items.length) return null;
+            return (
+              <div key={group}>
+                <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider opacity-50">{group}</p>
+                <div className="max-md:rounded-2xl max-md:border max-md:border-light-outline-variant/60 dark:max-md:border-dark-outline-variant max-md:divide-y max-md:divide-light-outline-variant/40 dark:max-md:divide-dark-outline-variant/60 md:space-y-1">
+                  {items.map((x) => (
                     <button
+                      key={x.id}
                       type="button"
-                      onClick={() => setTheme('light')}
+                      aria-current={x.id === current.id ? 'page' : undefined}
+                      onClick={() => open(x.id)}
                       className={cn(
-                        "p-4 border-2 font-black uppercase text-xs flex flex-col items-center gap-2 transition-all",
-                        theme === 'light'
-                          ? "bg-amber-100 dark:bg-amber-950/50 border-black dark:border-white shadow-[3px_3px_0px_0px_#000] dark:shadow-[3px_3px_0px_0px_#fff] text-black dark:text-white"
-                          : "bg-zinc-50 dark:bg-zinc-800 border-black/20 hover:border-black text-muted-foreground"
+                        'w-full min-h-14 md:min-h-11 px-3 flex items-center gap-3 text-left md:rounded-xl transition-colors',
+                        x.id === current.id && 'md:bg-light-primary/10 md:text-light-primary dark:md:bg-dark-primary/20 dark:md:text-dark-primary'
                       )}
                     >
-                      <Sun className={cn("h-6 w-6", theme === 'light' ? "text-amber-500" : "text-zinc-400")} />
-                      <span>Modo Claro</span>
+                      <span className="material-symbols-outlined text-[22px] opacity-70" aria-hidden="true">{x.icon}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold truncate">{x.label}</span>
+                        <span className="block md:hidden text-xs opacity-60 truncate">{x.hint}</span>
+                      </span>
+                      <span className="material-symbols-outlined md:hidden opacity-40" aria-hidden="true">chevron_right</span>
                     </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </nav>
 
-                    <button
-                      type="button"
-                      onClick={() => setTheme('dark')}
-                      className={cn(
-                        "p-4 border-2 font-black uppercase text-xs flex flex-col items-center gap-2 transition-all",
-                        theme === 'dark'
-                          ? "bg-violet-100 dark:bg-violet-950/50 border-black dark:border-white shadow-[3px_3px_0px_0px_#000] dark:shadow-[3px_3px_0px_0px_#fff] text-black dark:text-white"
-                          : "bg-zinc-50 dark:bg-zinc-800 border-black/20 hover:border-black text-muted-foreground"
-                      )}
-                    >
-                      <Moon className={cn("h-6 w-6", theme === 'dark' ? "text-violet-500" : "text-zinc-400")} />
-                      <span>Modo Escuro</span>
+        <div className={cn('zs-corpo min-w-0 space-y-4', !chosen && 'max-md:hidden')}>
+          <header>
+            <button type="button" onClick={() => open('')} className="md:hidden h-10 -ml-1 inline-flex items-center gap-1 text-sm font-semibold text-light-primary dark:text-dark-primary">
+              ‹ Configurações
+            </button>
+            <h2 className="text-xl">{current.label}</h2>
+            <p className="text-sm opacity-60">{current.hint}</p>
+          </header>
+
+          {current.id === 'perfil' && (
+            <>
+              <UserProfileCard />
+              <button type="button" onClick={handleLogout} className={cn(BTN, 'w-full text-red-600')}>Sair da conta</button>
+            </>
+          )}
+
+          {current.id === 'aparencia' && (
+            <>
+              <section className={CARD}>
+                <h3 className="text-sm mb-2">Tema</h3>
+                <div className="grid grid-cols-3 gap-2">
+                  {([
+                    { key: 'light', label: 'Claro', bg: 'bg-[#eef3f9]' },
+                    { key: 'azul', label: 'Azul', bg: 'bg-[#14213d]' },
+                    { key: 'dark', label: 'Preto', bg: 'bg-black' },
+                  ] as const).map((t) => (
+                    <button key={t.key} type="button" aria-pressed={themeMode === t.key} onClick={() => selectTheme(t.key)}
+                      className={cn('p-2 border rounded-xl space-y-2 text-sm', themeMode === t.key ? 'border-light-primary dark:border-dark-primary ring-2 ring-light-primary/30' : 'border-light-outline-variant/60 dark:border-dark-outline-variant')}>
+                      <span className={cn('block h-12 rounded-lg border border-slate-400/30', t.bg)} aria-hidden="true" />
+                      {t.label}
                     </button>
-                  </div>
+                  ))}
                 </div>
-
-                <p className="text-[11px] font-bold text-muted-foreground mt-4">
-                  O modo escuro reduz o cansaço visual em turnos noturnos e economiza bateria em telas OLED.
-                </p>
-              </div>
-
-              {/* 2.2 Feedback Sensorial (Áudio & Vibração) */}
-              <div className="neo-card p-6 bg-white dark:bg-zinc-900 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center gap-3 pb-4 border-b-2 border-black/10 dark:border-white/10 mb-4">
-                    <div className="p-2.5 bg-emerald-500 text-white border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_#000]">
-                      <Volume2 className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h4 className="text-lg font-black uppercase tracking-tight">Feedback Sensorial</h4>
-                      <p className="text-xs font-bold text-muted-foreground uppercase">Sons do leitor de código e vibração tátil</p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-4 mt-2">
-                    {/* Toggle Áudio */}
-                    <div className="flex items-center justify-between p-3 bg-zinc-50 dark:bg-zinc-800/60 border-2 border-black/20 dark:border-white/20">
-                      <div className="flex items-center gap-3">
-                        {!audioMuted ? (
-                          <Volume2 className="h-5 w-5 text-emerald-600" />
-                        ) : (
-                          <VolumeX className="h-5 w-5 text-zinc-400" />
-                        )}
-                        <div>
-                          <p className="text-xs font-black uppercase text-foreground">Bipes de Leitura / Sucesso</p>
-                          <p className="text-[11px] font-bold text-muted-foreground">
-                            {!audioMuted ? "Som habilitado ao ler códigos" : "Mudo (silencioso para salas/bibliotecas)"}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {!audioMuted && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => soundEffects.playSuccessBeep()}
-                            className="h-7 text-[10px] font-black uppercase border border-black dark:border-white px-2"
-                          >
-                            Ouvir
-                          </Button>
-                        )}
-                        <Switch
-                          checked={!audioMuted}
-                          onCheckedChange={handleAudioToggle}
-                          className="data-[state=checked]:bg-emerald-500"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Toggle Vibração */}
-                    <div className="flex items-center justify-between p-3 bg-zinc-50 dark:bg-zinc-800/60 border-2 border-black/20 dark:border-white/20">
-                      <div className="flex items-center gap-3">
-                        <Vibrate className={cn("h-5 w-5", !vibrationMuted ? "text-emerald-600" : "text-zinc-400")} />
-                        <div>
-                          <p className="text-xs font-black uppercase text-foreground">Vibração Háptica no Celular</p>
-                          <p className="text-[11px] font-bold text-muted-foreground">
-                            {!vibrationMuted ? "Vibra ao confirmar empréstimo" : "Vibração desativada"}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {!vibrationMuted && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => soundEffects.vibrate(100)}
-                            className="h-7 text-[10px] font-black uppercase border border-black dark:border-white px-2"
-                          >
-                            Testar
-                          </Button>
-                        )}
-                        <Switch
-                          checked={!vibrationMuted}
-                          onCheckedChange={handleVibrationToggle}
-                          className="data-[state=checked]:bg-emerald-500"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <p className="text-[11px] font-bold text-muted-foreground mt-4">
-                  As preferências sensoriais são salvas exclusivamente no seu dispositivo atual.
-                </p>
-              </div>
-
-              {/* 2.3 Notificações Push */}
-              <div className="neo-card p-6 bg-white dark:bg-zinc-900 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center gap-3 pb-4 border-b-2 border-black/10 dark:border-white/10 mb-4">
-                    <div className={cn(
-                      "p-2.5 border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_#000]",
-                      isSubscribed ? "bg-green-500 text-white" : "bg-zinc-400 text-white"
-                    )}>
-                      {isSubscribed ? <BellRing className="h-5 w-5" /> : <BellOff className="h-5 w-5" />}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h4 className="text-lg font-black uppercase tracking-tight">Notificações Push</h4>
-                        <span className={cn(
-                          "px-2 py-0.5 text-[10px] font-black uppercase border border-black shadow-[1px_1px_0px_0px_#000]",
-                          isSubscribed ? "bg-green-500 text-white" : "bg-zinc-200 dark:bg-zinc-800 text-muted-foreground"
-                        )}>
-                          {isSubscribed ? 'Ativo' : 'Desativado'}
-                        </span>
-                      </div>
-                      <p className="text-xs font-bold text-muted-foreground uppercase">Alertas no navegador e no celular</p>
-                    </div>
-                  </div>
-
-                  <p className="text-xs font-bold text-muted-foreground uppercase mb-4">
-                    Receba avisos instantâneos sobre empréstimos em atraso, contagens e avisos urgentes mesmo com a tela fechada.
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-between pt-4 border-t-2 border-black/10 dark:border-white/10">
-                  <span className="text-xs font-black uppercase">
-                    {isSubscribed ? "Notificações Ativadas" : "Ativar Alertas"}
+              </section>
+              <section className={cn(CARD, 'py-1 divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/60')}>
+                {toggle('som', 'Som', 'Bipe na leitura e na confirmação', !audioMuted, handleAudioToggle)}
+                {toggle('vibracao', 'Vibração', 'Em aparelhos compatíveis', !vibrationMuted, handleVibrationToggle)}
+                {toggle('push', 'Notificações', 'Avisos neste aparelho', isSubscribed, (v) => (v ? subscribeToPush() : unsubscribeFromPush()), pushLoading)}
+              </section>
+              <section className={cn(CARD, 'py-1 divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/60')}>
+                <div className={ROW}>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold">Instalar o Zelote</span>
+                    <span className="block text-xs opacity-60">{isInstalled ? 'Já instalado neste aparelho' : 'Abrir como aplicativo'}</span>
                   </span>
-                  <Switch
-                    checked={isSubscribed}
-                    onCheckedChange={(checked) => checked ? subscribeToPush() : unsubscribeFromPush()}
-                    disabled={pushLoading}
-                    className="data-[state=checked]:bg-green-500"
-                  />
-                </div>
-              </div>
-
-              {/* 2.4 Aplicativo Zelote (PWA) */}
-              <div className="neo-card p-6 bg-white dark:bg-zinc-900 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center gap-3 pb-4 border-b-2 border-black/10 dark:border-white/10 mb-4">
-                    <div className="p-2.5 bg-blue-500 text-white border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_#000]">
-                      <Smartphone className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h4 className="text-lg font-black uppercase tracking-tight">Aplicativo Zelote</h4>
-                        {isInstalled ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2 py-0.5 bg-green-500 text-white border border-black shadow-[1px_1px_0px_0px_#000]">
-                            <CheckCircle2 className="h-3 w-3" /> Instalado
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2 py-0.5 bg-amber-400 text-black border border-black shadow-[1px_1px_0px_0px_#000]">
-                            {isIOS ? '📱 iOS' : isAndroid ? '📱 Android' : '💻 Navegador'}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs font-bold text-muted-foreground uppercase">
-                        {isInstalled ? "Modo nativo ativado" : "Instalação rápida na tela inicial"}
-                      </p>
-                    </div>
-                  </div>
-
-                  <p className="text-xs font-bold text-muted-foreground uppercase mb-4">
-                    Instale como aplicativo para acesso instantâneo aos formulários, leitor de código de barras e modo offline.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap gap-2 pt-4 border-t-2 border-black/10 dark:border-white/10">
-                  {!isInstalled ? (
-                    <Button
-                      onClick={() => promptInstall()}
-                      className="neo-btn bg-green-500 hover:bg-green-600 text-white font-black uppercase text-xs h-10 px-4 shadow-[2px_2px_0px_0px_#000] flex-1"
-                    >
-                      <Download className="h-4 w-4 mr-1.5" />
-                      Instalar App
-                    </Button>
-                  ) : (
-                    <Button
-                      variant="outline"
-                      onClick={openInstallGuide}
-                      className="neo-btn font-bold uppercase text-xs h-10 px-3 border-2 border-black dark:border-white"
-                    >
-                      <HelpCircle className="h-4 w-4 mr-1.5" />
-                      Guia
-                    </Button>
+                  {!isInstalled && (
+                    <button type="button" className={BTN} onClick={() => (isIOS ? openInstallGuide() : promptInstall())}>Instalar</button>
                   )}
-
-                  <Button
-                    variant="outline"
-                    onClick={checkForUpdates}
-                    className="neo-btn font-bold uppercase text-xs h-10 px-3 border-2 border-black dark:border-white hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
-                    Buscar Atualização
-                  </Button>
                 </div>
-              </div>
-
-            </div>
-          </TabsContent>
-
-          {/* ========================================================================= */}
-          {/* ABA 3: GESTÃO DE SALAS & TURMAS (ADMIN) */}
-          {/* ========================================================================= */}
-          {isAdmin && (
-            <TabsContent value="spaces" className="space-y-6 animate-in fade-in duration-200">
-              <SpacesManagement />
-            </TabsContent>
+                <div className={ROW}>
+                  <span className="text-sm font-semibold">Atualizações</span>
+                  <button type="button" className={BTN} onClick={checkForUpdates}>Verificar</button>
+                </div>
+              </section>
+            </>
           )}
 
-          {/* ========================================================================= */}
-          {/* ABA 4: GESTÃO DE ACESSO & EXCEÇÕES (ADMIN) */}
-          {/* ========================================================================= */}
-          {isAdmin && (
-            <TabsContent value="users" className="space-y-6 animate-in fade-in duration-200">
-              <UserManagement />
-            </TabsContent>
-          )}
-
-          {/* ========================================================================= */}
-          {/* ABA 4: DADOS & MANUTENÇÃO (ADMIN) */}
-          {/* ========================================================================= */}
-          {isAdmin && (
-            <TabsContent value="maintenance" className="space-y-6 animate-in fade-in duration-200">
+          {current.id === 'pessoas' && <UserManagement />}
+          {current.id === 'locais' && <SpacesManagement />}
+          {current.id === 'dados' && (
+            <>
               <DataMaintenance />
-              <EmailTestCard />
-            </TabsContent>
+              {role === 'super_admin' && <EmailTestCard />}
+            </>
           )}
-
-        </Tabs>
+        </div>
       </div>
     </Layout>
   );
