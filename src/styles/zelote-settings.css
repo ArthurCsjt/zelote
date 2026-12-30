@@ -1,0 +1,12 @@
+/* Configurações: deixa as telas antigas no mesmo padrão do início */
+.zs-corpo .neo-card, body:has(.zs-corpo) .neo-dialog-content {
+  border: 1px solid rgba(100, 116, 139, 0.22) !important;
+  border-radius: 20px !important;
+  box-shadow: none !important;
+}
+.zs-corpo :is(h2, h3, h4, label, button, p, span), body:has(.zs-corpo) [role='dialog'] :is(h2, label, button) { text-transform: none !important; letter-spacing: normal !important; }
+.zs-corpo :is(h2, h3, h4) { font-weight: 650 !important; }
+.zs-corpo :is(button, label, p, span) { font-weight: 500; }
+.zs-corpo :is(.neo-btn, .neo-input, button, input, select, textarea), body:has(.zs-corpo) [role='dialog'] :is(button, input) { border-radius: 12px !important; box-shadow: none !important; border-width: 1px !important; }
+.zs-corpo button[role='switch'] { border-radius: 999px !important; }
+.zs-corpo button[role='switch'] > span { border-radius: 999px; }
