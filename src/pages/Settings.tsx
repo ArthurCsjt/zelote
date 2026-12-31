@@ -10,7 +10,6 @@ import { DataMaintenance } from '@/components/DataMaintenance';
 import { EmailTestCard } from '@/components/EmailTestCard';
 import { UserProfileCard } from '@/components/settings/UserProfileCard';
 import { Switch } from '@/components/ui/switch';
-import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { LogOut } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -127,21 +126,8 @@ const Settings = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const themeLabels: Record<ThemeMode, string> = {
-    light: 'Claro',
-    azul: 'Azul',
-    dark: 'Preto',
-  };
 
   const sections = [
-    {
-      id: 'visao-geral',
-      label: 'Visão geral',
-      hint: 'Resumo e atalhos rápidos',
-      icon: 'space_dashboard',
-      group: 'Você',
-      keywords: 'resumo início inicio status atalhos configurações configuracoes',
-    },
     {
       id: 'perfil',
       label: 'Meu perfil',
@@ -225,7 +211,7 @@ const Settings = () => {
 
   return (
     <Layout title="Configurações" showBackButton onBack={() => (chosen && window.innerWidth < 768 ? open('') : navigate('/'))}>
-      <div className="zs-shell w-full max-w-[1600px] pb-24 lg:pl-5 lg:-mt-7 md:grid md:grid-cols-[228px_minmax(0,1fr)] md:gap-6 lg:gap-7 md:items-start">
+      <div className="zs-shell w-full max-w-5xl mx-auto pb-24 md:grid md:grid-cols-[228px_minmax(0,1fr)] md:gap-6 lg:gap-7 md:items-start">
         <nav
           aria-label="Seções"
           className={cn(
@@ -325,123 +311,30 @@ const Settings = () => {
             <p className="text-sm opacity-60">{current.hint}</p>
           </header>
 
-          {current.id === 'visao-geral' && (
-            <div className="space-y-4">
-              <section className={cn(CARD, 'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4')}>
-                <div className="min-w-0 space-y-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider opacity-50">Sua conta</p>
-                  <h3 className="text-base font-bold truncate">
-                    {username || (user?.user_metadata?.full_name as string | undefined) || user?.email?.split('@')[0] || 'Usuário'}
-                  </h3>
-                  <p className="text-xs opacity-65 truncate">{user?.email || 'E-mail institucional'}</p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="inline-flex items-center rounded-full border border-light-outline-variant/60 dark:border-dark-outline-variant px-2.5 py-1 text-xs font-semibold">
-                    {role === 'super_admin' ? 'Super Admin' : isAdmin ? 'Administrador' : 'Usuário'}
-                  </span>
-                  <button type="button" className={BTN} onClick={() => open('perfil')}>
-                    Editar perfil
-                  </button>
-                </div>
-              </section>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => open('aparencia')}
-                  className={cn(CARD, 'text-left flex items-center justify-between gap-3 transition-colors hover:border-light-primary/60 dark:hover:border-dark-primary/60')}
-                >
-                  <div className="min-w-0">
-                    <span className="block text-xs opacity-60">Tema atual</span>
-                    <span className="block text-sm font-semibold">{themeLabels[themeMode]}</span>
-                  </div>
-                  <span className="material-symbols-outlined opacity-50" aria-hidden="true">palette</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => open('aparencia')}
-                  className={cn(CARD, 'text-left flex items-center justify-between gap-3 transition-colors hover:border-light-primary/60 dark:hover:border-dark-primary/60')}
-                >
-                  <div className="min-w-0">
-                    <span className="block text-xs opacity-60">Notificações</span>
-                    <span className="block text-sm font-semibold">{isSubscribed ? 'Ativadas' : 'Desativadas'}</span>
-                  </div>
-                  <span className="material-symbols-outlined opacity-50" aria-hidden="true">
-                    {isSubscribed ? 'notifications_active' : 'notifications_off'}
-                  </span>
-                </button>
-              </div>
-
-              <section className={cn(CARD, 'space-y-3')}>
-                <h3 className="text-sm font-semibold">Atalhos rápidos</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {sections
-                    .filter((x) => x.id !== 'visao-geral')
-                    .map((x) => (
-                      <button
-                        key={x.id}
-                        type="button"
-                        onClick={() => open(x.id)}
-                        className="flex items-center gap-3 rounded-xl border border-light-outline-variant/50 dark:border-dark-outline-variant p-3 text-left transition-colors hover:border-light-primary/60 dark:hover:border-dark-primary/60"
-                      >
-                        <span className="material-symbols-outlined text-[20px] opacity-70" aria-hidden="true">{x.icon}</span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold truncate">{x.label}</span>
-                          <span className="block text-xs opacity-60 truncate">{x.hint}</span>
-                        </span>
-                        <span className="material-symbols-outlined text-[18px] opacity-40" aria-hidden="true">chevron_right</span>
-                      </button>
-                    ))}
-                </div>
-              </section>
-            </div>
-          )}
-
           {current.id === 'perfil' && (
             <div className="space-y-6">
               <UserProfileCard />
-              <Separator />
-              {/* Sessão / Danger Zone — adaptado de 21st.dev Account Settings (ID 46773) */}
-              <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
-                <div className="space-y-1">
-                  <h3 className="text-base font-semibold tracking-tight">Sessão</h3>
-                  <p className="text-xs opacity-65 leading-relaxed">
-                    Encerre sua sessão atual neste dispositivo. Você poderá entrar novamente com sua conta institucional.
-                  </p>
-                </div>
-                <div className="lg:col-span-2 rounded-2xl border border-red-500/25 bg-red-500/[0.03] dark:bg-red-500/[0.06] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="space-y-0.5 min-w-0">
-                    <p className="text-sm font-semibold">Sair da conta</p>
-                    <p className="text-xs opacity-70 truncate">
-                      Conectado como {user?.email || 'usuário atual'}
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleLogout}
-                    className="h-9 px-4 rounded-xl text-xs font-semibold text-red-600 dark:text-red-400 border-red-500/30 hover:bg-red-500/10 shrink-0 max-sm:w-full"
-                  >
-                    <LogOut className="h-3.5 w-3.5 mr-1.5" />
-                    Sair da conta
-                  </Button>
-                </div>
-              </section>
+              <div className={cn(CARD, 'flex items-center justify-between gap-3')}>
+                <p className="min-w-0 text-xs opacity-65 truncate">Conectado como {user?.email || 'usuário atual'}</p>
+                <Button type="button" variant="ghost" size="sm" onClick={handleLogout} className="h-10 rounded-xl text-red-600 dark:text-red-400 shrink-0">
+                  <LogOut className="h-4 w-4 mr-1.5" />
+                  Sair
+                </Button>
+              </div>
             </div>
           )}
 
           {current.id === 'aparencia' && (
             <div className="space-y-6">
               {/* Tema — layout lg:grid-cols-3 adaptado de ID 46773 */}
-              <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+              <section className="space-y-2">
                 <div className="space-y-1">
                   <h3 className="text-base font-semibold tracking-tight">Tema</h3>
                   <p className="text-xs opacity-65 leading-relaxed">
                     Escolha a aparência do Zelote. A preferência fica salva neste navegador.
                   </p>
                 </div>
-                <div className={cn(CARD, 'lg:col-span-2')}>
+                <div className={CARD}>
                   <div className="grid grid-cols-3 gap-2.5">
                     {([
                       { key: 'light', label: 'Claro', bg: 'bg-[#eef3f9]' },
@@ -460,7 +353,7 @@ const Settings = () => {
                             : 'border-light-outline-variant/60 dark:border-dark-outline-variant hover:border-light-primary/40'
                         )}
                       >
-                        <span className={cn('block h-12 rounded-lg border border-slate-400/30', t.bg)} aria-hidden="true" />
+                        <span className={cn('block h-8 rounded-lg border border-slate-400/30', t.bg)} aria-hidden="true" />
                         {t.label}
                       </button>
                     ))}
@@ -468,34 +361,32 @@ const Settings = () => {
                 </div>
               </section>
 
-              <Separator />
 
               {/* Avisos e feedback */}
-              <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+              <section className="space-y-2">
                 <div className="space-y-1">
                   <h3 className="text-base font-semibold tracking-tight">Avisos e feedback</h3>
                   <p className="text-xs opacity-65 leading-relaxed">
                     Controle sons de leitura, vibração háptica e notificações neste aparelho.
                   </p>
                 </div>
-                <div className={cn(CARD, 'lg:col-span-2 py-1 divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/60')}>
+                <div className={cn(CARD, 'py-1 divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/60')}>
                   {toggle('som', 'Som', 'Bipe na leitura e na confirmação', !audioMuted, handleAudioToggle)}
                   {toggle('vibracao', 'Vibração', 'Em aparelhos compatíveis', !vibrationMuted, handleVibrationToggle)}
                   {toggle('push', 'Notificações', 'Avisos neste aparelho', isSubscribed, (v) => (v ? subscribeToPush() : unsubscribeFromPush()), pushLoading)}
                 </div>
               </section>
 
-              <Separator />
 
               {/* Aplicativo PWA */}
-              <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+              <section className="space-y-2">
                 <div className="space-y-1">
                   <h3 className="text-base font-semibold tracking-tight">Aplicativo</h3>
                   <p className="text-xs opacity-65 leading-relaxed">
                     Instale o Zelote na tela inicial e verifique se há atualizações disponíveis.
                   </p>
                 </div>
-                <div className={cn(CARD, 'lg:col-span-2 py-1 divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/60')}>
+                <div className={cn(CARD, 'py-1 divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/60')}>
                   <div className={ROW}>
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold">Instalar o Zelote</span>
@@ -524,7 +415,6 @@ const Settings = () => {
               <DataMaintenance />
               {role === 'super_admin' && (
                 <>
-                  <Separator />
                   <EmailTestCard />
                 </>
               )}
