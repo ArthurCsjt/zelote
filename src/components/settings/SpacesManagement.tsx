@@ -355,7 +355,7 @@ export const SpacesManagement: React.FC = () => {
               key={f.id}
               type="button"
               aria-pressed={filterType === f.id}
-              onClick={() => setFilterType(f.id)}
+              onClick={() => setFilterType(f.id as typeof filterType)}
               className={cn(
                 'h-8 rounded-lg px-3 text-xs font-semibold border transition-colors',
                 filterType === f.id
