@@ -26,6 +26,7 @@ import {
 } from '@/utils/audioFeedback';
 import { cn } from '@/lib/utils';
 import { SpacesManagement } from '@/components/settings/SpacesManagement';
+import { ClassSchedule } from '@/components/settings/ClassSchedule';
 
 const Settings = () => {
   const { user, username, logout } = useAuth();
@@ -143,6 +144,14 @@ const Settings = () => {
       icon: 'palette',
       group: 'Você',
       keywords: 'tema claro azul preto escuro som bipe vibração vibracao notificações notificacoes push instalar pwa atualização atualizacao',
+    },
+    {
+      id: 'grade',
+      label: 'Aulas e horários',
+      hint: 'Grade dos professores e horários do agendamento',
+      icon: 'calendar_month',
+      group: 'Escola',
+      keywords: 'grade aulas horarios horários professores turma sala agendamento infantil fundamental medio médio',
     },
     ...(isAdmin
       ? [
@@ -410,6 +419,7 @@ const Settings = () => {
 
           {current.id === 'pessoas' && <UserManagement />}
           {current.id === 'locais' && <SpacesManagement />}
+          {current.id === 'grade' && <ClassSchedule isAdmin={isAdmin} />}
           {current.id === 'dados' && (
             <div className="space-y-6">
               <DataMaintenance />

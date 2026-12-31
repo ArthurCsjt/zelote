@@ -1,3 +1,4 @@
+import { useSchoolSlots } from '@/services/schoolScheduleService';
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -33,6 +34,8 @@ const fetchProfessores = async () => {
   return data;
 };
 const SchedulingPage = () => {
+  // Horários editados em Configurações
+  const slotsVersion = useSchoolSlots();
   const {
     user
   } = useAuth();
@@ -280,6 +283,7 @@ const SchedulingPage = () => {
 
   return (
     <Layout
+      key={slotsVersion}
       title="Agendamento"
       showBackButton
       onBack={() => navigate('/')}
