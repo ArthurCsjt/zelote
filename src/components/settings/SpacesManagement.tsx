@@ -226,261 +226,121 @@ export const SpacesManagement: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      {/* CABEÇALHO LIMPO */}
-      <div className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-light-primary/10 dark:bg-dark-primary/20 flex items-center justify-center shrink-0">
-              <Building2 className="w-5 h-5 text-light-primary dark:text-dark-primary" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-base sm:text-lg font-bold tracking-tight text-foreground">
-                  Salas de aula e espaços
-                </h3>
-                <Badge variant="secondary" className="text-[11px] font-semibold">
-                  {stats.salas} salas · {stats.especiais} multiuso
-                </Badge>
-              </div>
-              <p className="text-xs opacity-65 mt-0.5">
-                Cadastre e organize salas de aula, turmas e espaços multiuso usados no agendamento.
-              </p>
-            </div>
-          </div>
-
-          {/* BOTÕES DE AÇÃO DO TOPO */}
-          {isAdmin && (
-            <div className="flex items-center gap-2 flex-wrap">
-              <Button
-                type="button"
-                onClick={handleSeedDefaults}
-                disabled={isSeeding}
-                variant="outline"
-                size="sm"
-                className="h-9 rounded-xl text-xs font-semibold"
-                title="Atualiza todas as salas padrão com suas respectivas turmas e insere espaços multiuso no banco de dados"
-              >
-                {isSeeding ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <RotateCcw className="w-3.5 h-3.5 mr-1.5" />}
-                Sincronizar padrões
-              </Button>
-
-              <Button
-                type="button"
-                onClick={handleOpenCreate}
-                size="sm"
-                className="h-9 rounded-xl text-xs font-semibold flex items-center gap-1.5"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Nova sala / turma
-              </Button>
-            </div>
-          )}
-        </div>
-
-        {/* STATS RÁPIDOS */}
-        <div className="grid grid-cols-3 gap-2.5 sm:gap-3 pt-3 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/60">
-          <div className="rounded-xl border border-light-outline-variant/50 dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 p-2.5 sm:p-3">
-            <span className="text-[11px] font-medium opacity-65 block">Total ativo</span>
-            <span className="text-lg sm:text-xl font-bold tabular-nums">{stats.total}</span>
-          </div>
-          <div className="rounded-xl border border-light-outline-variant/50 dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 p-2.5 sm:p-3">
-            <span className="text-[11px] font-medium opacity-65 block">Dois turnos</span>
-            <span className="text-lg sm:text-xl font-bold tabular-nums">{stats.multiTurno}</span>
-          </div>
-          <div className="rounded-xl border border-light-outline-variant/50 dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 p-2.5 sm:p-3">
-            <span className="text-[11px] font-medium opacity-65 block">Multiuso</span>
-            <span className="text-lg sm:text-xl font-bold tabular-nums">{stats.especiais}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* ALERTA DE ATUALIZAÇÃO NECESSÁRIA (TURMAS NÃO VINCULADAS) */}
-      {isAdmin && legacyRoomsCount > 0 && (
-        <div className="rounded-2xl border border-amber-500/35 bg-amber-500/[0.06] dark:bg-amber-500/[0.08] p-3.5 sm:p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between animate-in fade-in duration-200">
-          <div className="flex items-start gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-              <AlertTriangle className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <h4 className="text-sm font-semibold text-amber-950 dark:text-amber-200">
-                {legacyRoomsCount} {legacyRoomsCount === 1 ? 'sala precisa' : 'salas precisam'} de atualização
-              </h4>
-              <p className="text-xs text-amber-900/80 dark:text-amber-200/80 mt-0.5 leading-relaxed">
-                Essas salas estão apenas com o número (ex.: &ldquo;SALA 21&rdquo;). Sincronize para vincular as turmas ativas.
-              </p>
-            </div>
-          </div>
-          <Button
-            type="button"
-            onClick={handleSeedDefaults}
-            disabled={isSeeding}
-            size="sm"
-            className="h-9 px-3.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs whitespace-nowrap shrink-0 self-start sm:self-center flex items-center gap-1.5"
-          >
-            {isSeeding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-            Vincular turmas
-          </Button>
-        </div>
-      )}
-
-      {/* BARRA DE PESQUISA + FILTROS */}
-      <div className="space-y-2.5">
-        <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 opacity-50" />
-          <Input
-            type="text"
+      {/* Barra: busca e ações */}
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1 min-w-0">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 opacity-45 pointer-events-none" />
+          <input
+            type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar sala (ex: SALA 21) ou turma (ex: 5EFMB)..."
-            className="pl-10 pr-20 h-10 rounded-xl border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-sm"
+            placeholder="Buscar sala ou turma"
+            aria-label="Buscar sala ou turma"
+            className="w-full h-10 pl-9 pr-3 border bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-sm"
+            style={{ paddingLeft: 36 }}
           />
-          {search && (
+        </div>
+        {isAdmin && (
+          <>
             <button
-              type="button"
-              onClick={() => setSearch('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold opacity-70 hover:opacity-100"
-            >
-              Limpar
-            </button>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar por tipo de espaço">
-          {([
-            { id: 'all', label: `Todas (${stats.total})` },
-            { id: 'rooms', label: `Salas (${stats.salas})` },
-            { id: 'special', label: `Multiuso (${stats.especiais})` },
-            ...(legacyRoomsCount > 0 ? [{ id: 'legacy' as const, label: `Desatualizadas (${legacyRoomsCount})` }] : []),
-          ]).map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              aria-pressed={filterType === f.id}
-              onClick={() => setFilterType(f.id as typeof filterType)}
-              className={cn(
-                'h-8 rounded-lg px-3 text-xs font-semibold border transition-colors',
-                filterType === f.id
-                  ? 'border-light-primary bg-light-primary/10 text-light-primary dark:border-dark-primary dark:bg-dark-primary/20 dark:text-dark-primary'
-                  : 'border-light-outline-variant/60 dark:border-dark-outline-variant opacity-75 hover:opacity-100'
-              )}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* LISTAGEM DE SALAS E TURMAS */}
-      {loading ? (
-        <div className="p-12 text-center rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low flex flex-col items-center justify-center gap-3">
-          <Loader2 className="w-7 h-7 animate-spin text-light-primary dark:text-dark-primary" />
-          <p className="text-xs font-medium opacity-65">Carregando salas do banco de dados...</p>
-        </div>
-      ) : filteredSpaces.length === 0 ? (
-        <div className="p-10 text-center rounded-2xl border border-dashed border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low space-y-4">
-          <School className="w-10 h-10 opacity-40 mx-auto" />
-          <div>
-            <h4 className="text-sm font-bold text-foreground">
-              {spaces.length === 0 ? "Nenhuma sala cadastrada no banco" : "Nenhuma sala corresponde à pesquisa"}
-            </h4>
-            <p className="text-xs opacity-65 mt-1 max-w-md mx-auto">
-              {spaces.length === 0 
-                ? "Clique em 'Sincronizar padrões' acima para carregar automaticamente as salas de aula e espaços multiuso."
-                : "Tente buscar por outro número de sala, sigla da turma ou filtro."}
-            </p>
-          </div>
-          {spaces.length === 0 && (
-            <Button
               type="button"
               onClick={handleSeedDefaults}
               disabled={isSeeding}
-              className="rounded-xl text-xs font-semibold h-10 px-5"
+              aria-label="Sincronizar padrões"
+              title="Sincronizar salas e turmas padrão"
+              className="h-10 w-10 shrink-0 grid place-items-center border opacity-80 hover:opacity-100 disabled:opacity-40"
             >
-              {isSeeding ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Sparkles className="w-4 h-4 mr-2" />}
-              Carregar salas e turmas padrão
+              {isSeeding ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
+            </button>
+            <Button type="button" onClick={handleOpenCreate} className="h-10 px-3.5 shrink-0 text-[13px]">
+              <Plus className="w-4 h-4 sm:mr-1.5" />
+              <span className="max-sm:sr-only">Nova sala</span>
+            </Button>
+          </>
+        )}
+      </div>
+
+      {/* Filtros em um seletor discreto */}
+      <div role="group" aria-label="Filtrar por tipo de espaço" className="inline-flex max-w-full overflow-x-auto no-scrollbar gap-1 p-1 rounded-xl bg-light-surface-container dark:bg-dark-surface-container">
+        {([
+          { id: 'all', label: 'Todas', count: stats.total },
+          { id: 'rooms', label: 'Salas', count: stats.salas },
+          { id: 'special', label: 'Multiuso', count: stats.especiais },
+          ...(legacyRoomsCount > 0 ? [{ id: 'legacy', label: 'Sem turma', count: legacyRoomsCount }] : []),
+        ]).map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            aria-pressed={filterType === f.id}
+            onClick={() => setFilterType(f.id as typeof filterType)}
+            className={cn('h-8 shrink-0 px-3 text-xs !border-transparent', filterType === f.id ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high !font-semibold' : 'opacity-65 hover:opacity-100')}
+          >
+            {f.label} <span className="tabular-nums opacity-60">{f.count}</span>
+          </button>
+        ))}
+      </div>
+
+      {isAdmin && legacyRoomsCount > 0 && (
+        <div className="flex items-center gap-2.5 rounded-xl bg-amber-500/10 px-3 py-2">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <p className="flex-1 min-w-0 text-xs">
+            {legacyRoomsCount} {legacyRoomsCount === 1 ? 'sala está' : 'salas estão'} sem turma vinculada.
+          </p>
+          <button type="button" onClick={handleSeedDefaults} disabled={isSeeding} className="h-8 px-2 shrink-0 !border-transparent text-xs !font-semibold text-amber-700 dark:text-amber-300">
+            Vincular turmas
+          </button>
+        </div>
+      )}
+
+      {loading ? (
+        <p role="status" className="py-10 flex items-center justify-center gap-2 text-sm opacity-65">
+          <Loader2 className="w-4 h-4 animate-spin" /> Carregando salas…
+        </p>
+      ) : filteredSpaces.length === 0 ? (
+        <div className="py-10 px-4 text-center rounded-2xl border border-dashed border-light-outline-variant/60 dark:border-dark-outline-variant space-y-3">
+          <p className="text-sm opacity-70">{spaces.length === 0 ? 'Nenhuma sala cadastrada.' : 'Nenhuma sala corresponde à busca.'}</p>
+          {spaces.length === 0 && isAdmin && (
+            <Button type="button" onClick={handleSeedDefaults} disabled={isSeeding} className="h-10 text-[13px]">
+              Carregar salas padrão
             </Button>
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {filteredSpaces.map((sp) => {
-            const isSpecial = isSpecialSpace(sp.name);
-            const hasMultipleClasses = sp.name.includes('/');
-            const needsUpdate = isLegacyRoom(sp.name);
-
+            const [title, ...rest] = sp.name.split(' - ');
+            const classes = rest.join(' - ');
+            const special = isSpecialSpace(sp.name);
+            const number = title.match(/\d+/)?.[0];
             return (
-              <div
-                key={sp.id}
-                className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 hover:border-light-primary/50 dark:hover:border-dark-primary/50 transition-colors flex flex-col justify-between gap-3"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: sp.color || '#3B82F6' }}
-                      />
-                      <span className="text-[11px] font-medium opacity-60 truncate">
-                        {isSpecial ? "Espaço multiuso" : "Sala de aula"}
-                      </span>
-                    </div>
-
-                    {hasMultipleClasses && (
-                      <Badge variant="secondary" className="text-[10px] font-semibold px-2 py-0 rounded-full shrink-0">
-                        2 turnos
-                      </Badge>
-                    )}
-                  </div>
-
-                  <div className="space-y-1">
-                    <h4 className="text-sm font-bold tracking-tight text-foreground leading-snug break-words">
-                      {sp.name.includes(' - ') ? (
-                        <>
-                          <span className="text-light-primary dark:text-dark-primary">
-                            {sp.name.split(' - ')[0]}
-                          </span>
-                          <span className="opacity-70 font-medium ml-1.5">
-                            · {sp.name.split(' - ').slice(1).join(' - ')}
-                          </span>
-                        </>
-                      ) : (
-                        sp.name
-                      )}
-                    </h4>
-
-                    {needsUpdate && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400">
-                        <AlertTriangle className="w-3 h-3" /> Sem turmas vinculadas
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* AÇÕES DE ADMIN */}
+              <li key={sp.id} className="group flex items-center gap-3 rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-2.5 transition-colors hover:border-light-primary/50 dark:hover:border-dark-primary/50">
+                <span
+                  className="h-10 w-10 shrink-0 rounded-xl grid place-items-center text-sm font-bold tabular-nums"
+                  style={{ backgroundColor: `${sp.color || '#3B82F6'}1f`, color: sp.color || '#3B82F6' }}
+                  aria-hidden="true"
+                >
+                  {!special && number ? number : <Building2 className="w-4 h-4" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold truncate">{title}</span>
+                  <span className={cn('block text-xs truncate', isLegacyRoom(sp.name) ? 'text-amber-600 dark:text-amber-400' : 'opacity-60')}>
+                    {classes || (special ? 'Espaço multiuso' : 'Sem turma')}
+                  </span>
+                </span>
                 {isAdmin && (
-                  <div className="flex items-center justify-end gap-1.5 pt-2.5 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/60">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEdit(sp)}
-                      className="px-2.5 py-1 text-xs font-medium rounded-lg border border-light-outline-variant/60 dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container flex items-center gap-1 transition-colors"
-                    >
-                      <Edit3 className="w-3 h-3" />
-                      Editar
+                  <span className="flex shrink-0 sm:opacity-60 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                    <button type="button" onClick={() => handleOpenEdit(sp)} aria-label={`Editar ${title}`} className="h-10 w-9 grid place-items-center !border-transparent bg-transparent">
+                      <Edit3 className="w-4 h-4" />
                     </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setSpaceToDelete(sp)}
-                      className="px-2.5 py-1 text-xs font-medium rounded-lg border border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-500/10 flex items-center gap-1 transition-colors"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      Excluir
+                    <button type="button" onClick={() => setSpaceToDelete(sp)} aria-label={`Excluir ${title}`} className="h-10 w-9 grid place-items-center !border-transparent bg-transparent hover:text-red-600">
+                      <Trash2 className="w-4 h-4" />
                     </button>
-                  </div>
+                  </span>
                 )}
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
 
       {/* ========================================================================= */}
