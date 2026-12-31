@@ -90,7 +90,7 @@ const ProfileEditDialog: React.FC<ProfileEditDialogProps> = ({ open, onOpenChang
         if (roleError) throw roleError;
       }
 
-      toast({ title: 'Sucesso', description: 'Perfil atualizado.' });
+      toast({ title: 'Perfil atualizado' });
       onSuccess();
       onOpenChange(false);
     } catch (e: any) {
@@ -208,7 +208,7 @@ export const UserManagement = () => {
   const [userToDelete, setUserToDelete] = useState<UserProfile | null>(null);
   // Removendo estados de exclusão de pendentes, pois a seção será removida
   // const [isDeletePendingOpen, setIsDeletePendingOpen] = useState(false);
-  // const [pendingInviteToDelete, setPendingInviteToDelete] = useState<UserProfile | null>(null);
+  const [pendingInviteToDelete, setPendingInviteToDelete] = useState<UserProfile | null>(null);
 
   // Estados para edição de perfil
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
@@ -262,7 +262,7 @@ export const UserManagement = () => {
       if (error) throw error;
 
       toast({
-        title: "Sucesso!",
+        title: "Usuário excluído",
         description: `Usuário ${userToDelete.email} foi excluído.`,
         variant: "success"
       });
@@ -270,7 +270,7 @@ export const UserManagement = () => {
       queryClient.invalidateQueries({ queryKey: ['all_users'] });
     } catch (error: any) {
       toast({
-        title: "Erro!",
+        title: "Não foi possível excluir",
         description: `Não foi possível excluir o usuário: ${error.message}`,
         variant: "destructive"
       });
@@ -286,10 +286,10 @@ export const UserManagement = () => {
     try {
       const { error } = await supabase.functions.invoke('delete-user', { body: { userId: pendingInviteToDelete.id } });
       if (error) throw error;
-      toast({ title: "Sucesso!", description: `Convite para ${pendingInviteToDelete.email} foi cancelado.` });
+      toast({ title: "Convite cancelado", description: `Convite para ${pendingInviteToDelete.email} foi cancelado.` });
       queryClient.invalidateQueries({ queryKey: ['all_users'] });
     } catch (error: any) {
-      toast({ title: "Erro!", description: `Não foi possível cancelar o convite: ${error.message}`, variant: "destructive" });
+      toast({ title: "Não foi possível cancelar", description: `Não foi possível cancelar o convite: ${error.message}`, variant: "destructive" });
     } finally {
       setPendingInviteToDelete(null);
       setIsDeletePendingOpen(false);
@@ -373,7 +373,7 @@ export const UserManagement = () => {
       if (error) throw error;
 
       toast({
-        title: "Sucesso!",
+        title: "Regra adicionada",
         description: `Regra para ${newRuleEmail} adicionada com sucesso.`,
         variant: "success"
       });
@@ -401,7 +401,7 @@ export const UserManagement = () => {
       if (error) throw error;
 
       toast({
-        title: "Sucesso!",
+        title: "Regra removida",
         description: `Regra para ${ruleEmail} removida com sucesso.`,
         variant: "success"
       });
@@ -416,6 +416,8 @@ export const UserManagement = () => {
     }
   };
 
+  const [ruleToDelete, setRuleToDelete] = useState<{ id: string; email: string } | null>(null);
+  const pendingUsers = allUsers.filter((user) => !user.last_sign_in_at);
   const activeUsers = allUsers.filter((user) => user.last_sign_in_at !== null);
 
   const filteredUsers = activeUsers.filter(user => {
@@ -439,10 +441,13 @@ export const UserManagement = () => {
   return (
     <div className="space-y-4">
       <Tabs defaultValue="users" className="w-full space-y-4">
-        <TabsList className="grid w-full grid-cols-2 rounded-xl">
+        <TabsList className="grid w-full grid-cols-3 rounded-xl">
           <TabsTrigger value="users" className="flex items-center gap-2">
             <UserCheck className="h-4 w-4" />
             <span>Usuários ({activeUsers.length})</span>
+          </TabsTrigger>
+          <TabsTrigger value="invites" className="flex items-center gap-2">
+            <span>Convites ({pendingUsers.length})</span>
           </TabsTrigger>
           <TabsTrigger value="rules" className="flex items-center gap-2">
             <Mail className="h-4 w-4" />
@@ -450,11 +455,28 @@ export const UserManagement = () => {
           </TabsTrigger>
         </TabsList>
 
+        <TabsContent value="invites" className="mt-0">
+          <ul className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/60">
+            {!pendingUsers.length && <li className="p-6 text-center text-sm opacity-65">Ninguém aguardando o primeiro acesso.</li>}
+            {pendingUsers.map((u) => (
+              <li key={u.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold truncate">{u.email}</span>
+                  <span className="block text-xs opacity-60">Ainda não entrou</span>
+                </span>
+                <button type="button" onClick={() => setPendingInviteToDelete(u)} className="h-10 px-3 shrink-0 rounded-xl text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-500/10">
+                  Cancelar convite
+                </button>
+              </li>
+            ))}
+          </ul>
+        </TabsContent>
+
         <TabsContent value="rules" className="mt-0">
       {/* 1. Regras de Exceção por E-mail (Padronizado) */}
       <section className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 space-y-4">
         <div className="flex items-center gap-3 pb-3 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/60">
-          <div className="w-10 h-10 rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400 shrink-0 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-light-primary/10 text-light-primary dark:bg-dark-primary/20 dark:text-dark-primary shrink-0 flex items-center justify-center">
             <Mail className="h-5 w-5 shrink-0" />
           </div>
           <div>
@@ -496,14 +518,14 @@ export const UserManagement = () => {
               </SelectContent>
             </Select>
           </div>
-          <Button type="submit" disabled={isAddingRule} className="rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold w-full h-10 text-xs">
+          <Button type="submit" disabled={isAddingRule} className="rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 font-semibold w-full h-10 text-xs">
             {isAddingRule ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4 mr-1.5" />}
             Cadastrar exceção
           </Button>
         </form>
 
         {isLoadingRules ? (
-          <div className="flex justify-center p-6"><Loader2 className="animate-spin h-6 w-6 text-violet-600" /></div>
+          <div className="flex justify-center p-6"><Loader2 className="animate-spin h-6 w-6 text-light-primary dark:text-dark-primary" /></div>
         ) : emailRules.length === 0 ? (
           <div className="p-4 rounded-xl border border-dashed border-light-outline-variant/60 dark:border-dark-outline-variant text-center text-xs opacity-65">
             Nenhuma regra de exceção de e-mail cadastrada no momento.
@@ -529,7 +551,7 @@ export const UserManagement = () => {
                       <Button 
                         variant="ghost" 
                         size="sm" 
-                        onClick={() => handleDeleteRule(rule.id, rule.email)}
+                        onClick={() => setRuleToDelete({ id: rule.id, email: rule.email })}
                         className="hover:bg-red-500/10 text-red-600 dark:text-red-400 h-8 w-8 p-0 rounded-lg"
                         title="Remover regra de exceção"
                       >
@@ -750,6 +772,32 @@ export const UserManagement = () => {
             >
               Excluir usuário
             </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={!!pendingInviteToDelete} onOpenChange={() => setPendingInviteToDelete(null)}>
+        <AlertDialogContent className="rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-base">Cancelar convite?</AlertDialogTitle>
+            <AlertDialogDescription>A conta de {pendingInviteToDelete?.email}, que ainda não entrou, será removida.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-xl">Voltar</AlertDialogCancel>
+            <AlertDialogAction className="rounded-xl bg-red-600 hover:bg-red-700 text-white" onClick={handleDeletePendingInviteConfirm}>Cancelar convite</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={!!ruleToDelete} onOpenChange={() => setRuleToDelete(null)}>
+        <AlertDialogContent className="rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-base">Remover regra de e-mail?</AlertDialogTitle>
+            <AlertDialogDescription>A exceção para {ruleToDelete?.email} deixará de valer.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-xl">Voltar</AlertDialogCancel>
+            <AlertDialogAction className="rounded-xl bg-red-600 hover:bg-red-700 text-white" onClick={() => ruleToDelete && handleDeleteRule(ruleToDelete.id, ruleToDelete.email)}>Remover</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
