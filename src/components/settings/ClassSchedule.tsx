@@ -16,6 +16,10 @@ export const ClassSchedule: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
   const [preview, setPreview] = useState<{ lessons: api.Lesson[]; errors: string[] } | null>(null);
   const [newTime, setNewTime] = useState('');
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [search, setSearch] = useState('');
+  const [cell, setCell] = useState<api.Lesson | null>(null);
+  const [extraTeacher, setExtraTeacher] = useState('');
 
   useEffect(() => {
     api.loadSchedule().then(
@@ -26,10 +30,49 @@ export const ClassSchedule: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
 
   const sample = lessons.length === 0;
   const all = sample ? api.SAMPLE_LESSONS : lessons;
-  const teachers = useMemo(() => Array.from(new Set(all.map((l) => l.professor))).sort(), [all]);
+  const teachers = useMemo(() => Array.from(new Set([...all.map((l) => l.professor), ...(extraTeacher ? [extraTeacher] : [])])).sort(), [all, extraTeacher]);
   const current = teachers.includes(teacher) ? teacher : teachers[0];
   const mine = all.filter((l) => l.professor === current);
-  const rows = Array.from(new Set(mine.map((l) => l.inicio))).sort();
+  // Na edição aparecem todos os horários, para dar para incluir aula nas vagas
+  const rows = Array.from(new Set([...mine.map((l) => l.inicio), ...(editing ? slots : [])])).sort();
+  const shown = teachers.filter((t) => t.toLowerCase().includes(search.trim().toLowerCase()));
+  const initials = (name: string) => name.split(' ').slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+
+  const openCell = (dia: string, inicio: string, lesson?: api.Lesson) => {
+    const next = slots[slots.indexOf(inicio) + 1] ?? inicio;
+    setCell(lesson ? { ...lesson } : { segmento: mine[0]?.segmento ?? 'Geral', professor: current, email: '', dia, inicio, fim: next, turma: '', sala: '', disciplina: mine[0]?.disciplina ?? '' });
+  };
+
+  const commit = (lesson: api.Lesson, remove = false) => {
+    const rest = all.filter((l) => !(l.professor === lesson.professor && l.dia === lesson.dia && l.inicio === lesson.inicio));
+    const next = remove ? rest : [...rest, lesson];
+    if (!remove) {
+      if (!lesson.turma.trim() || !lesson.sala.trim()) return void toast.error('Preencha turma e sala.');
+      if (!api.normalizeTime(lesson.fim) || api.normalizeTime(lesson.fim)! <= lesson.inicio) return void toast.error('Confira o horário final.');
+      lesson.fim = api.normalizeTime(lesson.fim)!;
+    }
+    void save({ lessons: next }, remove ? 'Aula removida' : 'Aula salva', () => { setLessons(next); setCell(null); });
+  };
+
+  const downloadModel = () => {
+    const cols = ['segmento', 'professor', 'email', 'dia', 'inicio', 'fim', 'turma', 'sala', 'disciplina'] as const;
+    const csv = '\uFEFF' + [cols.join(';'), ...api.SAMPLE_LESSONS.map((l) => cols.map((c) => l[c]).join(';'))].join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'modelo_grade_horaria.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const addTeacher = () => {
+    const name = search.trim();
+    if (!name) return;
+    setExtraTeacher(name);
+    setTeacher(name);
+    setSearch('');
+    setEditing(true);
+  };
 
   const save = async (values: Parameters<typeof api.saveSchedule>[0], done: string, after: () => void) => {
     setBusy(true);
@@ -70,21 +113,64 @@ export const ClassSchedule: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
       {tab === 'grade' && (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <select aria-label="Professor" value={current} onChange={(e) => setTeacher(e.target.value)} className="flex-1 min-w-[180px] h-10 border bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 text-sm">
-              {teachers.map((t) => <option key={t}>{t}</option>)}
-            </select>
+            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar professor" aria-label="Buscar professor"
+              className="flex-1 min-w-[160px] h-10 border bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 text-sm" />
             {isAdmin && (
-              <label className={BTN}>
-                Enviar planilha
-                <input type="file" accept=".csv,text/csv" className="sr-only"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = '';
-                    if (file) setPreview(api.parseLessons(await file.text()));
-                  }} />
-              </label>
+              <>
+                <button type="button" aria-pressed={editing} onClick={() => setEditing((v) => !v)}
+                  className={cn(BTN, editing && 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary')}>
+                  {editing ? 'Concluir' : 'Editar'}
+                </button>
+                <button type="button" onClick={downloadModel} className={BTN}>Baixar modelo</button>
+                <label className={BTN}>
+                  Enviar planilha
+                  <input type="file" accept=".csv,text/csv" className="sr-only"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (file) setPreview(api.parseLessons(await file.text()));
+                    }} />
+                </label>
+              </>
             )}
           </div>
+
+          <div role="group" aria-label="Professores" className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            {shown.map((t) => (
+              <button key={t} type="button" aria-pressed={t === current} onClick={() => { setTeacher(t); setCell(null); }}
+                className={cn('h-10 shrink-0 inline-flex items-center gap-2 pl-1.5 pr-3.5 border !rounded-full text-[13px]',
+                  t === current ? '!font-semibold bg-light-primary/10 dark:bg-dark-primary/20 !border-light-primary dark:!border-dark-primary' : 'bg-light-surface-container-lowest dark:bg-dark-surface-container-low')}>
+                <span className="h-7 w-7 rounded-full grid place-items-center text-[11px] font-bold bg-light-primary/15 dark:bg-dark-primary/25" aria-hidden="true">{initials(t)}</span>
+                {t}
+              </button>
+            ))}
+            {!shown.length && (isAdmin
+              ? <button type="button" onClick={addTeacher} className={BTN}>Adicionar “{search.trim()}”</button>
+              : <span className="text-sm opacity-60 py-2">Nenhum professor encontrado.</span>)}
+          </div>
+
+          {editing && <p className="text-xs opacity-65">Toque em uma aula para alterar, ou em uma vaga para incluir. Para um professor novo, digite o nome na busca.</p>}
+
+          {cell && editing && (
+            <div className={cn(CARD, 'p-3 space-y-2')}>
+              <p className="text-sm font-semibold">{cell.professor} · {cell.dia} · {cell.inicio}</p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {([['turma', 'Turma'], ['sala', 'Sala'], ['disciplina', 'Disciplina'], ['fim', 'Termina (08h00)']] as const).map(([key, label]) => (
+                  <label key={key} className="text-xs space-y-1">
+                    <span className="opacity-65">{label}</span>
+                    <input value={cell[key]} onChange={(e) => setCell({ ...cell, [key]: e.target.value })} className="w-full h-10 border bg-transparent px-2.5 text-sm" />
+                  </label>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <button type="button" disabled={busy} onClick={() => commit({ ...cell })} className={cn(BTN, 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary')}>Salvar</button>
+                <button type="button" onClick={() => setCell(null)} className={BTN}>Cancelar</button>
+                {all.some((l) => l.professor === cell.professor && l.dia === cell.dia && l.inicio === cell.inicio) && (
+                  <button type="button" disabled={busy} onClick={() => commit(cell, true)} className={cn(BTN, 'ml-auto text-red-600')}>Remover</button>
+                )}
+              </div>
+            </div>
+          )}
 
           {preview && (
             <div className={cn(CARD, 'p-3 space-y-2 text-sm')}>
@@ -116,7 +202,12 @@ export const ClassSchedule: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
                       const l = mine.find((x) => x.dia === d && x.inicio === time);
                       return (
                         <td key={d} className="px-2 py-1.5 align-top">
-                          {l ? (
+                          {editing ? (
+                            <button type="button" onClick={() => openCell(d, time, l)} aria-label={`${l ? 'Editar' : 'Incluir'} aula de ${d} às ${time}`}
+                              className={cn('w-full min-h-11 px-2 py-1 text-left border !border-dashed', l && 'bg-light-primary/10 dark:bg-dark-primary/15')}>
+                              {l ? (<><span className="block font-semibold">{l.turma}</span><span className="block text-[11.5px] opacity-70">{l.sala}</span></>) : <span className="block text-center opacity-50">+</span>}
+                            </button>
+                          ) : l ? (
                             <div className="rounded-lg bg-light-primary/10 dark:bg-dark-primary/15 px-2 py-1">
                               <span className="block font-semibold">{l.turma}</span>
                               <span className="block text-[11.5px] opacity-70">{l.sala}{l.disciplina ? ` · ${l.disciplina}` : ''}</span>
