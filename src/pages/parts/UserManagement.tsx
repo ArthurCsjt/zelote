@@ -1,812 +1,580 @@
-// @ts-nocheck
-import { useState, useEffect } from 'react';
-import { supabase } from "@/integrations/supabase/client";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useAuth } from '@/contexts/AuthContext';
-import { toast } from "@/hooks/use-toast";
-import { useProfileRole, type ProfileRole } from '@/hooks/use-profile-role'; // Importando useProfileRole
+import logger from '@/utils/logger';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useDatabase, Space } from '@/hooks/useDatabase';
+import { useProfileRole } from '@/hooks/use-profile-role';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { 
+  Building2, 
+  Search, 
+  Plus, 
+  Edit3, 
+  Trash2, 
+  Loader2, 
+  Sparkles, 
+  School, 
+  CheckCircle2, 
+  Layers, 
+  AlertTriangle,
+  RotateCcw,
+  Sun,
+  Moon
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { INITIAL_DEFAULT_SPACES } from '@/services/reservationService';
 
-// Importando todos os componentes de UI necessários
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { MoreHorizontal, Loader2, Trash2, AlertTriangle, User, Edit3, Save, Search, Filter, Plus, Trash, Mail, UserCheck } from "lucide-react";
-import { GlassCard } from '@/components/ui/GlassCard'; // Importando GlassCard
-import { cn } from '@/lib/utils'; // Importando cn para classes condicionais
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'; // Adicionando importação do Dialog
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { User as AuthUser } from '@supabase/supabase-js'; // Importando o tipo User do Supabase
+const PRESET_COLORS = [
+  { label: 'Azul Padrão', value: '#3B82F6' },
+  { label: 'Verde Google', value: '#3C8527' },
+  { label: 'Roxo Maker', value: '#8B5CF6' },
+  { label: 'Âmbar Eventos', value: '#F59E0B' },
+  { label: 'Rosa Pink', value: '#EC4899' },
+  { label: 'Ciano Teal', value: '#14B8A6' },
+  { label: 'Grafite', value: '#4B5563' },
+];
 
-type UserProfile = {
-  id: string;
-  email: string;
-  name: string | null;
-  first_name: string | null;
-  last_name: string | null;
-  role: ProfileRole;
-  last_sign_in_at: string | null;
-};
+export const SpacesManagement: React.FC = () => {
+  const { getSpaces, createSpace, updateSpace, deleteSpace, seedDefaultSpaces } = useDatabase();
+  const { isAdmin } = useProfileRole();
 
-// NOVO COMPONENTE: Diálogo de Edição de Perfil de Usuário (Auth)
-interface ProfileEditDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  user: UserProfile | null;
-  onSuccess: () => void;
-  currentUser: AuthUser | null; // Adicionando o usuário logado
-}
+  const [spaces, setSpaces] = useState<Space[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [filterType, setFilterType] = useState<'all' | 'rooms' | 'special' | 'legacy'>('all');
 
-const ProfileEditDialog: React.FC<ProfileEditDialogProps> = ({ open, onOpenChange, user, onSuccess, currentUser }) => {
-  const [name, setName] = useState(user?.name || '');
-  const [firstName, setFirstName] = useState(user?.first_name || '');
-  const [lastName, setLastName] = useState(user?.last_name || '');
-  const [role, setRole] = useState<ProfileRole>(user?.role || 'user');
+  // Modais de Criação e Edição
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [spaceToEdit, setSpaceToEdit] = useState<Space | null>(null);
+
+  // Campos do formulário
+  const [roomPrefix, setRoomPrefix] = useState('');
+  const [turmas, setTurmas] = useState('');
+  const [color, setColor] = useState('#3B82F6');
   const [isSaving, setIsSaving] = useState(false);
-  const { isAdmin, role: currentRole } = useProfileRole();
+
+  // Diálogo de exclusão
+  const [spaceToDelete, setSpaceToDelete] = useState<Space | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // Sincronização
+  const [isSeeding, setIsSeeding] = useState(false);
+
+  const loadSpaces = async () => {
+    setLoading(true);
+    try {
+      const data = await getSpaces();
+      setSpaces(data);
+    } catch (e) {
+      logger.error('Erro ao carregar espaços', e);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    if (user) {
-      // Inicializa o estado com o valor atual do usuário
-      setName(user.name || '');
-      setFirstName(user.first_name || '');
-      setLastName(user.last_name || '');
-      setRole(user.role);
+    loadSpaces();
+  }, []);
+
+  // Formata o nome composto: "SALA 21 - 5EFMB / 5EFTC" ou "SALA GOOGLE"
+  const computedPreviewName = useMemo(() => {
+    const p = roomPrefix.trim().toUpperCase();
+    const t = turmas.trim().toUpperCase();
+    if (p && t) return `${p} - ${t}`;
+    if (p) return p;
+    if (t) return t;
+    return 'Ex: SALA 21 - 5EFMB / 5EFTC';
+  }, [roomPrefix, turmas]);
+
+  // Abre modal para criação
+  const handleOpenCreate = () => {
+    setRoomPrefix('');
+    setTurmas('');
+    setColor('#3B82F6');
+    setIsCreateOpen(true);
+  };
+
+  // Abre modal para edição
+  const handleOpenEdit = (sp: Space) => {
+    setSpaceToEdit(sp);
+    setColor(sp.color || '#3B82F6');
+
+    // Tenta separar "SALA X - TURMA Y"
+    if (sp.name.includes(' - ')) {
+      const [p, ...rest] = sp.name.split(' - ');
+      setRoomPrefix(p.trim());
+      setTurmas(rest.join(' - ').trim());
+    } else {
+      setRoomPrefix(sp.name);
+      setTurmas('');
     }
-  }, [user]);
 
-  const handleSave = async () => {
-    if (!user || !currentUser) return;
+    setIsEditOpen(true);
+  };
+
+  // Salvar criação
+  const handleSaveCreate = async () => {
+    const finalName = computedPreviewName.trim();
+    if (!finalName || finalName.startsWith('Ex:')) return;
+
     setIsSaving(true);
-
     try {
-      // 1. Atualizar o nome na tabela profiles
-      const { error: nameError } = await supabase
-        .from('profiles')
-        .update({
-          name: name.trim() || null,
-          first_name: firstName.trim() || null,
-          last_name: lastName.trim() || null
-        })
-        .eq('id', user.id);
-
-      if (nameError) throw nameError;
-
-      // 2. Atualizar a role (apenas se o usuário logado for admin/super_admin e não estiver editando a si mesmo)
-      if (isAdmin && user.id !== currentUser.id) {
-        // Super admin pode definir qualquer role, Admin só pode definir 'user' ou 'admin'
-        const roleToSet = (currentRole === 'admin' && role === 'super_admin') ? 'admin' : role;
-
-        const { error: roleError } = await supabase
-          .from('profiles')
-          .update({ role: roleToSet })
-          .eq('id', user.id);
-
-        if (roleError) throw roleError;
+      const created = await createSpace(finalName, color);
+      if (created) {
+        setIsCreateOpen(false);
+        await loadSpaces();
       }
-
-      toast({ title: 'Perfil atualizado' });
-      onSuccess();
-      onOpenChange(false);
-    } catch (e: any) {
-      toast({ title: 'Erro ao salvar', description: e.message, variant: 'destructive' });
     } finally {
       setIsSaving(false);
     }
   };
 
-  if (!user) return null;
+  // Salvar edição
+  const handleSaveEdit = async () => {
+    if (!spaceToEdit) return;
+    const finalName = computedPreviewName.trim();
+    if (!finalName || finalName.startsWith('Ex:')) return;
 
-  // Usando currentUser.id para comparação síncrona
-  const canEditRole = isAdmin && user.id !== currentUser?.id;
-  const canSetSuperAdmin = currentRole === 'super_admin';
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[460px] rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant p-0 overflow-hidden">
-        <DialogHeader className="px-6 pt-5 pb-4 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/60">
-          <DialogTitle className="flex items-center gap-2 text-base font-bold tracking-tight">
-            <span className="w-8 h-8 rounded-lg bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
-              <User className="h-4 w-4" />
-            </span>
-            Editar perfil de acesso
-          </DialogTitle>
-          <DialogDescription className="text-xs opacity-65 mt-1">
-            Atualize o nome e a função de acesso para <span className="font-medium text-foreground">{user.email}</span>.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="px-6 py-4 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div className="space-y-1.5">
-              <Label htmlFor="firstName" className="text-xs font-semibold">Nome</Label>
-              <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} className="h-10 rounded-xl bg-background text-sm" />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="lastName" className="text-xs font-semibold">Sobrenome</Label>
-              <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} className="h-10 rounded-xl bg-background text-sm" />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="name" className="text-xs font-semibold">Nome de exibição</Label>
-            <Input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome completo" className="h-10 rounded-xl bg-background text-sm" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="email" className="text-xs font-semibold">E-mail institucional</Label>
-            <Input id="email" value={user.email} readOnly disabled className="h-10 rounded-xl bg-muted/60 opacity-75 cursor-not-allowed text-sm" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="role" className="text-xs font-semibold">Função de acesso</Label>
-            <Select value={role || 'user'} onValueChange={(v: ProfileRole) => setRole(v)} disabled={!canEditRole || isSaving}>
-              <SelectTrigger className="h-10 rounded-xl bg-background text-xs font-semibold">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl">
-                <SelectItem value="user" className="text-xs font-medium">Padrão (Empréstimo e devolução)</SelectItem>
-                <SelectItem value="manutencao" className="text-xs font-medium">Manutenção (Agendamento)</SelectItem>
-                <SelectItem value="admin" className="text-xs font-medium">Admin (Inventário e usuários)</SelectItem>
-                {canSetSuperAdmin && <SelectItem value="super_admin" className="text-xs font-medium">Super Admin (Acesso total)</SelectItem>}
-              </SelectContent>
-            </Select>
-            {!canEditRole && (
-              <p className="text-[11px] opacity-60 mt-1">
-                Você não pode editar sua própria função ou não tem permissão de administrador.
-              </p>
-            )}
-          </div>
-        </div>
-        <DialogFooter className="px-6 py-3.5 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/60 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 gap-2 sm:gap-2">
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={isSaving} className="h-9 px-4 rounded-xl text-xs font-semibold">
-            Cancelar
-          </Button>
-          <Button size="sm" onClick={handleSave} disabled={isSaving} className="h-9 px-5 rounded-xl text-xs font-semibold">
-            {isSaving ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1.5 h-3.5 w-3.5" />}
-            Salvar alterações
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-};
-
-
-const renderRoleBadge = (role: ProfileRole | string | null | undefined) => {
-  const normalized = role ? String(role).toLowerCase().trim() : '';
-  const base = "inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold";
-
-  if (normalized === 'super_admin') {
-    return <span className={`${base} bg-purple-500/15 text-purple-700 dark:text-purple-300`}>Super Admin</span>;
-  }
-  if (normalized === 'admin') {
-    return <span className={`${base} bg-blue-500/15 text-blue-700 dark:text-blue-300`}>Admin</span>;
-  }
-  if (normalized === 'manutencao') {
-    return <span className={`${base} bg-amber-500/15 text-amber-700 dark:text-amber-300`}>Manutenção</span>;
-  }
-  if (normalized === 'professor' || normalized === 'teacher' || normalized === 'docente') {
-    return <span className={`${base} bg-emerald-500/15 text-emerald-700 dark:text-emerald-300`}>Professor</span>;
-  }
-  if (normalized === 'user' || normalized === 'operador') {
-    return <span className={`${base} bg-slate-500/15 text-slate-700 dark:text-slate-300`}>Operador</span>;
-  }
-
-  return (
-    <span className={`${base} bg-slate-500/15 text-slate-700 dark:text-slate-300`}>
-      {role ? String(role).replace('_', ' ') : 'Padrão'}
-    </span>
-  );
-};
-
-export const UserManagement = () => {
-  const { user: currentUser } = useAuth();
-  const { isAdmin, loading: roleLoading } = useProfileRole(); // Usando useProfileRole
-  const queryClient = useQueryClient();
-  const [userToDelete, setUserToDelete] = useState<UserProfile | null>(null);
-  // Removendo estados de exclusão de pendentes, pois a seção será removida
-  // const [isDeletePendingOpen, setIsDeletePendingOpen] = useState(false);
-  const [pendingInviteToDelete, setPendingInviteToDelete] = useState<UserProfile | null>(null);
-  const [ruleToDelete, setRuleToDelete] = useState<{ id: string; email: string } | null>(null);
-
-  // Estados para edição de perfil
-  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
-  const [userToEditProfile, setUserToEditProfile] = useState<UserProfile | null>(null);
-
-  // Search and filter state for active users
-  const [searchTerm, setSearchTerm] = useState('');
-  const [roleFilter, setRoleFilter] = useState<string>('all');
-
-  // Rules state
-  const [newRuleEmail, setNewRuleEmail] = useState('');
-  const [newRuleRole, setNewRuleRole] = useState<ProfileRole>('manutencao');
-  const [isAddingRule, setIsAddingRule] = useState(false);
-
-  // Load email rules
-  const { data: emailRules = [], isLoading: isLoadingRules, refetch: refetchRules } = useQuery({
-    queryKey: ['email_rules'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('email_rules')
-        .select('*')
-        .order('created_at', { ascending: false });
-        
-      if (error) {
-        throw error;
+    setIsSaving(true);
+    try {
+      const updated = await updateSpace(spaceToEdit.id, {
+        name: finalName,
+        color
+      });
+      if (updated) {
+        setIsEditOpen(false);
+        setSpaceToEdit(null);
+        await loadSpaces();
       }
-      return data || [];
-    },
-    enabled: isAdmin && !roleLoading,
-  });
-
-
-  const handleEditProfile = (user: UserProfile) => {
-    setUserToEditProfile(user);
-    setIsEditProfileOpen(true);
-  };
-
-  const handleEditSuccess = () => {
-    queryClient.invalidateQueries({ queryKey: ['all_users'] });
-  };
-
-  const handleDeleteUserConfirm = async () => {
-    if (!userToDelete) return;
-    try {
-      // Soft delete direto na tabela profiles
-      const { error } = await supabase
-        .from('profiles')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', userToDelete.id);
-
-      if (error) throw error;
-
-      toast({
-        title: "Usuário excluído",
-        description: `Usuário ${userToDelete.email} foi excluído.`,
-        variant: "success"
-      });
-
-      queryClient.invalidateQueries({ queryKey: ['all_users'] });
-    } catch (error: any) {
-      toast({
-        title: "Não foi possível excluir",
-        description: `Não foi possível excluir o usuário: ${error.message}`,
-        variant: "destructive"
-      });
     } finally {
-      setUserToDelete(null);
+      setIsSaving(false);
     }
   };
 
-  // Cancela o convite de quem ainda não entrou
-  const handleDeletePendingInviteConfirm = async () => {
-    if (!pendingInviteToDelete) return;
+  // Confirmar exclusão
+  const handleConfirmDelete = async () => {
+    if (!spaceToDelete) return;
+    setIsDeleting(true);
     try {
-      const { error } = await supabase.functions.invoke('delete-user', { body: { userId: pendingInviteToDelete.id } });
-      if (error) throw error;
-      toast({ title: "Convite cancelado", description: `Convite para ${pendingInviteToDelete.email} foi cancelado.` });
-      queryClient.invalidateQueries({ queryKey: ['all_users'] });
-    } catch (error: any) {
-      toast({ title: "Não foi possível cancelar", description: `Não foi possível cancelar o convite: ${error.message}`, variant: "destructive" });
-    } finally {
-      setPendingInviteToDelete(null);
-    }
-  };
-
-  const { data: allUsers = [], isLoading, error } = useQuery<UserProfile[]>({
-    queryKey: ['all_users'],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('get_all_users');
-      if (error) {
-        // Se o erro for de permissão, lançamos um erro específico
-        if (error.message.includes('Unauthorized: Only admins or super_admins can access this function')) {
-          throw new Error('Acesso negado: Seu perfil não tem permissão de administrador no banco de dados.');
-        }
-        throw new Error(error.message);
+      const ok = await deleteSpace(spaceToDelete.id);
+      if (ok) {
+        setSpaceToDelete(null);
+        await loadSpaces();
       }
-      // Garantir que a role seja mapeada corretamente
-      return (data || []).map(u => ({
-        ...u,
-        role: u.role as ProfileRole
-      })) as UserProfile[];
-    },
-    // Desabilita a consulta se o usuário não for admin ou se o papel ainda estiver carregando
-    enabled: isAdmin && !roleLoading,
-    // Otimização de cache: mantém os dados 'frescos' por 5 minutos
-    staleTime: 1000 * 60 * 5,
-    // Não refaz a busca automaticamente ao focar na janela
-    refetchOnWindowFocus: false,
-  });
-
-  if (roleLoading || isLoading) {
-    return (
-      <div className="flex justify-center items-center p-10">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        <p className="ml-4 text-muted-foreground">Carregando usuários...</p>
-      </div>
-    );
-  }
-
-  // Se não for admin, mas o componente foi renderizado (o que não deveria acontecer em Settings.tsx, mas como fallback)
-  if (!isAdmin) {
-    return (
-      <Card className="border-red-500 bg-red-50">
-        <CardContent className="pt-6 flex items-center gap-2 text-red-700">
-          <AlertTriangle className="h-5 w-5" />
-          <p>Acesso negado. Você não tem permissão para gerenciar usuários.</p>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (error) {
-    const isPermissionError = error.message.includes('Acesso negado: Seu perfil não tem permissão de administrador no banco de dados.');
-
-    return (
-      <Card className={cn("border-red-500 bg-red-50", isPermissionError ? 'border-l-4' : '')}>
-        <CardContent className="pt-6 flex items-center gap-2 text-red-700">
-          <AlertTriangle className="h-5 w-5" />
-          <p>{isPermissionError ? 'Acesso negado. Seu perfil não tem permissão de administrador no banco de dados.' : `Erro ao carregar usuários: ${error.message}`}</p>
-        </CardContent>
-      </Card>
-    );
-  }
-
-
-  const handleAddRule = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newRuleEmail.trim()) return;
-
-    setIsAddingRule(true);
-    try {
-      const { error } = await supabase
-        .from('email_rules')
-        .insert({
-          email: newRuleEmail.trim().toLowerCase(),
-          role: newRuleRole
-        });
-
-      if (error) throw error;
-
-      toast({
-        title: "Regra adicionada",
-        description: `Regra para ${newRuleEmail} adicionada com sucesso.`,
-        variant: "success"
-      });
-      setNewRuleEmail('');
-      refetchRules();
-      queryClient.invalidateQueries({ queryKey: ['all_users'] });
-    } catch (err: any) {
-      toast({
-        title: "Erro ao adicionar regra",
-        description: err.message || "Ocorreu um erro.",
-        variant: "destructive"
-      });
     } finally {
-      setIsAddingRule(false);
+      setIsDeleting(false);
     }
   };
 
-  const handleDeleteRule = async (ruleId: string, ruleEmail: string) => {
+  // Sincronizar / Popular salas padrão no banco
+  const handleSeedDefaults = async () => {
+    setIsSeeding(true);
     try {
-      const { error } = await supabase
-        .from('email_rules')
-        .delete()
-        .eq('id', ruleId);
-
-      if (error) throw error;
-
-      toast({
-        title: "Regra removida",
-        description: `Regra para ${ruleEmail} removida com sucesso.`,
-        variant: "success"
-      });
-      refetchRules();
-      queryClient.invalidateQueries({ queryKey: ['all_users'] });
-    } catch (err: any) {
-      toast({
-        title: "Erro ao remover regra",
-        description: err.message || "Ocorreu um erro.",
-        variant: "destructive"
-      });
+      await seedDefaultSpaces();
+      await loadSpaces();
+    } finally {
+      setIsSeeding(false);
     }
   };
 
-  const pendingUsers = allUsers.filter((user) => !user.last_sign_in_at);
-  const activeUsers = allUsers.filter((user) => user.last_sign_in_at !== null);
-
-  const filteredUsers = activeUsers.filter(user => {
-    const matchesSearch = 
-      (user.name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
-      user.email.toLowerCase().includes(searchTerm.toLowerCase());
-      
-    const matchesRole = roleFilter === 'all' || user.role === roleFilter;
-    
-    return matchesSearch && matchesRole;
-  });
-
-  const userKpis = {
-    total: activeUsers.length,
-    admins: activeUsers.filter(u => u.role === 'admin' || u.role === 'super_admin').length,
-    professores: activeUsers.filter(u => u.role === 'professor').length,
-    manutencao: activeUsers.filter(u => u.role === 'manutencao').length,
-    operadores: activeUsers.filter(u => u.role === 'user').length,
+  const isSpecialSpace = (name: string) => {
+    const upper = name.toUpperCase();
+    return (
+      upper.includes('GOOGLE') ||
+      upper.includes('MAKER') ||
+      upper.includes('BIBLIOTECA') ||
+      upper.includes('AUDITÓRIO') ||
+      upper.includes('LABORATÓRIO') ||
+      upper.includes('QUADRA')
+    );
   };
+
+  const isLegacyRoom = (name: string) => {
+    const upper = name.toUpperCase();
+    return upper.startsWith('SALA') && !upper.includes('GOOGLE') && !upper.includes('MAKER') && !name.includes('-');
+  };
+
+  // Filtragem inteligente por busca e tipo de ambiente
+  const filteredSpaces = useMemo(() => {
+    const q = search.toLowerCase().trim();
+    return spaces.filter((s) => {
+      if (q && !s.name.toLowerCase().includes(q)) return false;
+      if (filterType === 'special') return isSpecialSpace(s.name);
+      if (filterType === 'rooms') return !isSpecialSpace(s.name);
+      if (filterType === 'legacy') return isLegacyRoom(s.name);
+      return true;
+    });
+  }, [spaces, search, filterType]);
+
+  // Estatísticas rápidas
+  const stats = useMemo(() => {
+    const total = spaces.length;
+    const multiTurno = spaces.filter(s => s.name.includes('/')).length;
+    const especiais = spaces.filter(s => isSpecialSpace(s.name)).length;
+    const salas = total - especiais;
+    return { total, salas, multiTurno, especiais };
+  }, [spaces]);
+
+  // Identifica quantas salas ainda estão no padrão antigo sem turmas
+  const legacyRoomsCount = useMemo(() => {
+    return spaces.filter(s => isLegacyRoom(s.name)).length;
+  }, [spaces]);
 
   return (
     <div className="space-y-4">
-      <Tabs defaultValue="users" className="w-full space-y-4">
-        <TabsList className="grid w-full grid-cols-3 rounded-xl">
-          <TabsTrigger value="users" className="flex items-center gap-2">
-            <UserCheck className="h-4 w-4" />
-            <span>Usuários ({activeUsers.length})</span>
-          </TabsTrigger>
-          <TabsTrigger value="invites" className="flex items-center gap-2">
-            <span>Convites ({pendingUsers.length})</span>
-          </TabsTrigger>
-          <TabsTrigger value="rules" className="flex items-center gap-2">
-            <Mail className="h-4 w-4" />
-            <span>Regras de e-mail ({emailRules.length})</span>
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="invites" className="mt-0">
-          <ul className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/60">
-            {!pendingUsers.length && <li className="p-6 text-center text-sm opacity-65">Ninguém aguardando o primeiro acesso.</li>}
-            {pendingUsers.map((u) => (
-              <li key={u.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold truncate">{u.email}</span>
-                  <span className="block text-xs opacity-60">Ainda não entrou</span>
-                </span>
-                <button type="button" onClick={() => setPendingInviteToDelete(u)} className="h-10 px-3 shrink-0 rounded-xl text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-500/10">
-                  Cancelar convite
-                </button>
-              </li>
-            ))}
-          </ul>
-        </TabsContent>
-
-        <TabsContent value="rules" className="mt-0">
-      {/* 1. Regras de Exceção por E-mail (Padronizado) */}
-      <section className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 space-y-4">
-        <div className="flex items-center gap-3 pb-3 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/60">
-          <div className="w-10 h-10 rounded-xl bg-light-primary/10 text-light-primary dark:bg-dark-primary/20 dark:text-dark-primary shrink-0 flex items-center justify-center">
-            <Mail className="h-5 w-5 shrink-0" />
-          </div>
-          <div>
-            <h3 className="text-base font-bold tracking-tight">Regras de exceção por e-mail</h3>
-            <p className="text-xs opacity-65">
-              Atribuição automática de função ao realizar login institucional
-            </p>
-          </div>
+      {/* Barra: busca e ações */}
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1 min-w-0">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 opacity-45 pointer-events-none" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar sala ou turma"
+            aria-label="Buscar sala ou turma"
+            className="w-full h-10 pl-9 pr-3 border bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-sm"
+            style={{ paddingLeft: 36 }}
+          />
         </div>
-
-        <form onSubmit={handleAddRule} className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end rounded-xl border border-light-outline-variant/50 dark:border-dark-outline-variant bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-3.5">
-          <div className="space-y-1.5">
-            <Label htmlFor="rule-email" className="text-xs font-semibold">
-              Endereço de e-mail
-            </Label>
-            <Input
-              id="rule-email"
-              type="email"
-              placeholder="exemplo@colegiosaojudas.com.br"
-              value={newRuleEmail}
-              onChange={(e) => setNewRuleEmail(e.target.value)}
-              required
-              className="rounded-xl bg-background h-10 text-sm"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="rule-role" className="text-xs font-semibold">
-              Função atribuída
-            </Label>
-            <Select value={newRuleRole || 'user'} onValueChange={(v: ProfileRole) => setNewRuleRole(v)}>
-              <SelectTrigger id="rule-role" className="rounded-xl bg-background h-10 text-xs font-semibold">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl">
-                <SelectItem value="user" className="text-xs font-medium">Padrão (Operador / Funcionário)</SelectItem>
-                <SelectItem value="manutencao" className="text-xs font-medium">Manutenção</SelectItem>
-                <SelectItem value="professor" className="text-xs font-medium">Professor</SelectItem>
-                <SelectItem value="admin" className="text-xs font-medium">Admin</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <Button type="submit" disabled={isAddingRule} className="rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 font-semibold w-full h-10 text-xs">
-            {isAddingRule ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4 mr-1.5" />}
-            Cadastrar exceção
-          </Button>
-        </form>
-
-        {isLoadingRules ? (
-          <div className="flex justify-center p-6"><Loader2 className="animate-spin h-6 w-6 text-light-primary dark:text-dark-primary" /></div>
-        ) : emailRules.length === 0 ? (
-          <div className="p-4 rounded-xl border border-dashed border-light-outline-variant/60 dark:border-dark-outline-variant text-center text-xs opacity-65">
-            Nenhuma regra de exceção de e-mail cadastrada no momento.
-          </div>
-        ) : (
-          <div className="rounded-xl border border-light-outline-variant/60 dark:border-dark-outline-variant overflow-x-auto">
-            <Table>
-              <TableHeader className="bg-light-surface-container-low/60 dark:bg-dark-surface-container/60">
-                <TableRow>
-                  <TableHead className="font-semibold text-xs">E-mail institucional</TableHead>
-                  <TableHead className="font-semibold text-xs">Função / Categoria</TableHead>
-                  <TableHead className="font-semibold text-xs text-right">Ações</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {emailRules.map((rule: any) => (
-                  <TableRow key={rule.id} className="hover:bg-light-surface-container-low/40 dark:hover:bg-dark-surface-container/40">
-                    <TableCell className="font-medium text-sm">{rule.email}</TableCell>
-                    <TableCell>
-                      {renderRoleBadge(rule.role)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        onClick={() => setRuleToDelete({ id: rule.id, email: rule.email })}
-                        className="hover:bg-red-500/10 text-red-600 dark:text-red-400 h-8 w-8 p-0 rounded-lg"
-                        title="Remover regra de exceção"
-                      >
-                        <Trash className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </section>
-        </TabsContent>
-
-        <TabsContent value="users" className="mt-0">
-      {/* 2. Seção de Usuários Ativos */}
-      <section className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 space-y-4">
-        <div className="space-y-4 pb-3 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/60">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary shrink-0 flex items-center justify-center">
-              <UserCheck className="h-5 w-5 shrink-0" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold tracking-tight whitespace-nowrap">Usuários do sistema</h3>
-                <Badge variant="secondary" className="text-[11px] font-semibold tabular-nums rounded-full">
-                  {activeUsers.length}
-                </Badge>
-              </div>
-              <p className="text-xs opacity-65">
-                Operadores, professores e administradores cadastrados
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-2 w-full">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 opacity-50" />
-              <Input
-                placeholder="Buscar por nome ou e-mail..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9 h-10 rounded-xl bg-background text-sm"
-              />
-            </div>
-            <div className="w-full sm:w-48">
-              <Select value={roleFilter} onValueChange={setRoleFilter}>
-                <SelectTrigger className="h-10 rounded-xl bg-background text-xs font-semibold">
-                  <SelectValue placeholder="Filtrar por função" />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl">
-                  <SelectItem value="all" className="text-xs font-medium">Todas as funções</SelectItem>
-                  <SelectItem value="super_admin" className="text-xs font-medium">Super Admin</SelectItem>
-                  <SelectItem value="admin" className="text-xs font-medium">Admin</SelectItem>
-                  <SelectItem value="manutencao" className="text-xs font-medium">Manutenção</SelectItem>
-                  <SelectItem value="professor" className="font-bold uppercase text-xs">Professor</SelectItem>
-                  <SelectItem value="user" className="font-bold uppercase text-xs">Operador</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </div>
-
-        {/* Mini KPIs de Usuários */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-          <div className="rounded-xl border border-light-outline-variant/50 dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 p-3">
-            <p className="text-[11px] font-medium opacity-65">Administradores</p>
-            <p className="text-xl font-bold tabular-nums text-blue-600 dark:text-blue-400">{userKpis.admins}</p>
-          </div>
-          <div className="rounded-xl border border-light-outline-variant/50 dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 p-3">
-            <p className="text-[11px] font-medium opacity-65">Professores</p>
-            <p className="text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">{userKpis.professores}</p>
-          </div>
-          <div className="rounded-xl border border-light-outline-variant/50 dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 p-3">
-            <p className="text-[11px] font-medium opacity-65">Manutenção / TI</p>
-            <p className="text-xl font-bold tabular-nums text-amber-600 dark:text-amber-400">{userKpis.manutencao}</p>
-          </div>
-          <div className="rounded-xl border border-light-outline-variant/50 dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 p-3">
-            <p className="text-[11px] font-medium opacity-65">Operadores</p>
-            <p className="text-xl font-bold tabular-nums">{userKpis.operadores}</p>
-          </div>
-        </div>
-
-        {filteredUsers.length === 0 ? (
-          <div className="p-8 text-center rounded-xl border border-dashed border-light-outline-variant/60 dark:border-dark-outline-variant text-xs opacity-65">
-            Nenhum usuário encontrado para os filtros selecionados.
-          </div>
-        ) : (
+        {isAdmin && (
           <>
-            {/* Visualização Desktop em Tabela */}
-            <div className="hidden md:block rounded-xl border border-light-outline-variant/60 dark:border-dark-outline-variant overflow-x-auto">
-              <Table>
-                <TableHeader className="bg-light-surface-container-low/60 dark:bg-dark-surface-container/60">
-                  <TableRow>
-                    <TableHead className="font-semibold text-xs">Nome de Exibição</TableHead>
-                    <TableHead className="font-semibold text-xs">E-mail</TableHead>
-                    <TableHead className="font-semibold text-xs">Função</TableHead>
-                    <TableHead className="font-semibold text-xs">Último Acesso</TableHead>
-                    <TableHead className="font-semibold text-xs text-right">Ações</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredUsers.map(user => (
-                    <TableRow key={user.id} className="hover:bg-light-surface-container-low/40 dark:hover:bg-dark-surface-container/40">
-                      <TableCell className="font-medium text-sm">
-                        <div className="flex items-center gap-2.5">
-                          <div className="h-8 w-8 rounded-full bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary flex items-center justify-center font-semibold text-xs shrink-0">
-                            {user.name ? user.name.substring(0, 2).toUpperCase() : user.email.substring(0, 2).toUpperCase()}
-                          </div>
-                          <span>{user.name || 'Sem nome definido'}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{user.email}</TableCell>
-                      <TableCell>
-                        {renderRoleBadge(user.role)}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground tabular-nums">
-                        {user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString('pt-BR', {
-                          day: '2-digit',
-                          month: '2-digit',
-                          year: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit'
-                        }) : 'Nunca logou'}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {currentUser && user.id !== currentUser.id ? (
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" className="h-8 w-8 p-0 rounded-lg">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="rounded-xl">
-                              <DropdownMenuLabel className="text-xs font-semibold">Ações do usuário</DropdownMenuLabel>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem className="cursor-pointer flex items-center gap-2 text-xs font-medium" onClick={() => handleEditProfile(user)}>
-                                <Edit3 className="h-4 w-4" />
-                                Editar perfil
-                              </DropdownMenuItem>
-                              <DropdownMenuItem className="text-red-600 focus:text-red-600 focus:bg-red-500/10 cursor-pointer flex items-center gap-2 text-xs font-medium" onClick={() => setUserToDelete(user)}>
-                                <Trash2 className="h-4 w-4" />
-                                Excluir usuário
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        ) : (
-                          <Button variant="outline" size="sm" onClick={() => handleEditProfile(user)} className="h-8 px-2.5 rounded-lg text-xs font-semibold">
-                            <Edit3 className="h-3.5 w-3.5 mr-1" /> Editar
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Visualização Mobile em Cards Responsivos */}
-            <div className="block md:hidden space-y-2.5">
-              {filteredUsers.map(user => (
-                <div key={user.id} className="rounded-xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 p-3.5 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="h-9 w-9 rounded-full bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary flex items-center justify-center font-semibold text-xs shrink-0">
-                        {user.name ? user.name.substring(0, 2).toUpperCase() : user.email.substring(0, 2).toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="font-semibold text-sm truncate">{user.name || 'Sem nome'}</p>
-                        <p className="text-xs text-muted-foreground truncate">{user.email}</p>
-                      </div>
-                    </div>
-                    {renderRoleBadge(user.role)}
-                  </div>
-
-                  <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/60">
-                    <span>Acesso: {user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleDateString('pt-BR') : 'Nunca'}</span>
-                    <div className="flex items-center gap-1.5">
-                      <Button variant="outline" size="sm" onClick={() => handleEditProfile(user)} className="h-7 px-2.5 rounded-lg text-xs font-semibold">
-                        <Edit3 className="h-3 w-3 mr-1" /> Editar
-                      </Button>
-                      {currentUser && user.id !== currentUser.id && (
-                        <Button variant="destructive" size="sm" onClick={() => setUserToDelete(user)} className="h-7 px-2 rounded-lg text-xs">
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <button
+              type="button"
+              onClick={handleSeedDefaults}
+              disabled={isSeeding}
+              aria-label="Sincronizar padrões"
+              title="Sincronizar salas e turmas padrão"
+              className="h-10 w-10 shrink-0 grid place-items-center border opacity-80 hover:opacity-100 disabled:opacity-40"
+            >
+              {isSeeding ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
+            </button>
+            <Button type="button" onClick={handleOpenCreate} className="h-10 px-3.5 shrink-0 text-[13px]">
+              <Plus className="w-4 h-4 sm:mr-1.5" />
+              <span className="max-sm:sr-only">Nova sala</span>
+            </Button>
           </>
         )}
-      </section>
-        </TabsContent>
-      </Tabs>
+      </div>
 
-      {/* Diálogo de Confirmação para Usuários Ativos */}
-      <AlertDialog open={!!userToDelete} onOpenChange={() => setUserToDelete(null)}>
-        <AlertDialogContent className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant">
+      {/* Filtros em um seletor discreto */}
+      <div role="group" aria-label="Filtrar por tipo de espaço" className="inline-flex max-w-full overflow-x-auto no-scrollbar gap-1 p-1 rounded-xl bg-light-surface-container dark:bg-dark-surface-container">
+        {([
+          { id: 'all', label: 'Todas', count: stats.total },
+          { id: 'rooms', label: 'Salas', count: stats.salas },
+          { id: 'special', label: 'Multiuso', count: stats.especiais },
+          ...(legacyRoomsCount > 0 ? [{ id: 'legacy', label: 'Sem turma', count: legacyRoomsCount }] : []),
+        ]).map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            aria-pressed={filterType === f.id}
+            onClick={() => setFilterType(f.id as typeof filterType)}
+            className={cn('h-8 shrink-0 px-3 text-xs !border-transparent', filterType === f.id ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high !font-semibold' : 'opacity-65 hover:opacity-100')}
+          >
+            {f.label} <span className="tabular-nums opacity-60">{f.count}</span>
+          </button>
+        ))}
+      </div>
+
+      {isAdmin && legacyRoomsCount > 0 && (
+        <div className="flex items-center gap-2.5 rounded-xl bg-amber-500/10 px-3 py-2">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <p className="flex-1 min-w-0 text-xs">
+            {legacyRoomsCount} {legacyRoomsCount === 1 ? 'sala está' : 'salas estão'} sem turma vinculada.
+          </p>
+          <button type="button" onClick={handleSeedDefaults} disabled={isSeeding} className="h-8 px-2 shrink-0 !border-transparent text-xs !font-semibold text-amber-700 dark:text-amber-300">
+            Vincular turmas
+          </button>
+        </div>
+      )}
+
+      {loading ? (
+        <p role="status" className="py-10 flex items-center justify-center gap-2 text-sm opacity-65">
+          <Loader2 className="w-4 h-4 animate-spin" /> Carregando salas…
+        </p>
+      ) : filteredSpaces.length === 0 ? (
+        <div className="py-10 px-4 text-center rounded-2xl border border-dashed border-light-outline-variant/60 dark:border-dark-outline-variant space-y-3">
+          <p className="text-sm opacity-70">{spaces.length === 0 ? 'Nenhuma sala cadastrada.' : 'Nenhuma sala corresponde à busca.'}</p>
+          {spaces.length === 0 && isAdmin && (
+            <Button type="button" onClick={handleSeedDefaults} disabled={isSeeding} className="h-10 text-[13px]">
+              Carregar salas padrão
+            </Button>
+          )}
+        </div>
+      ) : (
+        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {filteredSpaces.map((sp) => {
+            const [title, ...rest] = sp.name.split(' - ');
+            const classes = rest.join(' - ');
+            const special = isSpecialSpace(sp.name);
+            const number = title.match(/\d+/)?.[0];
+            return (
+              <li key={sp.id} className="group flex items-center gap-3 rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-2.5 transition-colors hover:border-light-primary/50 dark:hover:border-dark-primary/50">
+                <span
+                  className="h-10 w-10 shrink-0 rounded-xl grid place-items-center text-sm font-bold tabular-nums"
+                  style={{ backgroundColor: `${sp.color || '#3B82F6'}1f`, color: sp.color || '#3B82F6' }}
+                  aria-hidden="true"
+                >
+                  {!special && number ? number : <Building2 className="w-4 h-4" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold truncate">{title}</span>
+                  <span className={cn('block text-xs truncate', isLegacyRoom(sp.name) ? 'text-amber-600 dark:text-amber-400' : 'opacity-60')}>
+                    {classes || (special ? 'Espaço multiuso' : 'Sem turma')}
+                  </span>
+                </span>
+                {isAdmin && (
+                  <span className="flex shrink-0 sm:opacity-60 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                    <button type="button" onClick={() => handleOpenEdit(sp)} aria-label={`Editar ${title}`} className="h-10 w-9 grid place-items-center !border-transparent bg-transparent">
+                      <Edit3 className="w-4 h-4" />
+                    </button>
+                    <button type="button" onClick={() => setSpaceToDelete(sp)} aria-label={`Excluir ${title}`} className="h-10 w-9 grid place-items-center !border-transparent bg-transparent hover:text-red-600">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {/* ========================================================================= */}
+      {/* DIALOG DE CRIAR SALA / TURMA */}
+      {/* ========================================================================= */}
+      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+        <DialogContent className="p-5 sm:p-6 rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold tracking-tight">
+              Cadastrar nova sala / turma
+            </DialogTitle>
+            <DialogDescription className="text-xs opacity-65">
+              Preencha o número ou nome da sala e as turmas associadas.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">
+                Número da sala ou espaço <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                type="text"
+                value={roomPrefix}
+                onChange={(e) => setRoomPrefix(e.target.value)}
+                placeholder="Ex: SALA 21, SALA 42 ou SALA MAKER"
+                className="h-10 rounded-xl text-sm"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">
+                Turmas atendidas (opcional)
+              </Label>
+              <Input
+                type="text"
+                value={turmas}
+                onChange={(e) => setTurmas(e.target.value)}
+                placeholder="Ex: 5EFMB / 5EFTC ou 1MDMA ou INTEGRAL"
+                className="h-10 rounded-xl text-sm"
+              />
+              <span className="text-[11px] opacity-60 block">
+                Se a sala tiver turmas nos dois períodos, separe por barra: <strong>5EFMB / 5EFTC</strong>
+              </span>
+            </div>
+
+            {/* SELETOR DE COR */}
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">
+                Cor de destaque
+              </Label>
+              <div className="flex flex-wrap gap-2">
+                {PRESET_COLORS.map(c => (
+                  <button
+                    key={c.value}
+                    type="button"
+                    onClick={() => setColor(c.value)}
+                    className={cn(
+                      "w-7 h-7 rounded-full transition-all",
+                      color === c.value ? "scale-110 ring-2 ring-primary ring-offset-2" : "opacity-80 hover:opacity-100"
+                    )}
+                    style={{ backgroundColor: c.value }}
+                    title={c.label}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* PRÉVIA NO AGENDAMENTO */}
+            <div className="p-3 rounded-xl bg-light-primary/5 dark:bg-dark-primary/10 border border-light-primary/20 dark:border-dark-primary/30">
+              <span className="text-[11px] font-medium opacity-70 block mb-1">
+                Prévia no agendamento
+              </span>
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                <span className="text-sm font-semibold">
+                  {computedPreviewName}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsCreateOpen(false)}
+              className="rounded-xl text-xs font-semibold"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              onClick={handleSaveCreate}
+              disabled={isSaving || !computedPreviewName.trim() || computedPreviewName.startsWith('Ex:')}
+              className="rounded-xl text-xs font-semibold"
+            >
+              {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : <CheckCircle2 className="w-4 h-4 mr-1.5" />}
+              Salvar sala
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ========================================================================= */}
+      {/* DIALOG DE EDITAR SALA / TURMA */}
+      {/* ========================================================================= */}
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent className="p-5 sm:p-6 rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold tracking-tight">
+              Editar sala / turma
+            </DialogTitle>
+            <DialogDescription className="text-xs opacity-65">
+              Atualize a identificação ou turmas. Refletirá imediatamente no agendamento.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">
+                Número da sala ou espaço <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                type="text"
+                value={roomPrefix}
+                onChange={(e) => setRoomPrefix(e.target.value)}
+                placeholder="Ex: SALA 21"
+                className="h-10 rounded-xl text-sm"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">
+                Turmas atendidas
+              </Label>
+              <Input
+                type="text"
+                value={turmas}
+                onChange={(e) => setTurmas(e.target.value)}
+                placeholder="Ex: 5EFMB / 5EFTC"
+                className="h-10 rounded-xl text-sm"
+              />
+            </div>
+
+            {/* SELETOR DE COR */}
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">
+                Cor de destaque
+              </Label>
+              <div className="flex flex-wrap gap-2">
+                {PRESET_COLORS.map(c => (
+                  <button
+                    key={c.value}
+                    type="button"
+                    onClick={() => setColor(c.value)}
+                    className={cn(
+                      "w-7 h-7 rounded-full transition-all",
+                      color === c.value ? "scale-110 ring-2 ring-primary ring-offset-2" : "opacity-80 hover:opacity-100"
+                    )}
+                    style={{ backgroundColor: c.value }}
+                    title={c.label}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* PRÉVIA NO AGENDAMENTO */}
+            <div className="p-3 rounded-xl bg-light-primary/5 dark:bg-dark-primary/10 border border-light-primary/20 dark:border-dark-primary/30">
+              <span className="text-[11px] font-medium opacity-70 block mb-1">
+                Prévia no agendamento
+              </span>
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                <span className="text-sm font-semibold">
+                  {computedPreviewName}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsEditOpen(false)}
+              className="rounded-xl text-xs font-semibold"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              onClick={handleSaveEdit}
+              disabled={isSaving || !computedPreviewName.trim() || computedPreviewName.startsWith('Ex:')}
+              className="rounded-xl text-xs font-semibold"
+            >
+              {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : <CheckCircle2 className="w-4 h-4 mr-1.5" />}
+              Salvar alterações
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ========================================================================= */}
+      {/* DIÁLOGO DE CONFIRMAÇÃO DE EXCLUSÃO */}
+      {/* ========================================================================= */}
+      <AlertDialog open={!!spaceToDelete} onOpenChange={(open) => !open && setSpaceToDelete(null)}>
+        <AlertDialogContent className="p-5 sm:p-6 rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-base font-bold text-red-600 dark:text-red-400 flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 shrink-0" />
-              Excluir usuário?
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs opacity-80 leading-relaxed">
-              Esta ação não pode ser desfeita. A conta{' '}
-              <span className="font-semibold text-red-600 dark:text-red-400">{userToDelete?.email}</span>{' '}
-              será removida permanentemente.
+            <div className="flex items-center gap-2 text-red-600 dark:text-red-400 mb-1">
+              <AlertTriangle className="w-5 h-5" />
+              <AlertDialogTitle className="text-base font-bold">
+                Excluir sala / espaço?
+              </AlertDialogTitle>
+            </div>
+            <AlertDialogDescription className="text-xs opacity-75 leading-relaxed">
+              Tem certeza que deseja excluir o espaço <strong>&ldquo;{spaceToDelete?.name}&rdquo;</strong>? Ele deixará de aparecer nas opções do agendamento.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2 sm:gap-2">
-            <AlertDialogCancel className="h-9 px-4 rounded-xl text-xs font-semibold">Cancelar</AlertDialogCancel>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel className="rounded-xl text-xs font-semibold">
+              Cancelar
+            </AlertDialogCancel>
             <AlertDialogAction
-              className="h-9 px-4 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-700 text-white"
-              onClick={handleDeleteUserConfirm}
+              onClick={handleConfirmDelete}
+              disabled={isDeleting}
+              className="rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold"
             >
-              Excluir usuário
+              {isDeleting ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <Trash2 className="w-4 h-4 mr-1" />}
+              Excluir
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      <AlertDialog open={!!pendingInviteToDelete} onOpenChange={() => setPendingInviteToDelete(null)}>
-        <AlertDialogContent className="rounded-2xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-base">Cancelar convite?</AlertDialogTitle>
-            <AlertDialogDescription>A conta de {pendingInviteToDelete?.email}, que ainda não entrou, será removida.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-xl">Voltar</AlertDialogCancel>
-            <AlertDialogAction className="rounded-xl bg-red-600 hover:bg-red-700 text-white" onClick={handleDeletePendingInviteConfirm}>Cancelar convite</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog open={!!ruleToDelete} onOpenChange={() => setRuleToDelete(null)}>
-        <AlertDialogContent className="rounded-2xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-base">Remover regra de e-mail?</AlertDialogTitle>
-            <AlertDialogDescription>A exceção para {ruleToDelete?.email} deixará de valer.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-xl">Voltar</AlertDialogCancel>
-            <AlertDialogAction className="rounded-xl bg-red-600 hover:bg-red-700 text-white" onClick={() => ruleToDelete && handleDeleteRule(ruleToDelete.id, ruleToDelete.email)}>Remover</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Diálogo de Edição de Perfil */}
-      <ProfileEditDialog
-        open={isEditProfileOpen}
-        onOpenChange={setIsEditProfileOpen}
-        user={userToEditProfile}
-        onSuccess={handleEditSuccess}
-        currentUser={currentUser}
-      />
     </div>
   );
 };
