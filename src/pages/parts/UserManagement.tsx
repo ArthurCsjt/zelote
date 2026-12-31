@@ -209,6 +209,7 @@ export const UserManagement = () => {
   // Removendo estados de exclusão de pendentes, pois a seção será removida
   // const [isDeletePendingOpen, setIsDeletePendingOpen] = useState(false);
   const [pendingInviteToDelete, setPendingInviteToDelete] = useState<UserProfile | null>(null);
+  const [ruleToDelete, setRuleToDelete] = useState<{ id: string; email: string } | null>(null);
 
   // Estados para edição de perfil
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
@@ -279,8 +280,7 @@ export const UserManagement = () => {
     }
   };
 
-  // Removendo função de exclusão de pendentes
-  /*
+  // Cancela o convite de quem ainda não entrou
   const handleDeletePendingInviteConfirm = async () => {
     if (!pendingInviteToDelete) return;
     try {
@@ -292,10 +292,8 @@ export const UserManagement = () => {
       toast({ title: "Não foi possível cancelar", description: `Não foi possível cancelar o convite: ${error.message}`, variant: "destructive" });
     } finally {
       setPendingInviteToDelete(null);
-      setIsDeletePendingOpen(false);
     }
   };
-  */
 
   const { data: allUsers = [], isLoading, error } = useQuery<UserProfile[]>({
     queryKey: ['all_users'],
@@ -416,7 +414,6 @@ export const UserManagement = () => {
     }
   };
 
-  const [ruleToDelete, setRuleToDelete] = useState<{ id: string; email: string } | null>(null);
   const pendingUsers = allUsers.filter((user) => !user.last_sign_in_at);
   const activeUsers = allUsers.filter((user) => user.last_sign_in_at !== null);
 
