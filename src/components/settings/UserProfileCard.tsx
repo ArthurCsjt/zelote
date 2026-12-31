@@ -6,7 +6,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
 import { toast } from '@/hooks/use-toast';
 import { validatePassword } from '@/utils/passwordValidation';
 import {
@@ -489,10 +488,9 @@ export function UserProfileCard() {
         </div>
       </section>
 
-      <Separator />
 
       {/* 2. Segurança e senha — adaptado de 21st.dev Account Settings (ID 46773) */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+      <section className="space-y-2">
         <div className="space-y-1">
           <h3 className="text-base font-semibold tracking-tight">Segurança e senha</h3>
           <p className="text-xs opacity-65 leading-relaxed">
@@ -500,7 +498,7 @@ export function UserProfileCard() {
           </p>
         </div>
 
-        <div className="lg:col-span-2 rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5">
+        <div className=" rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5">
           {passwordSuccess && (
             <div className="p-3 mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold text-xs flex items-center gap-2 animate-in fade-in">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -629,10 +627,9 @@ export function UserProfileCard() {
         </div>
       </section>
 
-      <Separator />
 
       {/* 3. Acesso conectado (provedores reais do Supabase Auth — adaptado de ID 46773) */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+      <section className="space-y-2">
         <div className="space-y-1">
           <h3 className="text-base font-semibold tracking-tight">Contas conectadas</h3>
           <p className="text-xs opacity-65 leading-relaxed">
@@ -640,7 +637,7 @@ export function UserProfileCard() {
           </p>
         </div>
 
-        <div className="lg:col-span-2 rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 space-y-3">
+        <div className=" rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 space-y-3">
           <div className="flex flex-wrap items-center gap-2.5">
             {connectedProviders.map((providerKey) => {
               const meta = PROVIDER_LABELS[providerKey] || {
