@@ -321,20 +321,6 @@ export function UserProfileCard() {
     <div className="space-y-6">
       {/* 1. Informações pessoais — adaptado de 21st.dev Edit Profile Form (ID 26134) */}
       <section className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low overflow-hidden">
-        <div className="px-5 py-4 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/60 flex items-center justify-between gap-3">
-          <div>
-            <h3 className="text-base font-semibold tracking-tight">Editar perfil</h3>
-            <p className="text-xs opacity-65 mt-0.5">
-              Atualize seu nome de exibição e confira suas informações institucionais.
-            </p>
-          </div>
-          {isDirty && (
-            <span className="inline-flex items-center rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 px-2.5 py-0.5 text-[11px] font-semibold shrink-0">
-              Alterações não salvas
-            </span>
-          )}
-        </div>
-
         <div className="p-5">
           {loadError && (
             <div className="mb-4 p-3 rounded-xl border border-destructive/30 bg-destructive/10 text-destructive text-xs font-medium flex items-center gap-2">
@@ -349,12 +335,19 @@ export function UserProfileCard() {
               <span>Carregando perfil…</span>
             </div>
           ) : (
-            <div className="flex flex-col sm:flex-row gap-6">
+            <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="h-12 w-12 shrink-0 rounded-full bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary grid place-items-center font-bold" aria-hidden="true">{initials}</div>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold truncate">{displayName}</p>
+                  <p className="text-xs opacity-60 truncate">{roleInfo.label}</p>
+                </div>
+              </div>
               {/* Coluna esquerda: Formulário */}
               <form
                 id="profile-form"
                 onSubmit={handleSaveProfile}
-                className="flex-1 min-w-0 sm:pe-6 sm:border-e border-light-outline-variant/40 dark:border-dark-outline-variant/60 space-y-4 sm:order-first order-last"
+                className="flex-1 min-w-0 space-y-4 sm:order-first order-last"
               >
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div className="space-y-1.5">
@@ -416,30 +409,6 @@ export function UserProfileCard() {
                 </div>
               </form>
 
-              {/* Coluna direita: Prévia do Avatar (ref. 26134) */}
-              <div className="sm:w-52 shrink-0 flex flex-col items-center justify-center text-center gap-3 py-2">
-                <div className="w-full text-start sm:text-center space-y-0.5 sm:mb-1">
-                  <p className="text-xs font-semibold">Identidade</p>
-                  <p className="text-[11px] opacity-60">
-                    Como seu perfil aparece no Zelote
-                  </p>
-                </div>
-                <div className="h-24 w-24 rounded-full bg-light-primary/10 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary flex items-center justify-center font-bold text-3xl ring-1 ring-light-primary/20 dark:ring-dark-primary/30 select-none">
-                  {initials}
-                </div>
-                <div className="space-y-1.5 min-w-0 w-full">
-                  <p className="text-sm font-semibold truncate">{displayName}</p>
-                  <span
-                    className={cn(
-                      'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
-                      roleInfo.className
-                    )}
-                  >
-                    <Shield className="h-3 w-3" />
-                    {roleInfo.label}
-                  </span>
-                </div>
-              </div>
             </div>
           )}
         </div>
