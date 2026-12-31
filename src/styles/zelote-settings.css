@@ -176,3 +176,22 @@ body:has(.zs-corpo) [role='dialog'] :is(button, input) {
     transform: none;
   }
 }
+
+/* ---- Acabamento: tira de vez o estilo antigo (borda grossa, sombra dura, deslocamento) ---- */
+.zs-shell, body:has(.zs-shell) [role='dialog'], body:has(.zs-shell) [role='alertdialog'] { --neo-border-width: 1px; --neo-border-color: 214 28% 85%; --neo-shadow: none; }
+.dark .zs-shell, .dark body:has(.zs-shell) [role='dialog'], .dark body:has(.zs-shell) [role='alertdialog'] { --neo-border-color: 220 14% 28%; }
+.zs-shell .zs-corpo :is(button, input, select, textarea, [role='combobox']):not([role='switch']),
+body:has(.zs-shell) :is([role='dialog'], [role='alertdialog']) :is(button, input, select, textarea, [role='combobox']):not([role='switch']) {
+  border-width: 1px !important;
+  border-color: hsl(var(--neo-border-color)) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  translate: none !important;
+  transform: none !important;
+  text-transform: none !important;
+  font-weight: 500 !important;
+}
+.zs-shell .zs-corpo :is(input, select, [role='combobox']) { height: 40px; font-size: 14px; }
+.zs-shell .zs-corpo :is(input, button, select):focus-visible { outline: 2px solid #4c6ff5; outline-offset: 1px; }
+.zs-shell .zs-corpo { max-width: 760px; }
+@media (max-width: 639px) { .zs-shell .zs-corpo :is(input, select, textarea) { font-size: 16px; } }
