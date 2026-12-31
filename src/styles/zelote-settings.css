@@ -195,3 +195,6 @@ body:has(.zs-shell) :is([role='dialog'], [role='alertdialog']) :is(button, input
 .zs-shell .zs-corpo :is(input, button, select):focus-visible { outline: 2px solid #4c6ff5; outline-offset: 1px; }
 .zs-shell .zs-corpo { max-width: 760px; }
 @media (max-width: 639px) { .zs-shell .zs-corpo :is(input, select, textarea) { font-size: 16px; } }
+
+/* Botões sem moldura (ações em ícone e filtros) */
+.zs-shell .zs-corpo button.\!border-transparent:not(#_) { border-color: transparent !important; }
