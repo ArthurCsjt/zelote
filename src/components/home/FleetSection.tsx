@@ -894,8 +894,8 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
                       />
                     </div>
 
-                    <div className="flex items-center gap-2">
-                    <div className="inline-flex items-center rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container overflow-hidden">
+                    <div className="flex items-center justify-between gap-1.5">
+                    <div className="inline-flex shrink-0 items-center rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container overflow-hidden">
                       <button
                         type="button"
                         title="Baixar etiqueta QR do carrinho"
