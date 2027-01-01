@@ -193,7 +193,8 @@ body:has(.zs-shell) :is([role='dialog'], [role='alertdialog']) :is(button, input
 }
 .zs-shell .zs-corpo :is(input, select, [role='combobox']) { height: 40px; font-size: 14px; }
 .zs-shell .zs-corpo :is(input, button, select):focus-visible { outline: 2px solid #4c6ff5; outline-offset: 1px; }
-.zs-shell .zs-corpo { max-width: 760px; }
+.zs-shell { max-width: 1400px; }
+.zs-shell .zs-corpo { max-width: none; }
 @media (max-width: 639px) { .zs-shell .zs-corpo :is(input, select, textarea) { font-size: 16px; } }
 
 /* Botões sem moldura (ações em ícone e filtros) */
@@ -204,3 +205,9 @@ body:has(.zs-shell) :is([role='dialog'], [role='alertdialog']) :is(button, input
 .zs-shell .zs-corpo:has(table) { max-width: none; }
 .zs-shell .zs-corpo table :is(td, th) { padding-left: 12px; padding-right: 12px; }
 .zs-shell .zs-corpo table td { white-space: nowrap; }
+
+/* Botões na mesma altura; abas sem moldura */
+.zs-shell .zs-corpo button:not([role='switch']):not([role='tab']) { min-height: 40px; }
+.zs-shell .zs-corpo button.zs-aba:not(#_) { border-width: 0 0 2px !important; border-radius: 0 !important; }
+.zs-shell .zs-corpo button.zs-aba[aria-selected='true']:not(#_) { border-color: currentColor !important; }
+.zs-shell .zs-corpo button.zs-aba[aria-selected='false']:not(#_) { border-color: transparent !important; }
