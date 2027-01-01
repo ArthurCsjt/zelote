@@ -438,15 +438,15 @@ export const UserManagement = () => {
   return (
     <div className="space-y-4">
       <Tabs defaultValue="users" className="w-full space-y-4">
-        <TabsList className="grid w-full grid-cols-3 rounded-xl">
-          <TabsTrigger value="users" className="flex items-center gap-2">
+        <TabsList className="flex w-full h-auto justify-start gap-1 overflow-x-auto no-scrollbar rounded-none bg-transparent p-0 border-0 border-b border-light-outline-variant/60 dark:border-dark-outline-variant shadow-none">
+          <TabsTrigger value="users" className="zs-aba h-11 px-4 shrink-0 -mb-px flex items-center gap-2 bg-transparent shadow-none border-b-2 text-sm opacity-65 data-[state=active]:opacity-100 data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:font-semibold data-[state=active]:text-light-primary dark:data-[state=active]:text-dark-primary">
             <UserCheck className="h-4 w-4" />
             <span>Usuários ({activeUsers.length})</span>
           </TabsTrigger>
-          <TabsTrigger value="invites" className="flex items-center gap-2">
+          <TabsTrigger value="invites" className="zs-aba h-11 px-4 shrink-0 -mb-px flex items-center gap-2 bg-transparent shadow-none border-b-2 text-sm opacity-65 data-[state=active]:opacity-100 data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:font-semibold data-[state=active]:text-light-primary dark:data-[state=active]:text-dark-primary">
             <span>Convites ({pendingUsers.length})</span>
           </TabsTrigger>
-          <TabsTrigger value="rules" className="flex items-center gap-2">
+          <TabsTrigger value="rules" className="zs-aba h-11 px-4 shrink-0 -mb-px flex items-center gap-2 bg-transparent shadow-none border-b-2 text-sm opacity-65 data-[state=active]:opacity-100 data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:font-semibold data-[state=active]:text-light-primary dark:data-[state=active]:text-dark-primary">
             <Mail className="h-4 w-4" />
             <span>Regras de e-mail ({emailRules.length})</span>
           </TabsTrigger>
