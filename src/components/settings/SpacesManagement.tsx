@@ -1,3 +1,5 @@
+import { roomKey } from '@/lib/roomClasses';
+import { supabase } from '@/integrations/supabase/client';
 import logger from '@/utils/logger';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useDatabase, Space } from '@/hooks/useDatabase';
@@ -181,6 +183,20 @@ export const SpacesManagement: React.FC = () => {
     }
   };
 
+  // Quantos Chromebooks fixos cada sala da planta tem (ligação pelo número da sala)
+  const [inPlan, setInPlan] = useState<Record<string, number>>({});
+  useEffect(() => {
+    (async () => {
+      const [rooms, devices] = await Promise.all([
+        (supabase.from as any)('rooms').select('id, name').eq('kind', 'sala'),
+        (supabase.from as any)('chromebooks').select('room_id'),
+      ]);
+      const next: Record<string, number> = {};
+      for (const r of rooms.data ?? []) next[roomKey(r.name)] = (devices.data ?? []).filter((d: any) => d.room_id === r.id).length;
+      setInPlan(next);
+    })().catch(() => {});
+  }, []);
+
   const isSpecialSpace = (name: string) => {
     const upper = name.toUpperCase();
     return (
@@ -325,6 +341,7 @@ export const SpacesManagement: React.FC = () => {
                   <span className="block text-sm font-semibold truncate">{title}</span>
                   <span className={cn('block text-xs truncate', isLegacyRoom(sp.name) ? 'text-amber-600 dark:text-amber-400' : 'opacity-60')}>
                     {classes || (special ? 'Espaço multiuso' : 'Sem turma')}
+                    {inPlan[roomKey(sp.name)] !== undefined && ` · na planta: ${inPlan[roomKey(sp.name)]} Chromebook(s)`}
                   </span>
                 </span>
                 {isAdmin && (
