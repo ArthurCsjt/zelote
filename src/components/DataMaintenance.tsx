@@ -1,12 +1,15 @@
+import { SectionTabs } from '@/components/settings/SectionTabs';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { StudentCSVImport } from './StudentCSVImport';
 import { TeacherCSVImport } from './TeacherCSVImport';
 import { AdvancedSettings } from './AdvancedSettings';
 import { Database, Upload, AlertTriangle, GraduationCap, ShieldAlert } from 'lucide-react';
 
-export function DataMaintenance() {
+export function DataMaintenance({ emailTest }: { emailTest?: React.ReactNode }) {
   return (
-    <div className="space-y-6">
+    <SectionTabs
+      tabs={[
+        { id: 'importar', label: 'Importar dados', content: (
       <section className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 space-y-4">
         <header className="space-y-1">
           <div className="flex items-center gap-2">
@@ -39,7 +42,8 @@ export function DataMaintenance() {
           </TabsContent>
         </Tabs>
       </section>
-
+        ) },
+        { id: 'risco', label: 'Zona de risco', content: (
       <section className="rounded-2xl border border-red-500/30 dark:border-red-500/40 bg-red-500/[0.03] dark:bg-red-500/[0.05] p-4 sm:p-5 space-y-4">
         <header className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
           <div className="space-y-1">
@@ -59,6 +63,9 @@ export function DataMaintenance() {
 
         <AdvancedSettings />
       </section>
-    </div>
+        ) },
+        ...(emailTest ? [{ id: 'email', label: 'Teste de e-mail', content: emailTest }] : []),
+      ]}
+    />
   );
 }
