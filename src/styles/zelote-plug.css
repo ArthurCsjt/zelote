@@ -10,6 +10,10 @@
 /* Carrinhos recolhidos: continuam em formato de cartão e ficam lado a lado */
 #fleet :has(> .zl-cab) { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
 #fleet :has(> .zl-cab) > * { width: 100%; }
-#fleet :has(> .zl-cab) > .zl-cab.zl-fechado { width: 196px; grid-template-columns: 1fr; }
+#fleet :has(> .zl-cab) > .zl-cab.zl-fechado { width: 196px; grid-template-columns: minmax(0, 1fr); }
 #fleet .zl-cab.zl-fechado > div:first-child { max-width: none; }
 @media (max-width: 639px) { #fleet :has(> .zl-cab) > .zl-cab.zl-fechado { width: calc(50% - 6px); } }
+
+/* O conteúdo nunca passa da largura do cartão; os botões não são espremidos */
+#fleet .zl-cab > div:first-child { min-width: 0; }
+#fleet .zl-cab .zl-carga { margin-right: 4px; }
