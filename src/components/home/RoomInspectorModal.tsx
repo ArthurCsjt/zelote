@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import type { BuildingRoom } from '@/types/zelote-home';
 import { RoomDeviceActions } from './RoomDeviceActions';
+import { RoomClassesField } from './RoomClassesField';
 
 interface RoomInspectorModalProps {
   room: BuildingRoom | null;
@@ -14,6 +15,8 @@ interface RoomInspectorModalProps {
   canManage?: boolean;
   onChanged?: () => void;
   onStartRound?: () => void;
+  classes?: string;
+  onSaveClasses?: (classes: string) => Promise<void>;
 }
 
 const STATUS_META: Record<string, { label: string; dot: string; badge: string }> = {
@@ -53,6 +56,8 @@ export const RoomInspectorModal: React.FC<RoomInspectorModalProps> = ({
   canManage = false,
   onChanged,
   onStartRound,
+  classes = '',
+  onSaveClasses,
 }) => {
   useEffect(() => {
     if (!room) return;
@@ -144,6 +149,8 @@ export const RoomInspectorModal: React.FC<RoomInspectorModalProps> = ({
                 .join(' · ')}
             </p>
           )}
+
+          {onSaveClasses && <RoomClassesField value={classes} canEdit={canManage} onSave={onSaveClasses} />}
 
           {onStartRound && (
             <button

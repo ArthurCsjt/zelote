@@ -1,3 +1,4 @@
+import { useRoomClasses } from '@/lib/roomClasses';
 import '@/lib/dotSpotlight';
 import { RoomRoundModal } from './RoomRoundModal';
 import '@/styles/zelote-map.css';
@@ -85,6 +86,7 @@ export const BuildingMapSection: React.FC = () => {
   const [fullscreen, setFullscreen] = useState(false);
   const [localRooms, setLocalRooms] = useState<BuildingRoom[]>([]);
   const [roundRoom, setRoundRoom] = useState<BuildingRoom | null>(null);
+  const roomClasses = useRoomClasses();
   // Salas que existiam quando o editor foi aberto: só essas podem ser excluídas por ele
   const knownIdsRef = useRef<string[]>([]);
   useEffect(() => {
@@ -1277,6 +1279,9 @@ export const BuildingMapSection: React.FC = () => {
                                   )}
                                   <span className="font-headline text-[13.5px] font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface truncate">
                                     {room.name}
+                                    {roomClasses.get(room.name) && (
+                                      <span className="block text-[11px] font-medium opacity-60 normal-case truncate">{roomClasses.get(room.name)}</span>
+                                    )}
                                   </span>
                                 </div>
                                 <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 font-mono text-[10.5px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
@@ -1557,6 +1562,8 @@ export const BuildingMapSection: React.FC = () => {
         room={openRoom}
         rooms={localRooms}
         canManage={isAdmin}
+        classes={openRoom ? roomClasses.get(openRoom.name) : ''}
+        onSaveClasses={openRoom ? (value) => roomClasses.save(openRoom.name, value) : undefined}
         onStartRound={isAdmin && openRoom ? () => { setRoundRoom(openRoom); setInspectedRoom(null); } : undefined}
         onChanged={() => void loadBuilding(true)}
         floorLabel={openRoom ? FLOOR_LABELS[openRoom.floor as Exclude<FloorTab, 'all'>] : undefined}
