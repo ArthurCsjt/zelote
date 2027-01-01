@@ -198,3 +198,9 @@ body:has(.zs-shell) :is([role='dialog'], [role='alertdialog']) :is(button, input
 
 /* Botões sem moldura (ações em ícone e filtros) */
 .zs-shell .zs-corpo button.\!border-transparent:not(#_) { border-color: transparent !important; }
+
+/* Telas com tabela (usuários, grade) usam a largura toda */
+.zs-shell:has(table) { max-width: 1400px; }
+.zs-shell .zs-corpo:has(table) { max-width: none; }
+.zs-shell .zs-corpo table :is(td, th) { padding-left: 12px; padding-right: 12px; }
+.zs-shell .zs-corpo table td { white-space: nowrap; }
