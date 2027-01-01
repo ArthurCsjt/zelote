@@ -8,6 +8,7 @@ import { toggleRail, useRailOpen } from '@/lib/railState';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOrganization } from '@/contexts/OrganizationContext';
 import { useTheme } from '@/hooks/use-theme';
+import { setThemeModeValue, useThemeMode } from '@/lib/themeMode';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { FloatingPillRail } from './home/FloatingPillRail';
 import { useProfileRole } from '@/hooks/use-profile-role';
@@ -53,15 +54,8 @@ const Layout: React.FC<LayoutProps> = ({
   const { user, logout } = useAuth();
   const { organization } = useOrganization();
   const { theme, setTheme } = useTheme();
-  const [themeMode, setThemeMode] = React.useState<'light' | 'azul' | 'dark'>(() => {
-    try {
-      const saved = localStorage.getItem('zelote_theme_mode');
-      if (saved === 'azul' || saved === 'dark') return saved;
-    } catch {
-      // ignore
-    }
-    return theme === 'dark' ? 'dark' : 'light';
-  });
+  // Mesmo valor usado em Configurações > Aparência
+  const themeMode = useThemeMode();
 
   React.useEffect(() => {
     const isDark = themeMode === 'dark' || themeMode === 'azul';
@@ -81,7 +75,7 @@ const Layout: React.FC<LayoutProps> = ({
   }, [themeMode]);
 
   const handleSelectThemeMode = (next: 'light' | 'azul' | 'dark') => {
-    setThemeMode(next);
+    setThemeModeValue(next);
     setTheme(next === 'light' ? 'light' : 'dark');
   };
   const navigate = useNavigate();
