@@ -1,3 +1,4 @@
+import { TabBar } from '@/components/settings/SectionTabs';
 import logger from '@/utils/logger';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -87,6 +88,7 @@ export function UserProfileCard() {
   const { role } = useProfileRole();
 
   // Estado persistido vs. rascunho para permitir Cancelar / detectar alterações
+  const [tab, setTab] = useState('dados');
   const [savedFirstName, setSavedFirstName] = useState('');
   const [savedLastName, setSavedLastName] = useState('');
   const [firstName, setFirstName] = useState('');
@@ -319,8 +321,10 @@ export function UserProfileCard() {
 
   return (
     <div className="space-y-6">
+      <TabBar tabs={[{ id: 'dados', label: 'Dados pessoais' }, { id: 'senha', label: 'Segurança' }, { id: 'contas', label: 'Contas conectadas' }]} value={tab} onChange={setTab} />
+
       {/* 1. Informações pessoais — adaptado de 21st.dev Edit Profile Form (ID 26134) */}
-      <section className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low overflow-hidden">
+      <section hidden={tab !== 'dados'} className="rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low overflow-hidden">
         <div className="p-5">
           {loadError && (
             <div className="mb-4 p-3 rounded-xl border border-destructive/30 bg-destructive/10 text-destructive text-xs font-medium flex items-center gap-2">
@@ -459,7 +463,7 @@ export function UserProfileCard() {
 
 
       {/* 2. Segurança e senha — adaptado de 21st.dev Account Settings (ID 46773) */}
-      <section className="space-y-2">
+      <section hidden={tab !== 'senha'} className="space-y-2">
         <div className="space-y-1">
           <h3 className="text-base font-semibold tracking-tight">Segurança e senha</h3>
           <p className="text-xs opacity-65 leading-relaxed">
@@ -598,7 +602,7 @@ export function UserProfileCard() {
 
 
       {/* 3. Acesso conectado (provedores reais do Supabase Auth — adaptado de ID 46773) */}
-      <section className="space-y-2">
+      <section hidden={tab !== 'contas'} className="space-y-2">
         <div className="space-y-1">
           <h3 className="text-base font-semibold tracking-tight">Contas conectadas</h3>
           <p className="text-xs opacity-65 leading-relaxed">
