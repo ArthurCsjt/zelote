@@ -27,6 +27,7 @@ import { CartsEditorModal, type EditableCart } from './CartsEditorModal';
 import { CartBulkLoanModal, type BulkLoanFormValues } from './CartBulkLoanModal';
 import { CartQrModal } from './CartQrModal';
 import { toast } from 'sonner';
+import { ChargingPlug } from './ChargingPlug';
 import { QRCodeReader } from '@/components/QRCodeReader';
 import { supabase } from '@/integrations/supabase/client';
 import '@/styles/zelote-fleet-depth.css';
@@ -322,10 +323,53 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
 
   const [detail, setDetail] = useState<CartSlotItem | null>(null);
 
+  // Move os selecionados para as vagas livres, a partir da vaga tocada
+  const moveSelected = async (cartId: string, start: number) => {
+    const cart = localSnapshot.carts.find((c) => c.id === cartId);
+    if (!cart) return;
+    const total = cart.shelves * cart.per_shelf;
+    const ids = Array.from(selectedIds);
+    const free = Array.from({ length: total }, (_, i) => (start + i) % total).filter((i) => !cart.slots[i]);
+    if (ids.length > free.length) {
+      toast.error(`${cart.name} tem só ${free.length} vaga(s) para ${ids.length} selecionados.`);
+      return;
+    }
+    let done = 0;
+    try {
+      for (const id of ids) {
+        await assignChromebookToSlot(id, cartId, free[done]);
+        done += 1;
+      }
+      toast.success(`${done} movidos para ${cart.name}`);
+    } catch (err: any) {
+      toast.error(`${done} de ${ids.length} movidos. ${err?.message || ''}`);
+    }
+    setSelectedIds(new Set());
+    setSelectionMode(false);
+    await onRefresh();
+  };
+
+  const removeSelected = async () => {
+    const ids = Array.from(selectedIds);
+    try {
+      for (const id of ids) await removeChromebookToTray(id);
+      toast.success(`${ids.length} fora dos carrinhos`);
+    } catch (err: any) {
+      toast.error(err?.message || 'Não foi possível mover todos.');
+    }
+    setSelectedIds(new Set());
+    setSelectionMode(false);
+    await onRefresh();
+  };
+
   const handleSlotClick = (slot: CartSlotItem, cartId?: string, slotIndex?: number) => {
     if (!isAdmin) return;
 
     if (selectionMode) {
+      if (slot.status === 'vago' && selectedIds.size > 0 && cartId && slotIndex !== undefined) {
+        void moveSelected(cartId, slotIndex);
+        return;
+      }
       if (slot.chromebook && (slot.status === 'free' || slot.status === 'loose')) {
         toggleSelection(slot.chromebook.id);
       }
@@ -652,6 +696,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
             Modo seleção: clique nos equipamentos disponíveis (dentro ou fora dos carrinhos).
             <b className="ml-1.5 tabular-nums text-light-on-surface dark:text-dark-on-surface">
               {selectedIds.size} selecionado(s)
+              {selectedIds.size > 0 && <span className="font-normal opacity-70"> · toque numa vaga vazia ou arraste para mover todos</span>}
             </b>
           </span>
           <div className="flex items-center gap-1.5">
@@ -801,7 +846,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
               const isCollapsed = collapsedCarts.has(cart.id);
 
               return (
-                <div key={cart.id} className="zl-cab grid grid-cols-1 sm:grid-cols-[172px_1fr] gap-3 items-center">
+                <div key={cart.id} className={cn('zl-cab grid grid-cols-1 sm:grid-cols-[172px_1fr] gap-3 items-center', isCollapsed && 'zl-fechado')}>
                   <div className="w-full max-w-[168px] space-y-2 p-1">
                     <button
                       type="button"
@@ -849,6 +894,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
                       />
                     </div>
 
+                    <div className="flex items-center gap-2">
                     <div className="inline-flex items-center rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container overflow-hidden">
                       <button
                         type="button"
@@ -870,6 +916,8 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
                         <span className="material-symbols-outlined text-[14px]" aria-hidden="true">qr_code_scanner</span>
                         Lote
                       </button>
+                    </div>
+                    <ChargingPlug />
                     </div>
                   </div>
 
@@ -907,7 +955,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
                                 )}
                                 draggable={
                                   isAdmin &&
-                                  !selectionMode &&
+                                  (!selectionMode || Boolean(rawSlot && selectedIds.has(rawSlot.id))) &&
                                   !movingId &&
                                   (slotState === 'free' || slotState === 'loose')
                                 }
@@ -970,7 +1018,9 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
                                   e.preventDefault();
                                   setDragOverKey(null);
                                   const cbId = e.dataTransfer.getData('text/plain');
-                                  if (cbId && slotState === 'vago') void handleAssign(cbId, cart.id, slotIndex);
+                                  if (!cbId || slotState !== 'vago') return;
+                                  if (selectionMode && selectedIds.has(cbId)) void moveSelected(cart.id, slotIndex);
+                                  else void handleAssign(cbId, cart.id, slotIndex);
                                 }}
                               />
                             );
@@ -990,7 +1040,9 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
             onDrop={(e) => {
               e.preventDefault();
               const cbId = e.dataTransfer.getData('text/plain');
-              if (cbId) void handleRemoveToTray(cbId);
+              if (!cbId) return;
+              if (selectionMode && selectedIds.has(cbId)) void removeSelected();
+              else void handleRemoveToTray(cbId);
             }}
             className="pt-4 border-t border-dashed border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-1 sm:grid-cols-[172px_1fr] gap-3 items-center"
           >
