@@ -25,6 +25,7 @@ import {
   setVibrationMuted,
 } from '@/utils/audioFeedback';
 import { cn } from '@/lib/utils';
+import { SectionTabs } from '@/components/settings/SectionTabs';
 import { SpacesManagement } from '@/components/settings/SpacesManagement';
 import { ClassSchedule } from '@/components/settings/ClassSchedule';
 
@@ -334,8 +335,8 @@ const Settings = () => {
           )}
 
           {current.id === 'aparencia' && (
-            <div className="space-y-6">
-              {/* Tema — layout lg:grid-cols-3 adaptado de ID 46773 */}
+            <SectionTabs tabs={[
+              { id: 'tema', label: 'Tema', content: (
               <section className="space-y-2">
                 <div className="space-y-1">
                   <h3 className="text-base font-semibold tracking-tight">Tema</h3>
@@ -369,9 +370,8 @@ const Settings = () => {
                   </div>
                 </div>
               </section>
-
-
-              {/* Avisos e feedback */}
+              ) },
+              { id: 'avisos', label: 'Avisos', content: (
               <section className="space-y-2">
                 <div className="space-y-1">
                   <h3 className="text-base font-semibold tracking-tight">Avisos e feedback</h3>
@@ -385,9 +385,8 @@ const Settings = () => {
                   {toggle('push', 'Notificações', 'Avisos neste aparelho', isSubscribed, (v) => (v ? subscribeToPush() : unsubscribeFromPush()), pushLoading)}
                 </div>
               </section>
-
-
-              {/* Aplicativo PWA */}
+              ) },
+              { id: 'app', label: 'Aplicativo', content: (
               <section className="space-y-2">
                 <div className="space-y-1">
                   <h3 className="text-base font-semibold tracking-tight">Aplicativo</h3>
@@ -414,22 +413,14 @@ const Settings = () => {
                   </div>
                 </div>
               </section>
-            </div>
+              ) },
+            ]} />
           )}
 
           {current.id === 'pessoas' && <UserManagement />}
           {current.id === 'locais' && <SpacesManagement />}
           {current.id === 'grade' && <ClassSchedule isAdmin={isAdmin} />}
-          {current.id === 'dados' && (
-            <div className="space-y-6">
-              <DataMaintenance />
-              {role === 'super_admin' && (
-                <>
-                  <EmailTestCard />
-                </>
-              )}
-            </div>
-          )}
+          {current.id === 'dados' && <DataMaintenance emailTest={role === 'super_admin' ? <EmailTestCard /> : undefined} />}
         </div>
       </div>
     </Layout>
