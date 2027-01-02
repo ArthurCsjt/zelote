@@ -1,41 +1,167 @@
+/* =========================================================
+   zelote-logo.css
+   Logo "zelote" — barras verticais + contorno inferior degradê
+   Fundo transparente compatível com os modos preto, branco e azul
+   HTML atual mantido: .zl-logo > .zl-slot > .zl-letter
+   ========================================================= */
+
 .zl-logo {
+  /* Ajuste fino de geometria (escala junto com font-size via "em") */
+  --zl-bar: 0.048em;     /* largura de cada barra vertical */
+  --zl-gap: 0.03em;      /* espaço transparente entre barras */
+  --zl-stroke: 0.045em;  /* espessura do contorno fino inferior */
+  --zl-shadow-y: 0.1em;  /* distância da sombra suave */
+  --zl-shadow-b: 0.14em; /* desfoque da sombra suave */
+
+  position: relative;
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  height: 1.5rem;
-  padding: 0 0.6rem;
-  background: #fff;
-  color: #000;
-  border: 2px solid #000;
-  border-radius: 999px;
-  font: 900 0.875rem/1 'Arial Black', Impact, Arial, sans-serif;
+  min-height: 1.5rem;
+  padding: 0 0.06em 0.14em; /* folga inferior para a sombra não cortar */
+  background: transparent;
+  color: var(--zl-ink);
+  border: none;
+  border-radius: 0;
+  font: 900 1.45rem/1 'Arial Black', 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+  text-transform: lowercase;
+  letter-spacing: 0.01em;
   user-select: none;
+  -webkit-user-select: none;
   animation: zl-box 420ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
-  transition: transform 260ms cubic-bezier(0.2, 1.5, 0.4, 1), box-shadow 200ms ease;
+  transition: transform 260ms cubic-bezier(0.2, 1.5, 0.4, 1);
 }
+
 @media (min-width: 640px) {
-  .zl-logo { height: 2.15rem; padding: 0 0.95rem; font-size: 1.2rem; }
+  .zl-logo {
+    min-height: 2.15rem;
+    font-size: 2.1rem;
+  }
 }
+
+/* =========================================================
+   1) Tema padrão / Modo PRETO (fundo escuro)
+   ========================================================= */
+.zl-logo,
+[data-theme="black"] .zl-logo {
+  --zl-ink: #ffffff;
+  --zl-c1: #facc15; --zl-g1: rgba(250, 204, 21, 0.45);  /* z */
+  --zl-c2: #fde047; --zl-g2: rgba(253, 224, 71, 0.42);  /* e */
+  --zl-c3: #38bdf8; --zl-g3: rgba(56, 189, 248, 0.45);  /* l */
+  --zl-c4: #0ea5e9; --zl-g4: rgba(14, 165, 233, 0.45);  /* o */
+  --zl-c5: #3b82f6; --zl-g5: rgba(59, 130, 246, 0.45);  /* t */
+  --zl-c6: #2563eb; --zl-g6: rgba(37, 99, 235, 0.48);   /* e */
+}
+
+/* =========================================================
+   2) Modo BRANCO (fundo claro)
+   Letras escuras + amarelo mais firme + sombra suave
+   ========================================================= */
+[data-theme="white"] .zl-logo {
+  --zl-ink: #0f172a;
+  --zl-c1: #ca8a04; --zl-g1: rgba(202, 138, 4, 0.24);   /* z */
+  --zl-c2: #eab308; --zl-g2: rgba(234, 179, 8, 0.24);   /* e */
+  --zl-c3: #0284c7; --zl-g3: rgba(2, 132, 199, 0.24);   /* l */
+  --zl-c4: #0369a1; --zl-g4: rgba(3, 105, 161, 0.24);   /* o */
+  --zl-c5: #2563eb; --zl-g5: rgba(37, 99, 235, 0.24);   /* t */
+  --zl-c6: #1d4ed8; --zl-g6: rgba(29, 78, 216, 0.26);   /* e */
+}
+
+/* =========================================================
+   3) Modo AZUL (fundo azul médio/marinho)
+   Letras brancas + lado direito clareado em azul-gelo
+   ========================================================= */
+[data-theme="blue"] .zl-logo {
+  --zl-ink: #ffffff;
+  --zl-c1: #fde047; --zl-g1: rgba(253, 224, 71, 0.45);  /* z */
+  --zl-c2: #fef08a; --zl-g2: rgba(254, 240, 138, 0.40); /* e */
+  --zl-c3: #67e8f9; --zl-g3: rgba(103, 232, 249, 0.42); /* l */
+  --zl-c4: #7dd3fc; --zl-g4: rgba(125, 211, 252, 0.42); /* o */
+  --zl-c5: #bae6fd; --zl-g5: rgba(186, 230, 253, 0.42); /* t */
+  --zl-c6: #e0f2fe; --zl-g6: rgba(224, 242, 254, 0.45); /* e */
+}
+
+/* =========================================================
+   Slots das letras + contorno inferior e sombra suave
+   ========================================================= */
 .zl-slot {
+  position: relative;
   display: inline-block;
-  padding: 0 0.07em;
+  padding: 0 0.06em;
+  --zl-c: var(--zl-c4);
+  --zl-glow: var(--zl-g4);
+  filter:
+    drop-shadow(0 var(--zl-stroke) 0.01em var(--zl-c))
+    drop-shadow(0 var(--zl-shadow-y) var(--zl-shadow-b) var(--zl-glow));
   animation: zl-letter 460ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  transition: filter 200ms ease;
 }
+
+.zl-slot:nth-child(1) { --zl-c: var(--zl-c1); --zl-glow: var(--zl-g1); } /* z */
+.zl-slot:nth-child(2) { --zl-c: var(--zl-c2); --zl-glow: var(--zl-g2); } /* e */
+.zl-slot:nth-child(3) { --zl-c: var(--zl-c3); --zl-glow: var(--zl-g3); } /* l */
+.zl-slot:nth-child(4) { --zl-c: var(--zl-c4); --zl-glow: var(--zl-g4); } /* o */
+.zl-slot:nth-child(5) { --zl-c: var(--zl-c5); --zl-glow: var(--zl-g5); } /* t */
+.zl-slot:nth-child(6) { --zl-c: var(--zl-c6); --zl-glow: var(--zl-g6); } /* e */
+
+/* =========================================================
+   Letras com recorte em barras verticais
+   ========================================================= */
 .zl-letter {
   display: inline-block;
+  color: var(--zl-ink);
   transform-origin: 50% 70%;
-  transition: transform 220ms cubic-bezier(0.2, 1.6, 0.4, 1);
+  -webkit-mask-image: repeating-linear-gradient(
+    90deg,
+    #000 0,
+    #000 var(--zl-bar),
+    transparent var(--zl-bar),
+    transparent calc(var(--zl-bar) + var(--zl-gap))
+  );
+  mask-image: repeating-linear-gradient(
+    90deg,
+    #000 0,
+    #000 var(--zl-bar),
+    transparent var(--zl-bar),
+    transparent calc(var(--zl-bar) + var(--zl-gap))
+  );
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  transition:
+    transform 220ms cubic-bezier(0.2, 1.6, 0.4, 1),
+    color 200ms ease;
 }
-/* Zoom: a palavra cresce e a letra sob o mouse cresce mais, puxando as vizinhas */
+
+/* =========================================================
+   Zoom / onda no hover e clique
+   ========================================================= */
 @media (hover: hover) {
   .zl-logo:hover { transform: scale(1.08); }
+  .zl-slot:hover { z-index: 2; }
   .zl-slot:hover .zl-letter { transform: scale(1.4); }
+  .zl-slot:hover + .zl-slot,
+  .zl-slot:has(+ .zl-slot:hover) { z-index: 1; }
   .zl-slot:hover + .zl-slot .zl-letter,
   .zl-slot:has(+ .zl-slot:hover) .zl-letter { transform: scale(1.18); }
 }
+
 .zl-logo:active { transform: scale(0.96); }
-@keyframes zl-box { from { opacity: 0; transform: scale(0.85); } }
-@keyframes zl-letter { from { opacity: 0; transform: translateY(0.7em); } }
+
+/* =========================================================
+   Animações de entrada e acessibilidade
+   ========================================================= */
+@keyframes zl-box {
+  from { opacity: 0; transform: scale(0.9); }
+}
+
+@keyframes zl-letter {
+  from { opacity: 0; transform: translateY(0.45em); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .zl-logo, .zl-slot { animation: none; }
-  .zl-logo, .zl-letter { transition: none; }
+  .zl-logo,
+  .zl-slot { animation: none; }
+  .zl-logo,
+  .zl-slot,
+  .zl-letter { transition: none; }
 }
