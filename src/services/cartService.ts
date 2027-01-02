@@ -22,6 +22,7 @@ export interface CartDraftInput {
   shelves: number;
   per_shelf: number;
   kind?: 'cart' | 'space';
+  location?: string;
 }
 
 const EMPTY_SNAPSHOT: CartsSnapshot = {
@@ -312,6 +313,7 @@ export async function saveCartsPlan(
     shelves: Math.max(1, Math.min(4, Math.round(Number(d.shelves) || 1))),
     per_shelf: Math.max(1, Math.min(40, Math.round(Number(d.per_shelf) || 1))),
     kind: (d.kind === 'space' ? 'space' : 'cart') as 'cart' | 'space',
+    location: (d.location || '').trim(),
   }));
 
   for (const d of normalized) {
@@ -377,6 +379,7 @@ export async function saveCartsPlan(
         per_shelf: d.per_shelf,
         kind: d.kind,
         is_active: true,
+        ...(d.location ? { location: d.location } : {}),
       });
       if (error) throw mapCartWriteError(error, `Erro ao criar "${d.name}"`);
       continue;
@@ -387,7 +390,8 @@ export async function saveCartsPlan(
       prev.code !== d.code ||
       prev.shelves !== d.shelves ||
       prev.per_shelf !== d.per_shelf ||
-      (prev.kind || 'cart') !== d.kind;
+      (prev.kind || 'cart') !== d.kind ||
+      (prev.location || '') !== d.location;
 
     if (!changed) continue;
 
@@ -398,6 +402,7 @@ export async function saveCartsPlan(
         shelves: d.shelves,
         per_shelf: d.per_shelf,
         kind: d.kind,
+        ...((prev.location || '') !== d.location ? { location: d.location || null } : {}),
       })
       .eq('id', d.id);
     if (error) throw mapCartWriteError(error, `Erro ao atualizar "${d.name}"`);
