@@ -24,7 +24,6 @@ import { useProfileRole } from "@/hooks/use-profile-role";
 import { supabase } from "@/integrations/supabase/client";
 import { useDatabase } from "@/hooks/useDatabase";
 import type { Chromebook } from "@/types/database";
-import { InventoryStats } from "./InventoryStats";
 import { GlassCard } from "./ui/GlassCard";
 import { ChromebookEditDialog } from "./ChromebookEditDialog";
 import { ChromebookDeleteDialog } from "./ChromebookDeleteDialog";
@@ -445,428 +444,211 @@ export function ChromebookInventory({ onBack, onGenerateQrCode }: ChromebookInve
     setSearchTerm('');
   };
 
+  const STATUS = [
+    { id: 'disponivel', label: 'Disponíveis', one: 'Disponível', dot: 'bg-emerald-500' },
+    { id: 'emprestado', label: 'Emprestados', one: 'Emprestado', dot: 'bg-blue-500' },
+    { id: 'fixo', label: 'Em sala', one: 'Fixo em sala', dot: 'bg-violet-500' },
+    { id: 'manutencao', label: 'Manutenção', one: 'Manutenção', dot: 'bg-amber-500' },
+    { id: 'fora_uso', label: 'Fora de uso', one: 'Fora de uso', dot: 'bg-slate-400' },
+  ];
+  const countOf = (id: string) => chromebooks.filter((c) => c.status === id).length;
+  const statusOf = (id: string) => STATUS.find((x) => x.id === id) ?? { one: id, dot: 'bg-slate-400' };
+  const PANEL = 'rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low';
+  const CONTROL = 'h-10 rounded-xl border border-light-outline-variant/70 dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 text-sm';
+  const ICON_BTN = 'h-10 w-10 sm:h-9 sm:w-9 grid place-items-center rounded-lg opacity-70 hover:opacity-100 hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high disabled:opacity-30';
+  const where = (c: ChromebookDataExtended) => c.classroom || c.location || '';
+
+  const rowActions = (c: ChromebookDataExtended) => (
+    <div className="flex items-center justify-end gap-0.5">
+      <a href={`/equipamento/${encodeURIComponent(c.chromebook_id)}`} className={ICON_BTN} aria-label={`Prontuário de ${c.chromebook_id}`} title="Prontuário">
+        <FileText className="h-4 w-4" />
+      </a>
+      <button type="button" className={ICON_BTN} onClick={() => onGenerateQrCode(c.chromebook_id)} aria-label={`QR Code de ${c.chromebook_id}`} title="QR Code">
+        <QrCode className="h-4 w-4" />
+      </button>
+      <button type="button" className={ICON_BTN} onClick={() => handleEditClick(c)} aria-label={`Editar ${c.chromebook_id}`} title="Editar">
+        <Edit3 className="h-4 w-4" />
+      </button>
+      {isAdmin && (
+        <button type="button" className={cn(ICON_BTN, 'hover:text-red-600')} onClick={() => handleDeleteClick(c)} aria-label={`Excluir ${c.chromebook_id}`} title="Excluir">
+          <Trash2 className="h-4 w-4" />
+        </button>
+      )}
+    </div>
+  );
+
+  const statusPicker = (c: ChromebookDataExtended) => (
+    <label className="inline-flex items-center gap-2 rounded-full bg-light-surface-container dark:bg-dark-surface-container pl-2.5 pr-1">
+      <span className={cn('h-2 w-2 rounded-full', statusOf(c.status).dot)} aria-hidden="true" />
+      <select
+        aria-label={`Status de ${c.chromebook_id}`}
+        value={c.status}
+        onChange={(e) => handleStatusChange(c.id, e.target.value)}
+        className="h-8 bg-transparent text-xs font-semibold focus:outline-none cursor-pointer"
+      >
+        {STATUS.map((x) => (
+          <option key={x.id} value={x.id} disabled={x.id === 'emprestado' && c.status !== 'emprestado'} className="text-black">{x.one}</option>
+        ))}
+      </select>
+    </label>
+  );
+
   return (
-    <div className="p-0 glass-morphism animate-fade-in relative">
-      {/* Estatísticas com Interatividade de Filtro (Cards Clicáveis) */}
-      <InventoryStats
-        chromebooks={chromebooks}
-        selectedFilter={statusFilter}
-        onSelectFilter={setStatusFilter}
-      />
-
-      {/* Painel de Busca e Filtros - ESTILO NEO-BRUTALISM */}
-      <div className="mb-8 p-6 border-4 border-black dark:border-white bg-white dark:bg-zinc-900 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,0.2)] relative z-10 animate-fadeIn animation-delay-300">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
-          <h3 className="text-sm font-black uppercase flex items-center gap-2">
-            <Filter className="h-4 w-4" /> Filtros e Ações
-          </h3>
-
-          {hasActiveFilters && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleClearFilters}
-              className="h-8 px-3 border-2 border-black dark:border-white rounded-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] bg-red-100 hover:bg-red-200 text-red-700 font-bold uppercase text-[11px] flex items-center gap-1.5"
-            >
-              <X className="h-3.5 w-3.5" />
-              <span>Limpar Todos os Filtros</span>
-            </Button>
-          )}
+    <div className="space-y-3">
+      {/* Saúde do parque: a barra e os filtros são clicáveis */}
+      <section className={cn(PANEL, 'p-4 space-y-3')} aria-label="Resumo por status">
+        <div className="flex items-end justify-between gap-3">
+          <p>
+            <span className="text-4xl font-bold tabular-nums">{chromebooks.length}</span>
+            <span className="ml-2 text-sm opacity-60">equipamentos</span>
+          </p>
+          <p className="text-sm opacity-70 tabular-nums">
+            {chromebooks.length ? Math.round((countOf('disponivel') / chromebooks.length) * 100) : 0}% disponíveis
+          </p>
         </div>
-
-        {/* Linha 1: Busca e Botões de Ação */}
-        <div className="flex flex-col sm:flex-row gap-4 items-end mb-4">
-          {/* Campo de Busca */}
-          <div className="relative flex-1 w-full space-y-1">
-            <span className="text-xs font-bold uppercase text-gray-500">Buscar Equipamento</span>
-            <div className="relative">
-              <Search className="absolute left-3 top-3.5 h-5 w-5 text-black dark:text-white" />
-              <Input
-                placeholder="ID, PATRIMÔNIO, MODELO, SÉRIE, SALA..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 uppercase font-mono text-sm border-2 border-black dark:border-white rounded-none h-12 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] bg-white dark:bg-zinc-950 focus-visible:ring-0"
-              />
-              {searchTerm && (
-                <button
-                  onClick={() => setSearchTerm('')}
-                  className="absolute right-3 top-3.5 text-gray-400 hover:text-black dark:hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Botões de Ação */}
-          <div className="flex gap-3 w-full sm:w-auto pb-0.5">
-            {/* Botão de Impressão em Lote */}
-            <Button
-              onClick={handleBatchPrint}
-              variant="outline"
-              title={`IMPRIMIR (${printItems.length})`}
-              disabled={printItems.length === 0 || isFetching || isExporting}
-              className="h-12 w-12 p-0 border-2 border-black dark:border-white rounded-none shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:shadow-none bg-blue-100 hover:bg-blue-200 dark:bg-blue-900"
-            >
-              <Printer className="h-5 w-5 text-black dark:text-white" />
-              {printItems.length > 0 && (
-                <span className="absolute -top-2 -right-2 h-6 w-6 rounded-none border-2 border-black bg-red-500 text-white text-xs font-bold flex items-center justify-center shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-                  {printItems.length}
-                </span>
-              )}
-            </Button>
-
-            <Button
-              onClick={fetchChromebooks}
-              variant="outline"
-              disabled={isFetching || isExporting}
-              title="ATUALIZAR"
-              className="h-12 w-12 p-0 border-2 border-black dark:border-white rounded-none shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:shadow-none bg-yellow-300 hover:bg-yellow-400"
-            >
-              <RefreshCw className={`h-5 w-5 text-black ${isFetching ? 'animate-spin' : ''}`} />
-            </Button>
-
-            <Button
-              onClick={handleExportCSV}
-              variant="outline"
-              title="EXPORTAR CSV"
-              disabled={isExporting || isFetching}
-              className="h-12 w-12 p-0 border-2 border-black dark:border-white rounded-none shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:shadow-none bg-white hover:bg-gray-100 dark:bg-zinc-800"
-            >
-              {isExporting ? (
-                <Loader2 className="h-5 w-5 animate-spin text-black dark:text-white" />
-              ) : (
-                <FileText className="h-5 w-5 text-black dark:text-white" />
-              )}
-            </Button>
-          </div>
+        <div className="flex h-2.5 overflow-hidden rounded-full bg-light-surface-container dark:bg-dark-surface-container">
+          {STATUS.map((x) => countOf(x.id) > 0 && (
+            <button key={x.id} type="button" aria-label={`${x.label}: ${countOf(x.id)}`} title={`${x.label}: ${countOf(x.id)}`}
+              onClick={() => setStatusFilter(statusFilter === x.id ? 'all' : x.id)}
+              className={cn('h-full transition-opacity', x.dot, statusFilter !== 'all' && statusFilter !== x.id && 'opacity-25')}
+              style={{ width: `${(countOf(x.id) / chromebooks.length) * 100}%` }} />
+          ))}
         </div>
-
-        {/* Linha 2: Os 3 Filtros Dropdown (Status, Sala/Localização, Fabricante) */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t-2 border-black/10 dark:border-white/10">
-          {/* Filtro de Status */}
-          <div className="space-y-1">
-            <span className="text-[11px] font-bold uppercase text-gray-500 flex items-center gap-1">
-              <Filter className="h-3 w-3" /> Status
-            </span>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full border-2 border-black dark:border-white rounded-none h-11 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] bg-white dark:bg-zinc-950 font-bold uppercase text-xs focus:ring-0">
-                <SelectValue placeholder="STATUS" />
-              </SelectTrigger>
-              <SelectContent className="border-2 border-black dark:border-white rounded-none bg-white dark:bg-zinc-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                <SelectItem value="all" className="uppercase font-bold text-xs">Todos os Status</SelectItem>
-                <SelectItem value="disponivel" className="uppercase font-bold text-xs text-green-700">🟢 Disponível</SelectItem>
-                <SelectItem value="emprestado" className="uppercase font-bold text-xs text-purple-700">🟣 Emprestado</SelectItem>
-                <SelectItem value="fixo" className="uppercase font-bold text-xs text-blue-700">🔵 Fixo em Sala</SelectItem>
-                <SelectItem value="manutencao" className="uppercase font-bold text-xs text-red-700">🔴 Em Manutenção</SelectItem>
-                <SelectItem value="fora_uso" className="uppercase font-bold text-xs text-gray-700">⚪ Inativo / Fora de Uso</SelectItem>
-                <SelectItem value="emprestado_fixo" className="uppercase font-bold text-xs">Emprestados + Fixos</SelectItem>
-                <SelectItem value="indisponiveis" className="uppercase font-bold text-xs">Indisponíveis (Manutenção + Inativo)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Filtro de Sala / Localização */}
-          <div className="space-y-1">
-            <span className="text-[11px] font-bold uppercase text-gray-500 flex items-center gap-1">
-              <MapPin className="h-3 w-3" /> Sala / Localização
-            </span>
-            <Select value={classroomFilter} onValueChange={setClassroomFilter}>
-              <SelectTrigger className="w-full border-2 border-black dark:border-white rounded-none h-11 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] bg-white dark:bg-zinc-950 font-bold uppercase text-xs focus:ring-0 truncate">
-                <SelectValue placeholder="SALA / LOCAL" />
-              </SelectTrigger>
-              <SelectContent className="border-2 border-black dark:border-white rounded-none bg-white dark:bg-zinc-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] max-h-60">
-                <SelectItem value="all" className="uppercase font-bold text-xs">Todas as Salas</SelectItem>
-                {availableClassrooms.map(room => {
-                  const count = chromebooks.filter(c => (c.classroom || c.location || '').trim().toLowerCase() === room.toLowerCase()).length;
-                  return (
-                    <SelectItem key={room} value={room} className="uppercase font-bold text-xs">
-                      📍 {room} ({count})
-                    </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Filtro de Fabricante / Marca */}
-          <div className="space-y-1">
-            <span className="text-[11px] font-bold uppercase text-gray-500 flex items-center gap-1">
-              <Factory className="h-3 w-3" /> Fabricante / Marca
-            </span>
-            <Select value={manufacturerFilter} onValueChange={setManufacturerFilter}>
-              <SelectTrigger className="w-full border-2 border-black dark:border-white rounded-none h-11 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] bg-white dark:bg-zinc-950 font-bold uppercase text-xs focus:ring-0 truncate">
-                <SelectValue placeholder="FABRICANTE" />
-              </SelectTrigger>
-              <SelectContent className="border-2 border-black dark:border-white rounded-none bg-white dark:bg-zinc-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] max-h-60">
-                <SelectItem value="all" className="uppercase font-bold text-xs">Todos os Fabricantes</SelectItem>
-                {availableManufacturers.map(brand => {
-                  const count = chromebooks.filter(c => (c.manufacturer || '').trim().toLowerCase() === brand.toLowerCase()).length;
-                  return (
-                    <SelectItem key={brand} value={brand} className="uppercase font-bold text-xs">
-                      🏭 {brand} ({count})
-                    </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
-          </div>
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+          {[{ id: 'all', label: 'Todos', dot: '' }, ...STATUS].map((x) => (
+            <button key={x.id} type="button" aria-pressed={statusFilter === x.id} onClick={() => setStatusFilter(x.id)}
+              className={cn('h-9 shrink-0 inline-flex items-center gap-2 rounded-full border px-3 text-[13px]',
+                statusFilter === x.id
+                  ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/20 font-semibold'
+                  : 'border-light-outline-variant/60 dark:border-dark-outline-variant')}>
+              {x.dot && <span className={cn('h-2 w-2 rounded-full', x.dot)} aria-hidden="true" />}
+              {x.label}
+              <span className="tabular-nums opacity-55">{x.id === 'all' ? chromebooks.length : countOf(x.id)}</span>
+            </button>
+          ))}
         </div>
+      </section>
 
-        <div className="flex justify-between items-center mt-6 pt-4 border-t-2 border-black/10 dark:border-white/10 flex-wrap gap-2">
-          <div className="text-xs font-black uppercase text-gray-500 flex items-center gap-4 flex-wrap">
-            <span>Resultados: <strong className="text-black dark:text-white font-mono text-sm">{filteredChromebooks.length}</strong> de {chromebooks.length} Equipamentos</span>
-
-            <span className="h-4 w-px bg-gray-300 hidden sm:inline"></span>
-
-            {/* Seletor de Itens por Página */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs">Exibir:</span>
-              <Select
-                value={String(itemsPerPage)}
-                onValueChange={(value) => setItemsPerPage(Number(value))}
-              >
-                <SelectTrigger className="w-[70px] h-8 text-xs font-bold border-2 border-black dark:border-white rounded-none bg-white dark:bg-zinc-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] focus:ring-0">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="border-2 border-black dark:border-white rounded-none bg-white dark:bg-zinc-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                  <SelectItem value="10" className="font-bold">10</SelectItem>
-                  <SelectItem value="25" className="font-bold">25</SelectItem>
-                  <SelectItem value="50" className="font-bold">50</SelectItem>
-                  <SelectItem value="100" className="font-bold">100</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          {printItems.length > 0 && (
-            <Button variant="link" size="sm" onClick={clearPrintItems} className="text-red-600 font-bold uppercase tracking-wider text-xs h-auto p-0 hover:no-underline hover:text-red-800">
-              <X className="h-4 w-4 mr-1 border-2 border-red-600 text-red-600 bg-red-100 p-0.5" />
-              Limpar Seleção ({printItems.length})
-            </Button>
-          )}
+      {/* Busca, filtros e ações */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="absolute left-3 top-3 h-4 w-4 opacity-45" />
+          <input type="search" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Buscar ID, patrimônio, modelo, série ou sala" aria-label="Buscar equipamento"
+            className={cn(CONTROL, 'w-full pl-9')} />
         </div>
+        <select aria-label="Sala ou local" value={classroomFilter} onChange={(e) => setClassroomFilter(e.target.value)} className={cn(CONTROL, 'max-sm:flex-1')}>
+          <option value="all">Todas as salas</option>
+          {availableClassrooms.map((r) => <option key={r} value={r}>{r}</option>)}
+        </select>
+        <select aria-label="Fabricante" value={manufacturerFilter} onChange={(e) => setManufacturerFilter(e.target.value)} className={cn(CONTROL, 'max-sm:flex-1')}>
+          <option value="all">Todos os fabricantes</option>
+          {availableManufacturers.map((b) => <option key={b} value={b}>{b}</option>)}
+        </select>
+        <button type="button" onClick={fetchChromebooks} disabled={isFetching || isExporting} className={cn(CONTROL, 'w-10 !px-0 grid place-items-center')} aria-label="Atualizar" title="Atualizar">
+          <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} />
+        </button>
+        <button type="button" onClick={handleExportCSV} disabled={isExporting || isFetching} className={cn(CONTROL, 'inline-flex items-center gap-2 font-semibold')}>
+          {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
+          Exportar
+        </button>
       </div>
 
-      {/* Table of Chromebooks - ESTILO NEO-BRUTALISM */}
-      <div className="border-4 border-black dark:border-white bg-white dark:bg-zinc-900 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,0.2)] p-0 mb-8 animate-fadeIn animation-delay-500 overflow-hidden">
-        <div className="overflow-x-auto">
-          <Table className="min-w-[900px]">
-            <TableHeader className="bg-yellow-300 dark:bg-yellow-900/50 border-b-4 border-black dark:border-white">
-              <TableRow className="hover:bg-transparent border-none">
-                <TableHead className="w-[50px] text-center border-r-2 border-black dark:border-white p-0">
-                  <div className="flex items-center justify-center h-full w-full">
-                    <Checkbox
-                      checked={isAllOnPageSelected}
-                      onCheckedChange={handleToggleAllOnPage}
-                      aria-label="Selecionar todos na página"
-                      className="border-2 border-black rounded-none data-[state=checked]:bg-black data-[state=checked]:text-white h-5 w-5"
-                    />
+      <div className="flex items-center justify-between gap-2 px-1 text-xs opacity-70">
+        <p role="status">{filteredChromebooks.length} de {chromebooks.length}</p>
+        {hasActiveFilters && <button type="button" onClick={handleClearFilters} className="h-8 font-semibold text-light-primary dark:text-dark-primary">Limpar filtros</button>}
+      </div>
+
+      {/* Lista */}
+      {!paginatedChromebooks.length ? (
+        <p className={cn(PANEL, 'py-12 text-center text-sm opacity-70')}>
+          {isFetching ? 'Carregando…' : hasActiveFilters ? 'Nenhum resultado para esses filtros.' : 'Inventário vazio.'}
+        </p>
+      ) : (
+        <>
+          <div className={cn(PANEL, 'hidden md:block overflow-x-auto')}>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs opacity-60 border-b border-light-outline-variant/50 dark:border-dark-outline-variant">
+                  <th className="w-12 px-4 py-3"><Checkbox checked={isAllOnPageSelected} onCheckedChange={handleToggleAllOnPage} aria-label="Selecionar página" /></th>
+                  <th className="px-3 py-3 font-semibold">Equipamento</th>
+                  <th className="px-3 py-3 font-semibold">Patrimônio</th>
+                  <th className="px-3 py-3 font-semibold">Série</th>
+                  <th className="px-3 py-3 font-semibold">Local</th>
+                  <th className="px-3 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3 font-semibold text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginatedChromebooks.map((c) => (
+                  <tr key={c.id} className={cn('border-b last:border-0 border-light-outline-variant/30 dark:border-dark-outline-variant/50 transition-colors hover:bg-light-surface-container/50 dark:hover:bg-dark-surface-container/60', isItemSelected(c.id) && 'bg-light-primary/5 dark:bg-dark-primary/10')}>
+                    <td className="px-4 py-2.5"><Checkbox checked={isItemSelected(c.id)} onCheckedChange={() => handleToggleItem(c)} aria-label={`Selecionar ${c.chromebook_id}`} /></td>
+                    <td className="px-3 py-2.5">
+                      <span className="block font-mono font-semibold">{c.chromebook_id}</span>
+                      <span className="block text-xs opacity-60">{[c.manufacturer, c.model].filter(Boolean).join(' · ')}</span>
+                    </td>
+                    <td className="px-3 py-2.5 font-mono text-xs">{c.patrimony_number || '—'}</td>
+                    <td className="px-3 py-2.5 font-mono text-xs">{c.serial_number || '—'}</td>
+                    <td className="px-3 py-2.5 text-xs">{where(c) || '—'}</td>
+                    <td className="px-3 py-2.5">{statusPicker(c)}</td>
+                    <td className="px-4 py-2.5">{rowActions(c)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Celular: um cartão por equipamento */}
+          <ul className="md:hidden space-y-2">
+            {paginatedChromebooks.map((c) => (
+              <li key={c.id} className={cn(PANEL, 'p-3 space-y-2')}>
+                <div className="flex items-start gap-3">
+                  <Checkbox className="mt-1" checked={isItemSelected(c.id)} onCheckedChange={() => handleToggleItem(c)} aria-label={`Selecionar ${c.chromebook_id}`} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-mono font-semibold">{c.chromebook_id}</p>
+                    <p className="text-xs opacity-60 truncate">{[c.model, c.patrimony_number && `Pat. ${c.patrimony_number}`, where(c)].filter(Boolean).join(' · ')}</p>
                   </div>
-                </TableHead>
-                <TableHead className="w-[100px] text-xs font-black text-black dark:text-white uppercase tracking-tight border-r-2 border-black dark:border-white">ID</TableHead>
-                <TableHead className="w-[120px] text-xs font-black text-black dark:text-white uppercase tracking-tight border-r-2 border-black dark:border-white">Fabricante</TableHead>
-                <TableHead className="w-[200px] text-xs font-black text-black dark:text-white uppercase tracking-tight border-r-2 border-black dark:border-white">Modelo</TableHead>
-                <TableHead className="w-[150px] text-xs font-black text-black dark:text-white uppercase tracking-tight border-r-2 border-black dark:border-white">Série</TableHead>
-                <TableHead className="w-[140px] text-xs font-black text-black dark:text-white uppercase tracking-tight border-r-2 border-black dark:border-white">Status</TableHead>
-                <TableHead className="w-[180px] text-center text-xs font-black text-black dark:text-white uppercase tracking-tight">Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {paginatedChromebooks.length > 0 ? (
-                paginatedChromebooks.map((chromebook) => {
-                  const statusInfo = getStatusInfo(chromebook.status);
-                  const StatusIcon = statusInfo.icon;
-                  const isSelected = isItemSelected(chromebook.id);
+                  {statusPicker(c)}
+                </div>
+                {rowActions(c)}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
-                  return (
-                    <TableRow
-                      key={chromebook.id}
-                      className={cn(
-                        "border-b-2 border-black/10 dark:border-white/10 hover:bg-yellow-50 dark:hover:bg-yellow-900/10 transition-colors",
-                        isSelected && "bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/20 dark:hover:bg-blue-900/30"
-                      )}
-                    >
-                      <TableCell className="text-center py-3 align-middle border-r-2 border-black/10 dark:border-white/10 p-0">
-                        <div className="flex items-center justify-center h-full w-full">
-                          <Checkbox
-                            checked={isSelected}
-                            onCheckedChange={() => handleToggleItem(chromebook)}
-                            className="border-2 border-black rounded-none data-[state=checked]:bg-black data-[state=checked]:text-white h-5 w-5"
-                          />
-                        </div>
-                      </TableCell>
-                      <TableCell className="font-mono font-bold text-xs py-3 align-middle border-r-2 border-black/10 dark:border-white/10">
-                        {chromebook.chromebook_id}
-                      </TableCell>
-                      <TableCell className="text-xs font-bold uppercase py-3 align-middle border-r-2 border-black/10 dark:border-white/10">
-                        {chromebook.manufacturer || 'N/A'}
-                      </TableCell>
-                      <TableCell className="py-3 align-middle border-r-2 border-black/10 dark:border-white/10">
-                        <div className="flex flex-col gap-0.5">
-                          <span className="font-bold text-xs uppercase leading-tight">{chromebook.model}</span>
-                          {chromebook.patrimony_number && (
-                            <span className="text-[10px] font-mono font-bold text-gray-500 leading-tight">
-                              PAT: {chromebook.patrimony_number}
-                            </span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-xs font-mono font-bold py-3 align-middle border-r-2 border-black/10 dark:border-white/10">
-                        {chromebook.serial_number || 'N/A'}
-                      </TableCell>
-                      <TableCell className="py-3 align-middle border-r-2 border-black/10 dark:border-white/10">
-                        <div className={`inline-flex flex-col items-start gap-1 text-xs font-bold`}>
-                          <div className={cn(
-                            "inline-flex items-center gap-1.5 px-2 py-0.5 border-2 border-black dark:border-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]",
-                            chromebook.status === 'disponivel' && "bg-green-200 text-green-900",
-                            chromebook.status === 'emprestado' && "bg-purple-200 text-purple-900",
-                            chromebook.status === 'fixo' && "bg-blue-200 text-blue-900",
-                            chromebook.status === 'manutencao' && "bg-red-200 text-red-900",
-                            chromebook.status === 'fora_uso' && "bg-gray-200 text-gray-900",
-                          )}>
-                            <StatusIcon className="w-3 h-3" />
-                            <span className="text-[10px] uppercase tracking-wide">{statusInfo.label}</span>
-                          </div>
-                          {chromebook.status === 'fixo' && chromebook.classroom && (
-                            <span className="ml-0.5 text-[10px] font-black uppercase text-blue-700 dark:text-blue-400 flex items-center gap-0.5">
-                              <MapPin className="h-3 w-3" />
-                              {chromebook.classroom}
-                            </span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-center py-3 align-middle">
-                        <div className="flex items-center justify-center gap-2">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => onGenerateQrCode(chromebook.chromebook_id)}
-                            title="QR Code"
-                            className="h-8 w-8 p-0 border-2 border-black dark:border-white rounded-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] active:shadow-none bg-white dark:bg-zinc-800"
-                          >
-                            <QrCode className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleEditClick(chromebook)}
-                            title="Editar"
-                            className="h-8 w-8 p-0 border-2 border-black dark:border-white rounded-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] active:shadow-none bg-white dark:bg-zinc-800"
-                          >
-                            <Edit3 className="h-4 w-4" />
-                          </Button>
-                          {isAdmin && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleDeleteClick(chromebook)}
-                              title="Excluir"
-                              className="h-8 w-8 p-0 border-2 border-black dark:border-white rounded-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] active:shadow-none bg-red-100 hover:bg-red-200 text-red-700 border-red-900"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          )}
-                          <Select
-                            value={chromebook.status}
-                            onValueChange={(value) => handleStatusChange(chromebook.id, value)}
-                          >
-                            <SelectTrigger className="w-[32px] h-8 p-0 text-xs bg-white dark:bg-zinc-800 border-2 border-black dark:border-white rounded-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] flex justify-center items-center">
-                              <RefreshCw className="h-3 w-3" />
-                            </SelectTrigger>
-                            <SelectContent className="border-2 border-black dark:border-white rounded-none bg-white dark:bg-zinc-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                              <SelectItem value="disponivel" className="text-xs font-bold uppercase">Disponível</SelectItem>
-                              <SelectItem value="emprestado" disabled={chromebook.status !== 'emprestado'} className="text-xs font-bold uppercase">Emprestado</SelectItem>
-                              <SelectItem value="fixo" className="text-xs font-bold uppercase">Fixo</SelectItem>
-                              <SelectItem value="manutencao" className="text-xs font-bold uppercase">Manutenção</SelectItem>
-                              <SelectItem value="fora_uso" className="text-xs font-bold uppercase">Inativo</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              ) : (
-                <TableRow>
-                  <TableCell
-                    colSpan={7}
-                    className="h-32 text-center text-gray-500 font-mono uppercase"
-                  >
-                    {searchTerm || statusFilter !== 'all'
-                      ? "Nenhum resultado encontrado."
-                      : "Inventário Vazio."}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+      {/* Paginação */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <label className="inline-flex items-center gap-2 text-xs opacity-70">
+          Por página
+          <select value={itemsPerPage} onChange={(e) => { setItemsPerPage(Number(e.target.value)); setCurrentPage(1); }} className={cn(CONTROL, 'h-9')}>
+            {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>
+        {totalPages > 1 && (
+          <div className="inline-flex items-center gap-2">
+            <button type="button" className={cn(CONTROL, 'disabled:opacity-40')} disabled={currentPage === 1} onClick={() => setCurrentPage((p) => p - 1)}>Anterior</button>
+            <span className="tabular-nums text-xs opacity-70">{currentPage} / {totalPages}</span>
+            <button type="button" className={cn(CONTROL, 'disabled:opacity-40')} disabled={currentPage >= totalPages} onClick={() => setCurrentPage((p) => p + 1)}>Próxima</button>
+          </div>
+        )}
       </div>
 
-      {/* Pagination - ESTILO NEO-BRUTALISM */}
-      {
-        totalPages > 1 && (
-          <Pagination className="mt-8 justify-center">
-            <PaginationContent className="gap-2">
-              <PaginationItem>
-                <PaginationPrevious
-                  onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                  className={cn(
-                    "border-2 border-black dark:border-white rounded-none shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:shadow-none bg-white dark:bg-zinc-900 font-bold uppercase text-xs h-10 px-4",
-                    currentPage === 1 ? "pointer-events-none opacity-50 shadow-none" : "cursor-pointer"
-                  )}
-                />
-              </PaginationItem>
+      {/* Ações da seleção */}
+      {printItems.length > 0 && (
+        <div className="fixed inset-x-0 bottom-20 sm:bottom-5 z-40 flex justify-center px-3 pointer-events-none">
+          <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-light-outline-variant/70 dark:border-dark-outline-variant bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-high/95 backdrop-blur-xl shadow-lg p-1.5 pl-4 text-sm animate-in fade-in slide-in-from-bottom-2">
+            <span className="font-semibold tabular-nums">{printItems.length} selecionados</span>
+            <button type="button" onClick={clearPrintItems} className="h-9 px-3 rounded-full text-xs font-semibold opacity-70">Limpar</button>
+            <button type="button" onClick={handleBatchPrint} className="h-9 px-4 inline-flex items-center gap-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold">
+              <Printer className="h-4 w-4" /> Imprimir etiquetas
+            </button>
+          </div>
+        </div>
+      )}
 
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <PaginationItem key={page}>
-                  <PaginationLink
-                    isActive={currentPage === page}
-                    onClick={() => setCurrentPage(page)}
-                    className={cn(
-                      "cursor-pointer border-2 border-black dark:border-white rounded-none h-10 w-10 font-bold",
-                      currentPage === page
-                        ? "bg-black text-white dark:bg-white dark:text-black shadow-none"
-                        : "bg-white dark:bg-zinc-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:shadow-none"
-                    )}
-                  >
-                    {page}
-                  </PaginationLink>
-                </PaginationItem>
-              ))}
-
-              <PaginationItem>
-                <PaginationNext
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                  }
-                  className={cn(
-                    "border-2 border-black dark:border-white rounded-none shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:shadow-none bg-white dark:bg-zinc-900 font-bold uppercase text-xs h-10 px-4",
-                    currentPage === totalPages
-                      ? "pointer-events-none opacity-50 shadow-none"
-                      : "cursor-pointer"
-                  )}
-                />
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
-        )
-      }
-
-      {/* Edit Dialog (Agora um componente externo) */}
-      <ChromebookEditDialog
-        open={isEditDialogOpen}
-        onOpenChange={setIsEditDialogOpen}
-        chromebook={editingChromebook}
-      />
-
-      {/* Delete Confirmation Dialog (Agora um componente externo) */}
-      <ChromebookDeleteDialog
-        open={isDeleteDialogOpen}
-        onOpenChange={setIsDeleteDialogOpen}
-        chromebook={chromebookToDelete}
-        onDeleteSuccess={handleDeleteSuccess}
-      />
-    </div >
+      <ChromebookEditDialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen} chromebook={editingChromebook} />
+      <ChromebookDeleteDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen} chromebook={chromebookToDelete} onDeleteSuccess={handleDeleteSuccess} />
+    </div>
   );
 }
