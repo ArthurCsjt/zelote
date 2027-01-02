@@ -17,6 +17,8 @@ export interface CartRecord {
   per_shelf: number;
   is_active: boolean;
   kind?: CartKind;
+  /** Onde o carrinho fica, ex.: "Sala Google" */
+  location?: string | null;
   created_at?: string;
 }
 
