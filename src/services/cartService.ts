@@ -313,7 +313,7 @@ export async function saveCartsPlan(
     shelves: Math.max(1, Math.min(4, Math.round(Number(d.shelves) || 1))),
     per_shelf: Math.max(1, Math.min(40, Math.round(Number(d.per_shelf) || 1))),
     kind: (d.kind === 'space' ? 'space' : 'cart') as 'cart' | 'space',
-    location: (d.location || '').trim(),
+    location: d.location === undefined ? undefined : d.location.trim(),
   }));
 
   for (const d of normalized) {
@@ -391,7 +391,7 @@ export async function saveCartsPlan(
       prev.shelves !== d.shelves ||
       prev.per_shelf !== d.per_shelf ||
       (prev.kind || 'cart') !== d.kind ||
-      (prev.location || '') !== d.location;
+      (d.location !== undefined && (prev.location || '') !== d.location);
 
     if (!changed) continue;
 
@@ -402,7 +402,7 @@ export async function saveCartsPlan(
         shelves: d.shelves,
         per_shelf: d.per_shelf,
         kind: d.kind,
-        ...((prev.location || '') !== d.location ? { location: d.location || null } : {}),
+        ...(d.location !== undefined && (prev.location || '') !== d.location ? { location: d.location || null } : {}),
       })
       .eq('id', d.id);
     if (error) throw mapCartWriteError(error, `Erro ao atualizar "${d.name}"`);
