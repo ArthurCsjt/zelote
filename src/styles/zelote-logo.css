@@ -1,116 +1,41 @@
-/* =========================================================
-   zelote-logo.css — versão SVG inline
-   Padrão = Modo CLARO (para nunca sumir em fundo claro)
-   ========================================================= */
-
 .zl-logo {
   display: inline-flex;
-  align-items: flex-end;
-  gap: 0.24rem;
-  height: 1.75rem;
-  padding: 0 0.08rem;
-  background: transparent;
+  align-items: center;
+  height: 1.5rem;
+  padding: 0 0.6rem;
+  background: #fff;
+  color: #000;
+  border: 2px solid #000;
+  border-radius: 999px;
+  font: 900 0.875rem/1 'Arial Black', Impact, Arial, sans-serif;
   user-select: none;
-  -webkit-user-select: none;
   animation: zl-box 420ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
-  transition: transform 260ms cubic-bezier(0.2, 1.5, 0.4, 1);
-
-  /* 1) PADRÃO: Modo CLARO (barras escuras + degradê com contraste) */
-  --zl-ink: #0f172a;
-  --zl-glow-op: 0.36;
-  --zl-c1: #d97706;
-  --zl-c2: #eab308;
-  --zl-c3: #0284c7;
-  --zl-c4: #0ea5e9;
-  --zl-c5: #2563eb;
-  --zl-c6: #1d4ed8;
+  transition: transform 260ms cubic-bezier(0.2, 1.5, 0.4, 1), box-shadow 200ms ease;
 }
-
 @media (min-width: 640px) {
-  .zl-logo {
-    gap: 0.32rem;
-    height: 2.15rem;
-  }
+  .zl-logo { height: 2.15rem; padding: 0 0.95rem; font-size: 1.2rem; }
 }
-
-/* 2) Modo PRETO (fundo escuro) */
-:is(.dark, .theme-dark, .theme-black, .theme-preto, [data-theme="dark"], [data-theme="black"], [data-theme="preto"]) .zl-logo {
-  --zl-ink: #ffffff;
-  --zl-glow-op: 0.55;
-  --zl-c1: #facc15;
-  --zl-c2: #fde047;
-  --zl-c3: #38bdf8;
-  --zl-c4: #0ea5e9;
-  --zl-c5: #3b82f6;
-  --zl-c6: #2563eb;
-}
-
-/* 3) Modo AZUL (fundo azul — ponta direita clareada para não sumir) */
-:is(.theme-blue, .theme-azul, .blue, [data-theme="blue"], [data-theme="azul"]) .zl-logo {
-  --zl-ink: #ffffff;
-  --zl-glow-op: 0.5;
-  --zl-c1: #fde047;
-  --zl-c2: #fef08a;
-  --zl-c3: #67e8f9;
-  --zl-c4: #7dd3fc;
-  --zl-c5: #bae6fd;
-  --zl-c6: #e0f2fe;
-}
-
 .zl-slot {
-  position: relative;
-  display: inline-flex;
-  height: 100%;
-  --zl-from: var(--zl-c3);
-  --zl-to: var(--zl-c4);
+  display: inline-block;
+  padding: 0 0.07em;
   animation: zl-letter 460ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
-
-.zl-slot:nth-child(1) { --zl-from: var(--zl-c1); --zl-to: var(--zl-c1); } /* z */
-.zl-slot:nth-child(2) { --zl-from: var(--zl-c1); --zl-to: var(--zl-c2); } /* e */
-.zl-slot:nth-child(3) { --zl-from: var(--zl-c3); --zl-to: var(--zl-c3); } /* l */
-.zl-slot:nth-child(4) { --zl-from: var(--zl-c3); --zl-to: var(--zl-c4); } /* o */
-.zl-slot:nth-child(5) { --zl-from: var(--zl-c5); --zl-to: var(--zl-c5); } /* t */
-.zl-slot:nth-child(6) { --zl-from: var(--zl-c5); --zl-to: var(--zl-c6); } /* e */
-
 .zl-letter {
-  display: block;
-  height: 100%;
-  width: auto;
-  overflow: visible;
-  transform-origin: 50% 72%;
+  display: inline-block;
+  transform-origin: 50% 70%;
   transition: transform 220ms cubic-bezier(0.2, 1.6, 0.4, 1);
 }
-
-.zl-letter rect {
-  transition: fill 200ms ease;
-}
-
-.zl-contour-glow {
-  opacity: var(--zl-glow-op);
-}
-
+/* Zoom: a palavra cresce e a letra sob o mouse cresce mais, puxando as vizinhas */
 @media (hover: hover) {
-  .zl-logo:hover { transform: scale(1.06); }
-  .zl-slot:hover { z-index: 2; }
-  .zl-slot:hover .zl-letter { transform: scale(1.3); }
-  .zl-slot:hover + .zl-slot,
-  .zl-slot:has(+ .zl-slot:hover) { z-index: 1; }
+  .zl-logo:hover { transform: scale(1.08); }
+  .zl-slot:hover .zl-letter { transform: scale(1.4); }
   .zl-slot:hover + .zl-slot .zl-letter,
-  .zl-slot:has(+ .zl-slot:hover) .zl-letter { transform: scale(1.14); }
+  .zl-slot:has(+ .zl-slot:hover) .zl-letter { transform: scale(1.18); }
 }
-
 .zl-logo:active { transform: scale(0.96); }
-
-@keyframes zl-box {
-  from { opacity: 0; transform: scale(0.9); }
-}
-
-@keyframes zl-letter {
-  from { opacity: 0; transform: translateY(0.45em); }
-}
-
+@keyframes zl-box { from { opacity: 0; transform: scale(0.85); } }
+@keyframes zl-letter { from { opacity: 0; transform: translateY(0.7em); } }
 @media (prefers-reduced-motion: reduce) {
   .zl-logo, .zl-slot { animation: none; }
-  .zl-logo, .zl-letter, .zl-letter rect { transition: none; }
+  .zl-logo, .zl-letter { transition: none; }
 }
