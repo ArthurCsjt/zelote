@@ -513,6 +513,8 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
       updated.map((c) => ({
         id: c.id,
         name: c.name,
+        location: c.location ?? '',
+        kind: c.kind,
         code: c.code,
         shelves: c.shelves,
         per_shelf: c.per_shelf,
@@ -881,6 +883,12 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
                       </span>
                     </button>
 
+                    {place && (
+                      <p className="flex items-center gap-1 text-[11.5px] opacity-70 min-w-0">
+                        <span className="material-symbols-outlined text-[13px] shrink-0" aria-hidden="true">location_on</span>
+                        <span className="truncate">{place}</span>
+                      </p>
+                    )}
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className="px-1.5 py-0.5 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/50 dark:border-dark-outline-variant/50 font-mono text-[10px] font-medium tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant"
