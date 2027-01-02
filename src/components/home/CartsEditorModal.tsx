@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import type { CartKind, CartWithSlots } from '@/types/carts';
 
 export interface EditableCart {
+  location?: string;
   id: string;
   name: string;
   code: string;
@@ -40,6 +41,7 @@ export const CartsEditorModal: React.FC<CartsEditorModalProps> = ({
           shelves: c.shelves,
           per_shelf: c.per_shelf,
           kind: c.kind || 'cart',
+          location: c.location || '',
           occupiedCount: c.slots.filter((s) => Boolean(s)).length,
         }))
       );
@@ -196,6 +198,21 @@ export const CartsEditorModal: React.FC<CartsEditorModalProps> = ({
                   />
                 </div>
 
+                <div className="col-span-full">
+                  <label className="block font-label text-[11px] font-medium uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1">
+                    Onde fica
+                  </label>
+                  <input
+                    type="text"
+                    value={cart.location || ''}
+                    onChange={(e) => handleUpdate(cart.id, { location: e.target.value })}
+                    placeholder="Ex.: Sala Google"
+                    maxLength={60}
+                    list="locais-dos-carrinhos"
+                    className="w-full min-h-9 px-3 rounded-lg border border-light-outline-variant/85 dark:border-dark-outline-variant/75 bg-light-surface-container-lowest dark:bg-dark-surface font-body text-[13px] text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary/20"
+                  />
+                </div>
+
                 <div>
                   <label className="block font-label text-[11px] font-medium uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1">
                     Código QR
@@ -319,6 +336,9 @@ export const CartsEditorModal: React.FC<CartsEditorModalProps> = ({
           </button>
         </footer>
       </div>
+      <datalist id="locais-dos-carrinhos">
+        {Array.from(new Set(draft.map((c) => (c.location || '').trim()).filter(Boolean))).map((l) => <option key={l} value={l} />)}
+      </datalist>
     </div>,
     document.body
   );

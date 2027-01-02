@@ -836,7 +836,13 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
               {isAdmin && ' Use o menu ⋮ → "Editar carrinhos e andares" para cadastrar o primeiro.'}
             </div>
           ) : (
-            localSnapshot.carts.map((cart) => {
+            // Carrinhos do mesmo lugar ficam juntos, sob uma barra com o nome
+            [...localSnapshot.carts]
+              .sort((a, b) => (a.location || '\uffff').localeCompare(b.location || '\uffff', 'pt-BR'))
+              .map((cart, index, list) => {
+              const place = (cart.location || '').trim();
+              const startsPlace = Boolean(place) && place !== (list[index - 1]?.location || '').trim();
+              const placeCount = list.filter((c) => (c.location || '').trim() === place).length;
               const rows: (CartChromebookItem | null)[][] = [];
               for (let s = 0; s < cart.shelves; s++) {
                 rows.push(cart.slots.slice(s * cart.per_shelf, (s + 1) * cart.per_shelf));
@@ -846,7 +852,16 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
               const isCollapsed = collapsedCarts.has(cart.id);
 
               return (
-                <div key={cart.id} className={cn('zl-cab grid grid-cols-1 sm:grid-cols-[172px_1fr] gap-3 items-center', isCollapsed && 'zl-fechado')}>
+                <React.Fragment key={cart.id}>
+                {startsPlace && (
+                  <div className="flex items-center gap-2 pt-1 text-[12.5px] font-semibold">
+                    <span className="material-symbols-outlined text-[16px] opacity-60" aria-hidden="true">location_on</span>
+                    <span className="truncate">{place}</span>
+                    <span className="font-normal opacity-55 shrink-0">{placeCount} {placeCount === 1 ? 'carrinho' : 'carrinhos'}</span>
+                    <span className="flex-1 h-px bg-light-outline-variant/60 dark:bg-dark-outline-variant" aria-hidden="true" />
+                  </div>
+                )}
+                <div className={cn('zl-cab grid grid-cols-1 sm:grid-cols-[172px_1fr] gap-3 items-center', isCollapsed && 'zl-fechado')}>
                   <div className="w-full max-w-[168px] space-y-2 p-1">
                     <button
                       type="button"
@@ -1030,6 +1045,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
                     ))}
                   </div>
                 </div>
+                </React.Fragment>
               );
             })
           )}
